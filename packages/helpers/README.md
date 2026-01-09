@@ -1,12 +1,12 @@
-# @repo/helpers
+# @cms/helpers
 
 React hooks and context providers package. Contains custom React hooks and context providers for app-specific logic.
 
 ## Usage
 
 ```tsx
-import { useLocalStorage } from "@repo/helpers/hooks/use-local-storage";
-import { useDebounce } from "@repo/helpers/hooks/use-debounce";
+import { useLocalStorage } from "@cms/helpers/hooks/use-local-storage";
+import { useDebounce } from "@cms/helpers/hooks/use-debounce";
 
 function MyComponent() {
   const [value, setValue] = useLocalStorage("key", "default");

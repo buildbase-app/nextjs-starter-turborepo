@@ -1,5 +1,5 @@
 {
-  "name": "@repo/env",
+  "name": "@cms/env",
   "version": "0.0.0",
   "type": "module",
   "private": true,
@@ -22,8 +22,8 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
-    "@repo/eslint-config": "*",
-    "@repo/typescript-config": "*",
+    "@cms/eslint-config": "*",
+    "@cms/typescript-config": "*",
     "@types/node": "^22.15.30",
     "eslint": "^9.39.1",
     "typescript": "5.9.2"

@@ -1,12 +1,12 @@
-# @repo/utils
+# @cms/utils
 
 Pure utility functions package. Contains formatting, validation, and calculation functions with no React dependencies.
 
 ## Usage
 
 ```ts
-import { formatDate, formatCurrency } from "@repo/utils/format";
-import { isValidEmail } from "@repo/utils/validation";
+import { formatDate, formatCurrency } from "@cms/utils/format";
+import { isValidEmail } from "@cms/utils/validation";
 
 const formatted = formatDate(new Date());
 const isValid = isValidEmail("user@example.com");
