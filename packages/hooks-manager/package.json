@@ -1,5 +1,5 @@
 {
-  "name": "@repo/hooks-manager",
+  "name": "@cms/hooks-manager",
   "version": "0.0.0",
   "type": "module",
   "private": true,
@@ -25,11 +25,11 @@
     "./utils/hook-registry": "./dist/utils/hook-registry.js"
   },
   "dependencies": {
-    "@repo/utils": "*"
+    "@cms/utils": "*"
   },
   "devDependencies": {
-    "@repo/eslint-config": "*",
-    "@repo/typescript-config": "*",
+    "@cms/eslint-config": "*",
+    "@cms/typescript-config": "*",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.1",
     "eslint": "^9.39.1",

@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@repo/tailwind-config";
+@import "@cms/tailwind-config";
 
 @layer base {
   :root {

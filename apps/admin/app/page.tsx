@@ -1,7 +1,7 @@
 import Image from "next/image";
-import { Card } from "@repo/ui/card";
-import { Gradient } from "@repo/ui/gradient";
-import { TurborepoLogo } from "@repo/ui/turborepo-logo";
+import { Card } from "@cms/ui/card";
+import { Gradient } from "@cms/ui/gradient";
+import { TurborepoLogo } from "@cms/ui/turborepo-logo";
 
 const LINKS = [
   {

@@ -13,19 +13,19 @@ A Turborepo monorepo for a CMS with 4 Next.js apps and shared packages.
 
 ### Packages
 
-- **`@repo/ui`** - shadcn/ui components
-- **`@repo/magicui`** - Magic UI animated components
-- **`@repo/components`** - Custom business components
-- **`@repo/database`** - Shared Prisma schema and client
-- **`@repo/api-helpers`** - Database operation utilities
-- **`@repo/utils`** - Pure utility functions
-- **`@repo/helpers`** - React hooks and context providers
-- **`@repo/hooks-manager`** - Centralized hooks management
-- **`@repo/tanstack-query`** - TanStack Query helpers
-- **`@repo/env`** - Centralized environment variable management
-- **`@repo/tailwind-config`** - Shared Tailwind configuration
-- **`@repo/eslint-config`** - ESLint configurations
-- **`@repo/typescript-config`** - TypeScript configurations
+- **`@cms/ui`** - shadcn/ui components
+- **`@cms/magicui`** - Magic UI animated components
+- **`@cms/components`** - Custom business components
+- **`@cms/database`** - Shared Prisma schema and client
+- **`@cms/api-helpers`** - Database operation utilities
+- **`@cms/utils`** - Pure utility functions
+- **`@cms/helpers`** - React hooks and context providers
+- **`@cms/hooks-manager`** - Centralized hooks management
+- **`@cms/tanstack-query`** - TanStack Query helpers
+- **`@cms/env`** - Centralized environment variable management
+- **`@cms/tailwind-config`** - Shared Tailwind configuration
+- **`@cms/eslint-config`** - ESLint configurations
+- **`@cms/typescript-config`** - TypeScript configurations
 
 ## Getting Started
 
@@ -52,7 +52,7 @@ A Turborepo monorepo for a CMS with 4 Next.js apps and shared packages.
 3. **Set up database:**
 
    ```bash
-   cd packages/prisma
+   cd packages/database
    yarn db:generate
    yarn db:push
    ```
@@ -77,7 +77,7 @@ Environment variables are managed centrally in the root `.env` file and shared a
 Validate your environment variables:
 
 ```bash
-yarn workspace @repo/env validate
+yarn workspace @cms/env validate
 ```
 
 ### Adding New Variables
