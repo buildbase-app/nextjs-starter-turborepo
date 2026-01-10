@@ -22,6 +22,7 @@
     "@cms/http-client": "*",
     "@cms/database": "*",
     "@cms/env": "*",
+    "@cms/sass-sdk": "*",
     "next": "16.0.10",
     "react": "^19.2.0",
     "react-dom": "^19.1.0"
