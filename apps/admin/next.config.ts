@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
     "@cms/helpers",
     "@cms/hooks-manager",
     "@cms/tanstack-query",
+    "@cms/sass-sdk",
+    "@cms/env",
   ],
   turbopack: {
     root: resolve(__dirname, "../.."),
