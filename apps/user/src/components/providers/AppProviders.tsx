@@ -1,0 +1,38 @@
+"use client";
+
+import { ThemeProvider } from "@cms/ui/components/providers/ThemeProvider";
+import { ReduxProvider } from "@cms/redux/provider";
+import { userReducer } from "@/store";
+import SaaSProvider from "./SaaSProvider";
+import type { ReactNode } from "react";
+
+interface AppProvidersProps {
+  children: ReactNode;
+}
+
+/**
+ * AppProviders - Wraps all application-level providers
+ *
+ * This component consolidates all provider setup to keep the layout file clean.
+ * It includes:
+ * - ThemeProvider: Theme management (light/dark mode)
+ * - ReduxProvider: Redux state management with persistence
+ * - SaaSProvider: Buildbase SDK authentication and workspace management
+ */
+export function AppProviders({ children }: AppProvidersProps) {
+  return (
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+      <ReduxProvider
+        additionalReducers={{
+          user: userReducer,
+        }}
+        persistConfig={{
+          key: "user-app",
+          whitelist: ["user"],
+        }}
+      >
+        <SaaSProvider>{children}</SaaSProvider>
+      </ReduxProvider>
+    </ThemeProvider>
+  );
+}
