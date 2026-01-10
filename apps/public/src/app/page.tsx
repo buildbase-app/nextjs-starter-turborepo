@@ -1,7 +1,10 @@
+"use client";
+
 import Image from "next/image";
 import { Card } from "@cms/ui/card";
 import { Gradient } from "@cms/ui/gradient";
 import { TurborepoLogo } from "@cms/ui/turborepo-logo";
+import { ThemeToggle } from "@cms/ui/components/ui/theme-toggle";
 
 const LINKS = [
   {
@@ -35,6 +38,9 @@ export default function Page() {
           examples/with-tailwind -&nbsp;
           <code className="font-mono font-bold">public</code>
         </p>
+        <div className="fixed top-4 right-4 lg:static lg:top-auto lg:right-auto">
+          <ThemeToggle />
+        </div>
         <div className="fixed bottom-0 left-0 flex items-end justify-center w-full h-48 lg:static lg:h-auto lg:w-auto">
           <a
             className="flex gap-2 p-8 pointer-events-none place-items-center lg:pointer-events-auto lg:p-0"
