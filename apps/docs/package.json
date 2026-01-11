@@ -4,39 +4,23 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3103",
+    "dev": "next dev --port 3103 --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint --max-warnings 0",
-    "check-types": "next typegen && tsc --noEmit"
+    "check-types": "next typegen && tsc --noEmit",
+    "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@cms/ui": "*",
-    "@cms/magicui": "*",
-    "@cms/components": "*",
-    "@cms/api-helpers": "*",
-    "@cms/utils": "*",
-    "@cms/helpers": "*",
-    "@cms/hooks-manager": "*",
-    "@cms/tanstack-query": "*",
-    "@cms/http-client": "*",
     "next": "16.0.10",
+    "nextra": "^4.0.0",
+    "nextra-theme-docs": "^4.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
-    "@next/eslint-plugin-next": "^15.4.6",
-    "@cms/eslint-config": "*",
-    "@cms/tailwind-config": "*",
-    "@cms/typescript-config": "*",
-    "@tailwindcss/postcss": "^4.1.5",
     "@types/node": "^22.15.30",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.1",
-    "autoprefixer": "^10.4.20",
-    "eslint": "^9.39.1",
-    "postcss": "^8.5.3",
-    "tailwindcss": "^4.1.5",
     "typescript": "5.9.2"
   }
 }
