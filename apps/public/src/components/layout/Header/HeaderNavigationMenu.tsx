@@ -14,7 +14,7 @@ import {
 import { cn } from "@cms/ui/lib/utils";
 
 import { HEADER_KEYS, NAVIGATION_ITEMS } from ".";
-import { SparklesText } from "@cms/magicui/components/sparkles-text";
+import { SparklesText } from "@cms/components/common/sparkles-text";
 import BlogDropdownContent from "./BlogDropdownContent";
 import DocsDropdownContent from "./DocsDropdownContent";
 
