@@ -1,6 +1,6 @@
-import { SparklesText } from "@cms/magicui/components/sparkles-text";
 import { SiteConfig } from "@cms/utils/config";
 import { cn } from "@cms/ui/lib/utils";
+import { SparklesText } from "./sparkles-text";
 
 // Default theme color - can be overridden
 const THEME_COLOR = {
