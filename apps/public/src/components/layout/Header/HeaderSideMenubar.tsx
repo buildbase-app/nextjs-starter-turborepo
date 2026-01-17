@@ -5,32 +5,21 @@ import { THEME_COLOR } from "@/utils/colors";
 import { Menu } from "lucide-react";
 
 import { Button } from "@cms/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@cms/ui/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@cms/ui/components/ui/sheet";
 
 import { SiteConfig } from "@/config";
 
 import { HEADER_KEYS, NAVIGATION_ITEMS } from ".";
 import { Logo } from "@/components/logo/Logo";
-import { SparklesText } from "@/components/SparklesSiteNameText";
-import { ThemeToggler } from "@/components/ui/ThemeToggler";
-import { JoinWaitlistButton } from "@/components/marketing/JoinWaitlistButton";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@cms/ui/accordion";
+import { SparklesText } from "@cms/magicui/components/sparkles-text";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@cms/ui/accordion";
 import { ScrollArea } from "@cms/ui/components/ui/scroll-area";
+import { JoinWaitlistButton } from "@/components/waitlist/JoinWaitlistButton";
+import BlogDropdownContent from "./BlogDropdownContent";
+import DocsDropdownContent from "./DocsDropdownContent";
+import { ThemeToggle } from "@cms/ui/components/ui/theme-toggle";
 
-interface IHeaderSideMenubarProps {
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
+interface IHeaderSideMenubarProps extends React.ComponentProps<typeof Sheet> {
   onGetStartedClick: () => void;
   isLoadingCta: boolean;
   isLoginLoading: boolean;
@@ -56,50 +45,43 @@ const HeaderSideMenubar: React.FC<IHeaderSideMenubarProps> = ({
           <span className="sr-only">Toggle menu</span>
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="scroll-parent p-0 gap-0">
+      <SheetContent side="left" className="scroll-parent gap-0 p-0">
         <SheetHeader className="space-y-2 border-b p-3">
           <SheetTitle>
             <div className="flex items-center gap-4">
               <div className="flex items-center">
-                <div className="w-8 h-8 mr-2 overflow-hidden">
+                <div className="mr-2 h-8 w-8 overflow-hidden">
                   <Logo />
                 </div>
                 <Link href={Routes.root} className="font-extrabold">
                   {SiteConfig.name}
                 </Link>
               </div>
-              {isProductLive && <ThemeToggler />}
+              {isProductLive && <ThemeToggle />}
             </div>
           </SheetTitle>
           {isProductLive && (
-            <Link href={SiteConfig.userAppUrl}>
-              <Button
-                size="sm"
-                disabled={isLoadingCta || isLoginLoading}
-                progress={isLoginLoading}
-              >
-                {isLogged ? "Go to app" : "Get started"}
-              </Button>
-            </Link>
+            <Button
+              size="sm"
+              onClick={onGetStartedClick}
+              disabled={isLoadingCta || isLoginLoading}
+              progress={isLoginLoading}
+            >
+              {isLogged ? "Go to app" : "Get started"}
+            </Button>
           )}
         </SheetHeader>
         <ScrollArea>
-          <Accordion type="multiple" className="w-full flex flex-col gap-4 p-4">
-            {NAVIGATION_ITEMS.filter((item) =>
-              item.requiresProductLive ? isProductLive : true,
-            ).map((item, index) => (
-              <AccordionItem
-                key={index}
-                value={`item-${index}`}
-                className="border-none"
-              >
+          <Accordion type="multiple" className="flex w-full flex-col gap-4 p-4">
+            {NAVIGATION_ITEMS.filter(item => (item.requiresProductLive ? isProductLive : true)).map((item, index) => (
+              <AccordionItem key={index} value={`item-${index}`} className="border-none">
                 {item.hasDropdown ? (
                   <>
-                    <AccordionTrigger className="py-0 hover:no-underline text-base">
+                    <AccordionTrigger className="py-0 text-base hover:no-underline">
                       {item.href ? (
                         <Link
                           href={item.href}
-                          onClick={(e) => {
+                          onClick={e => {
                             e.stopPropagation(); // Prevent accordion toggle when clicking link
                             onOpenChange?.(false);
                           }}
@@ -112,7 +94,16 @@ const HeaderSideMenubar: React.FC<IHeaderSideMenubarProps> = ({
                       )}
                     </AccordionTrigger>
                     <AccordionContent className="py-0">
-                      {/* No dropdowns for public app */}
+                      {(() => {
+                        switch (item.key) {
+                          case HEADER_KEYS.BLOGS:
+                            return <BlogDropdownContent isMobile={true} onLinkClick={() => onOpenChange?.(false)} />;
+                          case HEADER_KEYS.DOCS:
+                            return <DocsDropdownContent isMobile={true} onLinkClick={() => onOpenChange?.(false)} />;
+                          default:
+                            return null;
+                        }
+                      })()}
                     </AccordionContent>
                   </>
                 ) : item.href ? (
@@ -151,12 +142,12 @@ const HeaderSideMenubar: React.FC<IHeaderSideMenubarProps> = ({
           </Accordion>
         </ScrollArea>
         {!isProductLive && (
-          <div className="flex border-t p-4 *:w-full *:max-w-72 *:mx-auto">
+          <div className="flex border-t p-4 *:mx-auto *:w-full *:max-w-72">
             <JoinWaitlistButton
               closeMenu={true}
               onMenuClose={() => onOpenChange?.(false)}
               size="lg"
-              className="w-full h-12 text-base font-semibold shadow-lg hover:shadow-xl transition-all duration-300"
+              className="h-12 w-full text-base font-semibold shadow-lg transition-all duration-300 hover:shadow-xl"
             />
           </div>
         )}
