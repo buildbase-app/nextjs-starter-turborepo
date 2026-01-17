@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { TbCoin, TbPointer, TbShare } from "react-icons/tb";
 
-import HeaderCard from "@/components/ui/HeaderCard";
+import HeaderCard from "@cms/components/common/header-card";
 import PageWithHeaderFooter from "@/components/layout/PageWithHeaderFooter";
 import { Button } from "@cms/ui/button";
 import { Slider } from "@cms/ui/slider";
