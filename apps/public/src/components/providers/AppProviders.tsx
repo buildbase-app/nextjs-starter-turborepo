@@ -1,6 +1,7 @@
 "use client";
 
 import { ThemeProvider } from "@cms/ui/components/providers/ThemeProvider";
+import { TanStackQueryProvider } from "@cms/tanstack-query/provider";
 import type { ReactNode } from "react";
 
 interface AppProvidersProps {
@@ -13,11 +14,14 @@ interface AppProvidersProps {
  * This component consolidates all provider setup to keep the layout file clean.
  * It includes:
  * - ThemeProvider: Theme management (light/dark mode)
+ * - TanStackQueryProvider: React Query for server state management
  */
 export function AppProviders({ children }: AppProvidersProps) {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-      {children}
+      <TanStackQueryProvider>
+        {children}
+      </TanStackQueryProvider>
     </ThemeProvider>
   );
 }

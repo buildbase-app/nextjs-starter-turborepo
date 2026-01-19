@@ -8,20 +8,143 @@
     "dist"
   ],
   "exports": {
-    "./styles.css": "./dist/index.css",
-    "./lib/utils": "./dist/lib/utils.js",
-    "./hooks/use-toast": "./dist/hooks/use-toast.js",
-    "./hooks/use-mobile": "./dist/hooks/use-mobile.js",
-    "./components/providers/ThemeProvider": "./dist/components/providers/ThemeProvider.js",
-    "./components/ui/theme-toggle": "./dist/components/ui/theme-toggle.js",
-    "./*": "./dist/*.js"
+    "./lib/utils": {
+      "types": "./dist/lib/utils.d.ts",
+      "default": "./dist/lib/utils.js"
+    },
+    "./hooks/use-toast": {
+      "types": "./dist/hooks/use-toast.d.ts",
+      "default": "./dist/hooks/use-toast.js"
+    },
+    "./hooks/use-mobile": {
+      "types": "./dist/hooks/use-mobile.d.ts",
+      "default": "./dist/hooks/use-mobile.js"
+    },
+    "./hooks/use-debounce": {
+      "types": "./dist/hooks/use-debounce.d.ts",
+      "default": "./dist/hooks/use-debounce.js"
+    },
+    "./components/providers/ThemeProvider": {
+      "types": "./dist/components/providers/ThemeProvider.d.ts",
+      "default": "./dist/components/providers/ThemeProvider.js"
+    },
+    "./components/ui/theme-toggle": {
+      "types": "./dist/components/ui/theme-toggle.d.ts",
+      "default": "./dist/components/ui/theme-toggle.js"
+    },
+    "./accordion": {
+      "types": "./dist/components/ui/accordion.d.ts",
+      "default": "./dist/components/ui/accordion.js"
+    },
+    "./alert": {
+      "types": "./dist/components/ui/alert.d.ts",
+      "default": "./dist/components/ui/alert.js"
+    },
+    "./button": {
+      "types": "./dist/components/ui/button.d.ts",
+      "default": "./dist/components/ui/button.js"
+    },
+    "./carousel": {
+      "types": "./dist/components/ui/carousel.d.ts",
+      "default": "./dist/components/ui/carousel.js"
+    },
+    "./card": {
+      "types": "./dist/components/ui/card.d.ts",
+      "default": "./dist/components/ui/card.js"
+    },
+    "./avatar": {
+      "types": "./dist/components/ui/avatar.d.ts",
+      "default": "./dist/components/ui/avatar.js"
+    },
+    "./badge": {
+      "types": "./dist/components/ui/badge.d.ts",
+      "default": "./dist/components/ui/badge.js"
+    },
+    "./input": {
+      "types": "./dist/components/ui/input.d.ts",
+      "default": "./dist/components/ui/input.js"
+    },
+    "./textarea": {
+      "types": "./dist/components/ui/textarea.d.ts",
+      "default": "./dist/components/ui/textarea.js"
+    },
+    "./slider": {
+      "types": "./dist/components/ui/slider.d.ts",
+      "default": "./dist/components/ui/slider.js"
+    },
+    "./dialog": {
+      "types": "./dist/components/ui/dialog.d.ts",
+      "default": "./dist/components/ui/dialog.js"
+    },
+    "./lazy-image": {
+      "types": "./dist/components/ui/lazy-image.d.ts",
+      "default": "./dist/components/ui/lazy-image.js"
+    },
+    "./heading": {
+      "types": "./dist/components/ui/heading.d.ts",
+      "default": "./dist/components/ui/heading.js"
+    },
+    "./page-wrapper": {
+      "types": "./dist/components/ui/page-wrapper.d.ts",
+      "default": "./dist/components/ui/page-wrapper.js"
+    },
+    "./H1H6": {
+      "types": "./dist/components/ui/H1H6.d.ts",
+      "default": "./dist/components/ui/H1H6.js"
+    },
+    "./scroll-area": {
+      "types": "./dist/components/ui/scroll-area.d.ts",
+      "default": "./dist/components/ui/scroll-area.js"
+    },
+    "./custom-loader": {
+      "types": "./dist/components/ui/custom-loader.d.ts",
+      "default": "./dist/components/ui/custom-loader.js"
+    },
+    "./search-bar": {
+      "types": "./dist/components/ui/search-bar.d.ts",
+      "default": "./dist/components/ui/search-bar.js"
+    },
+    "./custom-input": {
+      "types": "./dist/components/ui/custom-input.d.ts",
+      "default": "./dist/components/ui/custom-input.js"
+    },
+    "./custom-svg": {
+      "types": "./dist/components/ui/custom-svg.d.ts",
+      "default": "./dist/components/ui/custom-svg.js"
+    },
+    "./motion-wrapper": {
+      "types": "./dist/components/ui/motion-wrapper.d.ts",
+      "default": "./dist/components/ui/motion-wrapper.js"
+    },
+    "./not-authorized": {
+      "types": "./dist/components/ui/not-authorized.d.ts",
+      "default": "./dist/components/ui/not-authorized.js"
+    },
+    "./app-breadcrumb": {
+      "types": "./dist/components/ui/app-breadcrumb.d.ts",
+      "default": "./dist/components/ui/app-breadcrumb.js"
+    },
+    "./background-pattern": {
+      "types": "./dist/components/ui/background-pattern.d.ts",
+      "default": "./dist/components/ui/background-pattern.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "*": [
+        "./dist/*.d.ts",
+        "./dist/components/ui/*.d.ts"
+      ]
+    }
   },
   "license": "MIT",
   "scripts": {
-    "build:styles": "tailwindcss -i ./src/styles.css -o ./dist/index.css",
     "build:components": "tsc",
     "check-types": "tsc --noEmit",
-    "dev:styles": "tailwindcss -i ./src/styles.css -o ./dist/index.css --watch",
     "dev:components": "tsc --watch",
     "lint": "eslint src --max-warnings 0"
   },
@@ -74,6 +197,7 @@
     "react-time-ago": "^7.3.5",
     "react-hook-form": "^7.48.2",
     "react-resizable-panels": "^2.0.16",
+    "react-svg": "^3.0.0",
     "recharts": "^2.8.0",
     "sonner": "^1.2.4",
     "tailwind-merge": "^2.5.4",
@@ -84,11 +208,10 @@
     "@cms/eslint-config": "*",
     "@cms/tailwind-config": "*",
     "@cms/typescript-config": "*",
-    "@tailwindcss/cli": "^4.1.5",
     "@types/moment": "^2.13.0",
     "@types/react": "^19.1.0",
     "eslint": "^9.39.1",
-    "tailwindcss": "^4.1.5",
+    "tailwindcss": "^3.4.4",
     "typescript": "5.9.2"
   }
 }
