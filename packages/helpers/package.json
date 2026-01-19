@@ -26,6 +26,7 @@
     "@cms/utils": "*",
     "@cms/env": "*",
     "@cms/sass-sdk": "*",
+    "@cms/database": "*",
     "jsonwebtoken": "^9.0.2"
   },
   "peerDependencies": {
