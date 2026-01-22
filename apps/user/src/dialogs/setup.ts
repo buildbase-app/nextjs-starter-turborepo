@@ -10,19 +10,28 @@
  * 3. Add it to the dialogs object (eager load) or use registerLazy (lazy load)
  */
 
-import { setupAppDialogs, createLazyDialogLoader } from "@cms/dialog-manager/app-setup";
-import { dialogRegistry } from "@cms/dialog-manager/registry";
-import type { DialogComponentMap } from "@cms/dialog-manager/types";
+import { setupAppDialogs } from "@cms/dialog-manager/app-setup";
+// import { dialogRegistry } from "@cms/dialog-manager/registry";
+import type { DialogComponentMap } from "@cms/dialog-manager";
+// import { USER_DIALOG_KEYS } from "./constants";
 
 /**
- * Define your app's dialog component map type
- * This provides type safety when registering dialogs
+ * Define your app's dialog component map type.
+ * Use USER_DIALOG_KEYS constants for the keys to ensure consistency.
+ *
+ * @example
+ * ```ts
+ * export type UserAppDialogs = {
+ *   [USER_DIALOG_KEYS.CREATE]: typeof CreateUserDialog;
+ *   [USER_DIALOG_KEYS.EDIT]: typeof EditUserDialog;
+ * } & DialogComponentMap;
+ * ```
  */
 export type UserAppDialogs = {
-  // Add your dialog keys here as you create them
+  // Add your dialog keys here using USER_DIALOG_KEYS constants
   // Example:
-  // "user:create": typeof CreateUserDialog;
-  // "user:edit": typeof EditUserDialog;
+  // [USER_DIALOG_KEYS.CREATE]: typeof CreateUserDialog;
+  // [USER_DIALOG_KEYS.EDIT]: typeof EditUserDialog;
 } & DialogComponentMap;
 
 /**
@@ -32,12 +41,12 @@ export type UserAppDialogs = {
 export function setupUserDialogs() {
   // Register frequently used dialogs (eager load)
   // These dialogs are loaded immediately when the app starts
-  setupAppDialogs({
+  setupAppDialogs<UserAppDialogs>({
     dialogs: {
-      // Add your frequently used dialogs here
+      // Add your frequently used dialogs here using USER_DIALOG_KEYS constants
       // Example:
-      // "user:create": CreateUserDialog,
-      // "user:edit": EditUserDialog,
+      // [USER_DIALOG_KEYS.CREATE]: CreateUserDialog,
+      // [USER_DIALOG_KEYS.EDIT]: EditUserDialog,
     },
     initializeCommon: true, // Initialize confirmation & alert dialogs
   });

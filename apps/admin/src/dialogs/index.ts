@@ -1,11 +1,20 @@
 /**
- * Admin App Dialogs
+ * Admin App Dialogs - Main Export
  *
- * Barrel export for dialog components
- * Import dialog components from here for better organization
+ * This file exports all dialog-related functionality for the admin app,
+ * including constants, setup function, and types.
  */
 
-// Export dialog components as you create them
-// Example:
-// export { default as CreateUserDialog } from "./components/CreateUserDialog";
-// export { default as ManagePermissionsDialog } from "./components/ManagePermissionsDialog";
+// Export constants for dialog keys
+export { ADMIN_DIALOG_KEYS, ALL_DIALOG_KEYS } from "./constants";
+export type { AdminDialogKey, AllDialogKey } from "./constants";
+
+// Export setup function
+export { setupAdminDialogs } from "./setup";
+
+// Export dialog component types
+export type { AdminAppDialogs } from "./setup";
+
+// Re-export common dialog keys and types from dialog-manager for convenience
+export { COMMON_DIALOG_KEYS } from "@cms/dialog-manager";
+export type { CommonDialogKey } from "@cms/dialog-manager";
