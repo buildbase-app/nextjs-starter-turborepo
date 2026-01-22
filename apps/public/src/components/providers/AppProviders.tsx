@@ -2,6 +2,7 @@
 
 import { ThemeProvider } from "@cms/ui/components/providers/ThemeProvider";
 import { TanStackQueryProvider } from "@cms/tanstack-query/provider";
+import { DialogProvider } from "@cms/dialog-manager/provider";
 import type { ReactNode } from "react";
 
 interface AppProvidersProps {
@@ -15,12 +16,15 @@ interface AppProvidersProps {
  * It includes:
  * - ThemeProvider: Theme management (light/dark mode)
  * - TanStackQueryProvider: React Query for server state management
+ * - DialogProvider: Dialog management system
  */
 export function AppProviders({ children }: AppProvidersProps) {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <TanStackQueryProvider>
-        {children}
+        <DialogProvider>
+          {children}
+        </DialogProvider>
       </TanStackQueryProvider>
     </ThemeProvider>
   );
