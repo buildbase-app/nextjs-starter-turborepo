@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, Suspense } from "react";
 import {
   generateQRCodeDataUrl,
   generateQRCodeHighRes,
+  generateMailtoUri,
   isValidUrl,
 } from "@cms/qr-generator";
 import { QRTypeTabs, QRType, useQRType } from "./QRTypeTabs";
@@ -34,6 +35,9 @@ function QRGeneratorFormContent() {
   const [qrType, setQRType] = useState<QRType>(currentType);
   const [url, setUrl] = useState("");
   const [text, setText] = useState("");
+  const [email, setEmail] = useState("");
+  const [emailSubject, setEmailSubject] = useState("");
+  const [emailBody, setEmailBody] = useState("");
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -47,6 +51,14 @@ function QRGeneratorFormContent() {
   // Debounce inputs by 300ms
   const debouncedUrl = useDebounce(url, 300);
   const debouncedText = useDebounce(text, 300);
+  const debouncedEmail = useDebounce(email, 300);
+  const debouncedEmailSubject = useDebounce(emailSubject, 300);
+  const debouncedEmailBody = useDebounce(emailBody, 300);
+
+  // Email validation helper
+  const isValidEmail = (email: string): boolean => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  };
 
   // Get current data based on type
   const getCurrentData = useCallback((): string => {
@@ -55,10 +67,13 @@ function QRGeneratorFormContent() {
         return debouncedUrl;
       case "text":
         return debouncedText;
+      case "email":
+        if (!debouncedEmail) return "";
+        return generateMailtoUri(debouncedEmail, debouncedEmailSubject, debouncedEmailBody);
       default:
         return "";
     }
-  }, [qrType, debouncedUrl, debouncedText]);
+  }, [qrType, debouncedUrl, debouncedText, debouncedEmail, debouncedEmailSubject, debouncedEmailBody]);
 
   // Generate QR code
   const generateQR = useCallback(async (data: string) => {
@@ -69,9 +84,15 @@ function QRGeneratorFormContent() {
       return;
     }
 
-    // Validate URL format (only for URL type)
+    // Validate based on type
     if (qrType === "url" && !isValidUrl(data)) {
       setError("Please enter a valid URL (e.g., https://example.com)");
+      setQrCode(null);
+      return;
+    }
+
+    if (qrType === "email" && !isValidEmail(debouncedEmail)) {
+      setError("Please enter a valid email address");
       setQrCode(null);
       return;
     }
@@ -86,12 +107,12 @@ function QRGeneratorFormContent() {
     } finally {
       setIsGenerating(false);
     }
-  }, [qrType]);
+  }, [qrType, debouncedEmail]);
 
   // Effect to generate QR code when data changes
   useEffect(() => {
     const data = getCurrentData();
-    if (qrType === "url" || qrType === "text") {
+    if (["url", "text", "email"].includes(qrType)) {
       generateQR(data);
     }
   }, [getCurrentData, generateQR, qrType]);
@@ -161,6 +182,53 @@ function QRGeneratorFormContent() {
             <p className="mt-2 text-xs text-muted-foreground text-right">
               {text.length}/{MAX_TEXT_LENGTH} characters
             </p>
+          </div>
+        );
+      case "email":
+        return (
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="email-input" className="block text-sm font-medium mb-2">
+                Email Address <span className="text-destructive">*</span>
+              </label>
+              <input
+                id="email-input"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="example@email.com"
+                className="w-full px-4 py-3 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              />
+              {error && email && (
+                <p className="mt-2 text-sm text-destructive">{error}</p>
+              )}
+            </div>
+            <div>
+              <label htmlFor="email-subject" className="block text-sm font-medium mb-2">
+                Subject <span className="text-muted-foreground text-xs">(optional)</span>
+              </label>
+              <input
+                id="email-subject"
+                type="text"
+                value={emailSubject}
+                onChange={(e) => setEmailSubject(e.target.value)}
+                placeholder="Email subject"
+                className="w-full px-4 py-3 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              />
+            </div>
+            <div>
+              <label htmlFor="email-body" className="block text-sm font-medium mb-2">
+                Body <span className="text-muted-foreground text-xs">(optional)</span>
+              </label>
+              <textarea
+                id="email-body"
+                value={emailBody}
+                onChange={(e) => setEmailBody(e.target.value)}
+                placeholder="Email body text..."
+                rows={3}
+                className="w-full px-4 py-3 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
+              />
+            </div>
           </div>
         );
       default:
