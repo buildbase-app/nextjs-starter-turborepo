@@ -2,9 +2,7 @@
 
 import { useState, useEffect, useCallback, Suspense } from "react";
 import {
-  generateQRCodeDataUrl,
-  generateQRCodeHighRes,
-  generateQRCodeSVG,
+  generateQRCode,
   generateMailtoUri,
   generateTelUri,
   generateSmsUri,
@@ -59,6 +57,8 @@ function QRGeneratorFormContent() {
   const [wifiSecurity, setWifiSecurity] = useState<WifiSecurityType>("WPA");
   const [wifiHidden, setWifiHidden] = useState(false);
   const [showWifiPassword, setShowWifiPassword] = useState(false);
+  const [foregroundColor, setForegroundColor] = useState("#000000");
+  const [backgroundColor, setBackgroundColor] = useState("#FFFFFF");
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [copySuccess, setCopySuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -158,15 +158,20 @@ function QRGeneratorFormContent() {
 
     setIsGenerating(true);
     try {
-      const dataUrl = await generateQRCodeDataUrl(data, 200);
-      setQrCode(dataUrl);
+      const result = await generateQRCode(data, {
+        size: 200,
+        color: foregroundColor,
+        backgroundColor: backgroundColor,
+        format: "dataUrl",
+      });
+      setQrCode(result.data);
     } catch (err) {
       setError("Failed to generate QR code. Please try again.");
       setQrCode(null);
     } finally {
       setIsGenerating(false);
     }
-  }, [qrType, debouncedEmail]);
+  }, [qrType, debouncedEmail, foregroundColor, backgroundColor]);
 
   // Effect to generate QR code when data changes
   useEffect(() => {
@@ -174,7 +179,7 @@ function QRGeneratorFormContent() {
     if (["url", "text", "email", "phone", "sms", "vcard", "wifi"].includes(qrType)) {
       generateQR(data);
     }
-  }, [getCurrentData, generateQR, qrType]);
+  }, [getCurrentData, generateQR, qrType, foregroundColor, backgroundColor]);
 
   // Download QR code as high-resolution PNG
   const handleDownloadPNG = useCallback(async () => {
@@ -184,7 +189,13 @@ function QRGeneratorFormContent() {
 
     setIsDownloading(true);
     try {
-      const result = await generateQRCodeHighRes(data, 1024);
+      const result = await generateQRCode(data, {
+        size: 1024,
+        color: foregroundColor,
+        backgroundColor: backgroundColor,
+        errorCorrectionLevel: "H",
+        format: "dataUrl",
+      });
       const link = document.createElement("a");
       link.href = result.data;
       link.download = "qrcode.png";
@@ -196,7 +207,7 @@ function QRGeneratorFormContent() {
     } finally {
       setIsDownloading(false);
     }
-  }, [getCurrentData, qrType]);
+  }, [getCurrentData, qrType, foregroundColor, backgroundColor]);
 
   // Copy QR code to clipboard
   const handleCopyToClipboard = useCallback(async () => {
@@ -224,8 +235,13 @@ function QRGeneratorFormContent() {
 
     setIsDownloading(true);
     try {
-      const svg = await generateQRCodeSVG(data, 200);
-      const blob = new Blob([svg], { type: "image/svg+xml" });
+      const result = await generateQRCode(data, {
+        size: 200,
+        color: foregroundColor,
+        backgroundColor: backgroundColor,
+        format: "svg",
+      });
+      const blob = new Blob([result.data], { type: "image/svg+xml" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -239,7 +255,7 @@ function QRGeneratorFormContent() {
     } finally {
       setIsDownloading(false);
     }
-  }, [getCurrentData, qrType]);
+  }, [getCurrentData, qrType, foregroundColor, backgroundColor]);
 
   // Render input based on QR type
   const renderInput = () => {
@@ -571,7 +587,58 @@ function QRGeneratorFormContent() {
 
       <div className="grid gap-8 md:grid-cols-2">
         {/* Input Section */}
-        <div className="space-y-4">{renderInput()}</div>
+        <div className="space-y-4">
+          {renderInput()}
+
+          {/* Color Customization */}
+          <div className="pt-4 border-t border-border">
+            <p className="text-sm font-medium mb-3">Colors</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="fg-color" className="block text-xs text-muted-foreground mb-1">
+                  Foreground
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="fg-color"
+                    type="color"
+                    value={foregroundColor}
+                    onChange={(e) => setForegroundColor(e.target.value)}
+                    className="w-8 h-8 rounded border border-border cursor-pointer"
+                  />
+                  <input
+                    type="text"
+                    value={foregroundColor}
+                    onChange={(e) => setForegroundColor(e.target.value)}
+                    className="flex-1 px-2 py-1 text-xs border border-border rounded bg-background uppercase"
+                    maxLength={7}
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="bg-color" className="block text-xs text-muted-foreground mb-1">
+                  Background
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="bg-color"
+                    type="color"
+                    value={backgroundColor}
+                    onChange={(e) => setBackgroundColor(e.target.value)}
+                    className="w-8 h-8 rounded border border-border cursor-pointer"
+                  />
+                  <input
+                    type="text"
+                    value={backgroundColor}
+                    onChange={(e) => setBackgroundColor(e.target.value)}
+                    className="flex-1 px-2 py-1 text-xs border border-border rounded bg-background uppercase"
+                    maxLength={7}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
         {/* Preview Section */}
         <div className="flex flex-col items-center justify-center">
