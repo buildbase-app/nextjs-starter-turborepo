@@ -3,7 +3,7 @@
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useCallback } from "react";
 
-export type QRType = "url" | "text" | "email" | "phone" | "sms" | "vcard" | "wifi";
+export type QRType = "url" | "text" | "email" | "phone" | "sms" | "vcard" | "wifi" | "appstore";
 
 interface QRTypeTab {
   id: QRType;
@@ -75,6 +75,15 @@ const QR_TYPE_TABS: QRTypeTab[] = [
       </svg>
     ),
   },
+  {
+    id: "appstore",
+    label: "App",
+    icon: (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+      </svg>
+    ),
+  },
 ];
 
 interface QRTypeTabsProps {
@@ -131,7 +140,7 @@ export function useQRType(): QRType {
   // Validate the type parameter
   if (
     typeParam &&
-    ["url", "text", "email", "phone", "sms", "vcard", "wifi"].includes(typeParam)
+    ["url", "text", "email", "phone", "sms", "vcard", "wifi", "appstore"].includes(typeParam)
   ) {
     return typeParam as QRType;
   }

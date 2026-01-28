@@ -57,6 +57,8 @@ function QRGeneratorFormContent() {
   const [wifiSecurity, setWifiSecurity] = useState<WifiSecurityType>("WPA");
   const [wifiHidden, setWifiHidden] = useState(false);
   const [showWifiPassword, setShowWifiPassword] = useState(false);
+  const [appStoreUrl, setAppStoreUrl] = useState("");
+  const [appStoreType, setAppStoreType] = useState<"ios" | "android">("ios");
   const [foregroundColor, setForegroundColor] = useState("#000000");
   const [backgroundColor, setBackgroundColor] = useState("#FFFFFF");
   const [downloadSize, setDownloadSize] = useState(1024);
@@ -124,10 +126,19 @@ function QRGeneratorFormContent() {
   const debouncedVcardAddress = useDebounce(vcardAddress, 300);
   const debouncedWifiSsid = useDebounce(wifiSsid, 300);
   const debouncedWifiPassword = useDebounce(wifiPassword, 300);
+  const debouncedAppStoreUrl = useDebounce(appStoreUrl, 300);
 
   // Email validation helper
   const isValidEmail = (email: string): boolean => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  };
+
+  // App Store URL validation
+  const isValidAppStoreUrl = (url: string, type: "ios" | "android"): boolean => {
+    if (type === "ios") {
+      return url.includes("apps.apple.com") || url.includes("itunes.apple.com");
+    }
+    return url.includes("play.google.com");
   };
 
   // Get current data based on type
@@ -165,10 +176,12 @@ function QRGeneratorFormContent() {
           security: wifiSecurity,
           hidden: wifiHidden,
         });
+      case "appstore":
+        return debouncedAppStoreUrl;
       default:
         return "";
     }
-  }, [qrType, debouncedUrl, debouncedText, debouncedEmail, debouncedEmailSubject, debouncedEmailBody, debouncedPhone, debouncedSmsPhone, debouncedSmsMessage, debouncedVcardName, debouncedVcardPhone, debouncedVcardEmail, debouncedVcardCompany, debouncedVcardTitle, debouncedVcardWebsite, debouncedVcardAddress, debouncedWifiSsid, debouncedWifiPassword, wifiSecurity, wifiHidden]);
+  }, [qrType, debouncedUrl, debouncedText, debouncedEmail, debouncedEmailSubject, debouncedEmailBody, debouncedPhone, debouncedSmsPhone, debouncedSmsMessage, debouncedVcardName, debouncedVcardPhone, debouncedVcardEmail, debouncedVcardCompany, debouncedVcardTitle, debouncedVcardWebsite, debouncedVcardAddress, debouncedWifiSsid, debouncedWifiPassword, wifiSecurity, wifiHidden, debouncedAppStoreUrl]);
 
   // Generate QR code
   const generateQR = useCallback(async (data: string) => {
@@ -192,6 +205,16 @@ function QRGeneratorFormContent() {
       return;
     }
 
+    if (qrType === "appstore" && !isValidAppStoreUrl(data, appStoreType)) {
+      setError(
+        appStoreType === "ios"
+          ? "Please enter a valid App Store URL (apps.apple.com)"
+          : "Please enter a valid Play Store URL (play.google.com)"
+      );
+      setQrCode(null);
+      return;
+    }
+
     setIsGenerating(true);
     try {
       const result = await generateQRCode(data, {
@@ -207,12 +230,12 @@ function QRGeneratorFormContent() {
     } finally {
       setIsGenerating(false);
     }
-  }, [qrType, debouncedEmail, foregroundColor, backgroundColor]);
+  }, [qrType, debouncedEmail, appStoreType, foregroundColor, backgroundColor]);
 
   // Effect to generate QR code when data changes
   useEffect(() => {
     const data = getCurrentData();
-    if (["url", "text", "email", "phone", "sms", "vcard", "wifi"].includes(qrType)) {
+    if (["url", "text", "email", "phone", "sms", "vcard", "wifi", "appstore"].includes(qrType)) {
       generateQR(data);
     }
   }, [getCurrentData, generateQR, qrType, foregroundColor, backgroundColor]);
@@ -524,6 +547,64 @@ function QRGeneratorFormContent() {
                 placeholder="123 Main St, City, Country"
                 className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm"
               />
+            </div>
+          </div>
+        );
+      case "appstore":
+        return (
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm font-medium mb-3">Store Type</p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAppStoreType("ios")}
+                  className={`flex-1 px-4 py-2 rounded-lg border text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                    appStoreType === "ios"
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "border-border hover:bg-muted"
+                  }`}
+                >
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
+                  </svg>
+                  iOS
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAppStoreType("android")}
+                  className={`flex-1 px-4 py-2 rounded-lg border text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                    appStoreType === "android"
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "border-border hover:bg-muted"
+                  }`}
+                >
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24c-1.43-.59-3.02-.91-4.47-.91-1.44 0-3.03.32-4.47.91L5.65 5.67c-.19-.29-.54-.39-.83-.22-.31.17-.43.54-.26.85L6.4 9.48C2.97 11.25 .76 14.6 0 18.48h24c-.76-3.88-2.97-7.23-6.4-9z"/>
+                  </svg>
+                  Android
+                </button>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="appstore-url" className="block text-sm font-medium mb-2">
+                App URL <span className="text-destructive">*</span>
+              </label>
+              <input
+                id="appstore-url"
+                type="url"
+                value={appStoreUrl}
+                onChange={(e) => setAppStoreUrl(e.target.value)}
+                placeholder={
+                  appStoreType === "ios"
+                    ? "https://apps.apple.com/app/..."
+                    : "https://play.google.com/store/apps/..."
+                }
+                className="w-full px-4 py-3 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              />
+              {error && appStoreUrl && (
+                <p className="mt-2 text-sm text-destructive">{error}</p>
+              )}
             </div>
           </div>
         );
