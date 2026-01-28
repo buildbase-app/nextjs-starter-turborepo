@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, Suspense } from "react";
 import {
   generateQRCodeDataUrl,
   generateQRCodeHighRes,
+  generateQRCodeSVG,
   generateMailtoUri,
   generateTelUri,
   generateSmsUri,
@@ -174,6 +175,31 @@ function QRGeneratorFormContent() {
       document.body.removeChild(link);
     } catch (err) {
       console.error("Failed to download QR code:", err);
+    } finally {
+      setIsDownloading(false);
+    }
+  }, [getCurrentData, qrType]);
+
+  // Download QR code as SVG
+  const handleDownloadSVG = useCallback(async () => {
+    const data = getCurrentData();
+    if (!data) return;
+    if (qrType === "url" && !isValidUrl(data)) return;
+
+    setIsDownloading(true);
+    try {
+      const svg = await generateQRCodeSVG(data, 200);
+      const blob = new Blob([svg], { type: "image/svg+xml" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "qrcode.svg";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Failed to download SVG:", err);
     } finally {
       setIsDownloading(false);
     }
@@ -477,32 +503,39 @@ function QRGeneratorFormContent() {
             <p className="mt-2 text-xs text-muted-foreground">200 × 200 px</p>
           )}
 
-          {/* Download Button */}
-          <button
-            onClick={handleDownloadPNG}
-            disabled={!qrCode || isDownloading}
-            className="mt-4 px-6 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium transition-all hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            {isDownloading ? (
-              <>
+          {/* Download Buttons */}
+          <div className="flex gap-2 mt-4">
+            <button
+              onClick={handleDownloadPNG}
+              disabled={!qrCode || isDownloading}
+              className="flex-1 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium transition-all hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              {isDownloading ? (
                 <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                 </svg>
-                Downloading...
-              </>
-            ) : (
-              <>
+              ) : (
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
-                Download PNG
-              </>
-            )}
-          </button>
+              )}
+              PNG
+            </button>
+            <button
+              onClick={handleDownloadSVG}
+              disabled={!qrCode || isDownloading}
+              className="flex-1 px-4 py-2.5 border border-border text-foreground rounded-lg font-medium transition-all hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              SVG
+            </button>
+          </div>
           {qrCode && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              High resolution: 1024 × 1024 px
+            <p className="mt-1 text-xs text-muted-foreground text-center">
+              PNG: 1024px • SVG: Scalable
             </p>
           )}
         </div>
