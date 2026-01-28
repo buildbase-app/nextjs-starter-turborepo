@@ -701,12 +701,12 @@ function QRGeneratorFormContent() {
             <p className="mt-2 text-xs text-muted-foreground">200 × 200 px</p>
           )}
 
-          {/* Download & Copy Buttons */}
+          {/* Download & Copy Buttons - Touch-friendly on mobile */}
           <div className="flex gap-2 mt-4">
             <button
               onClick={handleDownloadPNG}
               disabled={!qrCode || isDownloading}
-              className="flex-1 px-3 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium transition-all hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 text-sm"
+              className="flex-1 px-3 py-3 bg-primary text-primary-foreground rounded-lg font-medium transition-all hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 text-sm min-h-[44px]"
             >
               {isDownloading ? (
                 <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
@@ -723,7 +723,7 @@ function QRGeneratorFormContent() {
             <button
               onClick={handleDownloadSVG}
               disabled={!qrCode || isDownloading}
-              className="flex-1 px-3 py-2.5 border border-border text-foreground rounded-lg font-medium transition-all hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 text-sm"
+              className="flex-1 px-3 py-3 border border-border text-foreground rounded-lg font-medium transition-all hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 text-sm min-h-[44px]"
             >
               <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -733,7 +733,7 @@ function QRGeneratorFormContent() {
             <button
               onClick={handleCopyToClipboard}
               disabled={!qrCode}
-              className="flex-1 px-3 py-2.5 border border-border text-foreground rounded-lg font-medium transition-all hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 text-sm"
+              className="flex-1 px-3 py-3 border border-border text-foreground rounded-lg font-medium transition-all hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 text-sm min-h-[44px]"
             >
               {copySuccess ? (
                 <>
