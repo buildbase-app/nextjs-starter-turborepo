@@ -1,0 +1,32 @@
+{
+  "name": "@cms/qr-generator",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc",
+    "check-types": "tsc --noEmit",
+    "dev": "tsc --watch",
+    "lint": "eslint src --max-warnings 0"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@cms/eslint-config": "*",
+    "@cms/typescript-config": "*",
+    "@types/qrcode": "^1.5.5",
+    "eslint": "^9.39.1",
+    "typescript": "5.9.2"
+  }
+}
