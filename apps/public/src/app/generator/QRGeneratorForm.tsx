@@ -59,6 +59,7 @@ function QRGeneratorFormContent() {
   const [showWifiPassword, setShowWifiPassword] = useState(false);
   const [foregroundColor, setForegroundColor] = useState("#000000");
   const [backgroundColor, setBackgroundColor] = useState("#FFFFFF");
+  const [downloadSize, setDownloadSize] = useState(1024);
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [copySuccess, setCopySuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -190,7 +191,7 @@ function QRGeneratorFormContent() {
     setIsDownloading(true);
     try {
       const result = await generateQRCode(data, {
-        size: 1024,
+        size: downloadSize,
         color: foregroundColor,
         backgroundColor: backgroundColor,
         errorCorrectionLevel: "H",
@@ -207,7 +208,7 @@ function QRGeneratorFormContent() {
     } finally {
       setIsDownloading(false);
     }
-  }, [getCurrentData, qrType, foregroundColor, backgroundColor]);
+  }, [getCurrentData, qrType, foregroundColor, backgroundColor, downloadSize]);
 
   // Copy QR code to clipboard
   const handleCopyToClipboard = useCallback(async () => {
@@ -590,52 +591,70 @@ function QRGeneratorFormContent() {
         <div className="space-y-4">
           {renderInput()}
 
-          {/* Color Customization */}
-          <div className="pt-4 border-t border-border">
-            <p className="text-sm font-medium mb-3">Colors</p>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="fg-color" className="block text-xs text-muted-foreground mb-1">
-                  Foreground
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    id="fg-color"
-                    type="color"
-                    value={foregroundColor}
-                    onChange={(e) => setForegroundColor(e.target.value)}
-                    className="w-8 h-8 rounded border border-border cursor-pointer"
-                  />
-                  <input
-                    type="text"
-                    value={foregroundColor}
-                    onChange={(e) => setForegroundColor(e.target.value)}
-                    className="flex-1 px-2 py-1 text-xs border border-border rounded bg-background uppercase"
-                    maxLength={7}
-                  />
+          {/* Customization Options */}
+          <div className="pt-4 border-t border-border space-y-4">
+            <div>
+              <p className="text-sm font-medium mb-3">Colors</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="fg-color" className="block text-xs text-muted-foreground mb-1">
+                    Foreground
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="fg-color"
+                      type="color"
+                      value={foregroundColor}
+                      onChange={(e) => setForegroundColor(e.target.value)}
+                      className="w-8 h-8 rounded border border-border cursor-pointer"
+                    />
+                    <input
+                      type="text"
+                      value={foregroundColor}
+                      onChange={(e) => setForegroundColor(e.target.value)}
+                      className="flex-1 px-2 py-1 text-xs border border-border rounded bg-background uppercase"
+                      maxLength={7}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="bg-color" className="block text-xs text-muted-foreground mb-1">
+                    Background
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="bg-color"
+                      type="color"
+                      value={backgroundColor}
+                      onChange={(e) => setBackgroundColor(e.target.value)}
+                      className="w-8 h-8 rounded border border-border cursor-pointer"
+                    />
+                    <input
+                      type="text"
+                      value={backgroundColor}
+                      onChange={(e) => setBackgroundColor(e.target.value)}
+                      className="flex-1 px-2 py-1 text-xs border border-border rounded bg-background uppercase"
+                      maxLength={7}
+                    />
+                  </div>
                 </div>
               </div>
-              <div>
-                <label htmlFor="bg-color" className="block text-xs text-muted-foreground mb-1">
-                  Background
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    id="bg-color"
-                    type="color"
-                    value={backgroundColor}
-                    onChange={(e) => setBackgroundColor(e.target.value)}
-                    className="w-8 h-8 rounded border border-border cursor-pointer"
-                  />
-                  <input
-                    type="text"
-                    value={backgroundColor}
-                    onChange={(e) => setBackgroundColor(e.target.value)}
-                    className="flex-1 px-2 py-1 text-xs border border-border rounded bg-background uppercase"
-                    maxLength={7}
-                  />
-                </div>
-              </div>
+            </div>
+            <div>
+              <label htmlFor="download-size" className="block text-sm font-medium mb-2">
+                Download Size
+              </label>
+              <select
+                id="download-size"
+                value={downloadSize}
+                onChange={(e) => setDownloadSize(Number(e.target.value))}
+                className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm"
+              >
+                <option value={256}>Small (256px)</option>
+                <option value={512}>Medium (512px)</option>
+                <option value={1024}>Large (1024px)</option>
+                <option value={2048}>XL (2048px)</option>
+              </select>
             </div>
           </div>
         </div>
@@ -735,7 +754,7 @@ function QRGeneratorFormContent() {
           </div>
           {qrCode && (
             <p className="mt-1 text-xs text-muted-foreground text-center">
-              PNG: 1024px • SVG: Scalable
+              PNG: {downloadSize}px • SVG: Scalable
             </p>
           )}
         </div>
