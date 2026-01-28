@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
 import {
   generateQRCodeDataUrl,
   generateQRCodeHighRes,
   isValidUrl,
 } from "@cms/qr-generator";
+import { QRTypeTabs, QRType, useQRType } from "./QRTypeTabs";
 
 /**
  * Custom hook for debouncing a value
@@ -26,12 +27,19 @@ function useDebounce<T>(value: T, delay: number): T {
   return debouncedValue;
 }
 
-export function QRGeneratorForm() {
+function QRGeneratorFormContent() {
+  const currentType = useQRType();
+  const [qrType, setQRType] = useState<QRType>(currentType);
   const [url, setUrl] = useState("");
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+
+  // Sync type from URL params
+  useEffect(() => {
+    setQRType(currentType);
+  }, [currentType]);
 
   // Debounce the URL input by 300ms
   const debouncedUrl = useDebounce(url, 300);
@@ -47,8 +55,8 @@ export function QRGeneratorForm() {
       return;
     }
 
-    // Validate URL format
-    if (!isValidUrl(inputUrl)) {
+    // Validate URL format (only for URL type)
+    if (qrType === "url" && !isValidUrl(inputUrl)) {
       setError("Please enter a valid URL (e.g., https://example.com)");
       setQrCode(null);
       return;
@@ -65,23 +73,23 @@ export function QRGeneratorForm() {
     } finally {
       setIsGenerating(false);
     }
-  }, []);
+  }, [qrType]);
 
   // Effect to generate QR code when debounced URL changes
   useEffect(() => {
-    generateQR(debouncedUrl);
-  }, [debouncedUrl, generateQR]);
+    if (qrType === "url") {
+      generateQR(debouncedUrl);
+    }
+  }, [debouncedUrl, generateQR, qrType]);
 
   // Download QR code as high-resolution PNG
   const handleDownloadPNG = useCallback(async () => {
-    if (!debouncedUrl || !isValidUrl(debouncedUrl)) return;
+    if (!debouncedUrl) return;
+    if (qrType === "url" && !isValidUrl(debouncedUrl)) return;
 
     setIsDownloading(true);
     try {
-      // Generate high-res QR code (1024x1024)
       const result = await generateQRCodeHighRes(debouncedUrl, 1024);
-
-      // Create download link
       const link = document.createElement("a");
       link.href = result.data;
       link.download = "qrcode.png";
@@ -93,18 +101,15 @@ export function QRGeneratorForm() {
     } finally {
       setIsDownloading(false);
     }
-  }, [debouncedUrl]);
+  }, [debouncedUrl, qrType]);
 
-  return (
-    <div className="w-full max-w-2xl mx-auto">
-      <div className="grid gap-8 md:grid-cols-2">
-        {/* Input Section */}
-        <div className="space-y-4">
+  // Render input based on QR type
+  const renderInput = () => {
+    switch (qrType) {
+      case "url":
+        return (
           <div>
-            <label
-              htmlFor="url-input"
-              className="block text-sm font-medium mb-2"
-            >
+            <label htmlFor="url-input" className="block text-sm font-medium mb-2">
               Enter URL
             </label>
             <input
@@ -122,7 +127,28 @@ export function QRGeneratorForm() {
               </p>
             )}
           </div>
-        </div>
+        );
+      default:
+        return (
+          <div className="p-4 border border-dashed border-muted-foreground/30 rounded-lg text-center">
+            <p className="text-muted-foreground">
+              {qrType.charAt(0).toUpperCase() + qrType.slice(1)} QR codes coming soon...
+            </p>
+          </div>
+        );
+    }
+  };
+
+  return (
+    <div className="w-full max-w-2xl mx-auto">
+      {/* QR Type Tabs */}
+      <div className="mb-8">
+        <QRTypeTabs activeType={qrType} onTypeChange={setQRType} />
+      </div>
+
+      <div className="grid gap-8 md:grid-cols-2">
+        {/* Input Section */}
+        <div className="space-y-4">{renderInput()}</div>
 
         {/* Preview Section */}
         <div className="flex flex-col items-center justify-center">
@@ -157,7 +183,7 @@ export function QRGeneratorForm() {
                   </svg>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Enter a URL to generate QR code
+                  Enter data to generate QR code
                 </p>
               </div>
             )}
@@ -174,41 +200,16 @@ export function QRGeneratorForm() {
           >
             {isDownloading ? (
               <>
-                <svg
-                  className="animate-spin h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  />
+                <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                 </svg>
                 Downloading...
               </>
             ) : (
               <>
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                  />
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
                 Download PNG
               </>
@@ -222,5 +223,24 @@ export function QRGeneratorForm() {
         </div>
       </div>
     </div>
+  );
+}
+
+// Wrapper with Suspense for useSearchParams
+export function QRGeneratorForm() {
+  return (
+    <Suspense
+      fallback={
+        <div className="w-full max-w-2xl mx-auto animate-pulse">
+          <div className="h-12 bg-muted rounded-lg mb-8" />
+          <div className="grid gap-8 md:grid-cols-2">
+            <div className="h-32 bg-muted rounded-lg" />
+            <div className="h-[200px] bg-muted rounded-lg" />
+          </div>
+        </div>
+      }
+    >
+      <QRGeneratorFormContent />
+    </Suspense>
   );
 }
