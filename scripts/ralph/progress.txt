@@ -12,3 +12,56 @@ Project: QR Code Generator
 - TypeScript strict mode enabled
 
 ---
+
+## 2026-01-28 12:55 IST - US-001
+- Created `packages/qr-generator` package with QR code generation utilities
+- Files changed:
+  - packages/qr-generator/package.json (new)
+  - packages/qr-generator/tsconfig.json (new)
+  - packages/qr-generator/eslint.config.ts (new)
+  - packages/qr-generator/src/index.ts (new)
+  - packages/qr-generator/README.md (new)
+- **Learnings for future iterations:**
+  - Package structure follows @cms/ naming convention
+  - Use ESM (type: "module") for all packages
+  - eslint.config.ts imports baseConfig from @cms/eslint-config/base
+  - TypeScript compiles to dist/ folder
+  - Exports are defined per-file in package.json exports field
+  - The `qrcode` npm package works well for both data URL and SVG generation
+  - Pre-existing database package has Prisma generation issues (not blocking for this feature)
+---
+
+## 2026-01-28 13:00 IST - US-002
+- Created generator page route at apps/public/src/app/generator/page.tsx
+- Added 'Generator' link to navigation header
+- Added route constant to routes.ts
+- Files changed:
+  - apps/public/src/app/generator/page.tsx (new)
+  - apps/public/src/components/layout/Header/index.tsx (modified - added nav item)
+  - apps/public/src/data/routes.ts (modified - added generator route)
+- **Learnings for future iterations:**
+  - Use PageWithHeaderFooter component for consistent layout
+  - Routes defined in @/data/routes.ts
+  - Navigation items in Header/index.tsx NAVIGATION_ITEMS array
+  - Project has pre-existing typecheck issues (packages need to be built first)
+  - metadata export for SEO can use static Metadata type or generateMetadata function
+---
+
+## 2026-01-28 13:05 IST - US-003
+- Implemented URL input form with real-time QR code preview
+- Files changed:
+  - apps/public/src/app/generator/page.tsx (modified - added QRGeneratorForm)
+  - apps/public/src/app/generator/QRGeneratorForm.tsx (new - client component)
+- Features implemented:
+  - Custom useDebounce hook (300ms delay)
+  - URL validation using isValidUrl from @cms/qr-generator
+  - Real-time QR code generation with generateQRCodeDataUrl
+  - Empty state with placeholder icon
+  - Error state for invalid URLs
+  - Loading state during generation
+  - 200x200px QR code preview
+- **Learnings for future iterations:**
+  - Use "use client" directive for interactive components
+  - Import QR generator utilities from @cms/qr-generator
+  - Debounce user input for performance
+---
