@@ -27,10 +27,13 @@ function useDebounce<T>(value: T, delay: number): T {
   return debouncedValue;
 }
 
+const MAX_TEXT_LENGTH = 500;
+
 function QRGeneratorFormContent() {
   const currentType = useQRType();
   const [qrType, setQRType] = useState<QRType>(currentType);
   const [url, setUrl] = useState("");
+  const [text, setText] = useState("");
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -41,31 +44,41 @@ function QRGeneratorFormContent() {
     setQRType(currentType);
   }, [currentType]);
 
-  // Debounce the URL input by 300ms
+  // Debounce inputs by 300ms
   const debouncedUrl = useDebounce(url, 300);
+  const debouncedText = useDebounce(text, 300);
 
-  // Generate QR code when debounced URL changes
-  const generateQR = useCallback(async (inputUrl: string) => {
-    // Clear previous state
+  // Get current data based on type
+  const getCurrentData = useCallback((): string => {
+    switch (qrType) {
+      case "url":
+        return debouncedUrl;
+      case "text":
+        return debouncedText;
+      default:
+        return "";
+    }
+  }, [qrType, debouncedUrl, debouncedText]);
+
+  // Generate QR code
+  const generateQR = useCallback(async (data: string) => {
     setError(null);
 
-    // If empty, clear the QR code
-    if (!inputUrl.trim()) {
+    if (!data.trim()) {
       setQrCode(null);
       return;
     }
 
     // Validate URL format (only for URL type)
-    if (qrType === "url" && !isValidUrl(inputUrl)) {
+    if (qrType === "url" && !isValidUrl(data)) {
       setError("Please enter a valid URL (e.g., https://example.com)");
       setQrCode(null);
       return;
     }
 
-    // Generate QR code
     setIsGenerating(true);
     try {
-      const dataUrl = await generateQRCodeDataUrl(inputUrl, 200);
+      const dataUrl = await generateQRCodeDataUrl(data, 200);
       setQrCode(dataUrl);
     } catch (err) {
       setError("Failed to generate QR code. Please try again.");
@@ -75,21 +88,23 @@ function QRGeneratorFormContent() {
     }
   }, [qrType]);
 
-  // Effect to generate QR code when debounced URL changes
+  // Effect to generate QR code when data changes
   useEffect(() => {
-    if (qrType === "url") {
-      generateQR(debouncedUrl);
+    const data = getCurrentData();
+    if (qrType === "url" || qrType === "text") {
+      generateQR(data);
     }
-  }, [debouncedUrl, generateQR, qrType]);
+  }, [getCurrentData, generateQR, qrType]);
 
   // Download QR code as high-resolution PNG
   const handleDownloadPNG = useCallback(async () => {
-    if (!debouncedUrl) return;
-    if (qrType === "url" && !isValidUrl(debouncedUrl)) return;
+    const data = getCurrentData();
+    if (!data) return;
+    if (qrType === "url" && !isValidUrl(data)) return;
 
     setIsDownloading(true);
     try {
-      const result = await generateQRCodeHighRes(debouncedUrl, 1024);
+      const result = await generateQRCodeHighRes(data, 1024);
       const link = document.createElement("a");
       link.href = result.data;
       link.download = "qrcode.png";
@@ -101,7 +116,7 @@ function QRGeneratorFormContent() {
     } finally {
       setIsDownloading(false);
     }
-  }, [debouncedUrl, qrType]);
+  }, [getCurrentData, qrType]);
 
   // Render input based on QR type
   const renderInput = () => {
@@ -126,6 +141,26 @@ function QRGeneratorFormContent() {
                 {error}
               </p>
             )}
+          </div>
+        );
+      case "text":
+        return (
+          <div>
+            <label htmlFor="text-input" className="block text-sm font-medium mb-2">
+              Enter Text
+            </label>
+            <textarea
+              id="text-input"
+              value={text}
+              onChange={(e) => setText(e.target.value.slice(0, MAX_TEXT_LENGTH))}
+              placeholder="Enter your text here..."
+              rows={5}
+              maxLength={MAX_TEXT_LENGTH}
+              className="w-full px-4 py-3 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
+            />
+            <p className="mt-2 text-xs text-muted-foreground text-right">
+              {text.length}/{MAX_TEXT_LENGTH} characters
+            </p>
           </div>
         );
       default:
