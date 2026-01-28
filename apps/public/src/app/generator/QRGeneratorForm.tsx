@@ -5,6 +5,9 @@ import {
   generateQRCodeDataUrl,
   generateQRCodeHighRes,
   generateMailtoUri,
+  generateTelUri,
+  generateSmsUri,
+  generateVCard,
   isValidUrl,
 } from "@cms/qr-generator";
 import { QRTypeTabs, QRType, useQRType } from "./QRTypeTabs";
@@ -38,6 +41,16 @@ function QRGeneratorFormContent() {
   const [email, setEmail] = useState("");
   const [emailSubject, setEmailSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
+  const [phone, setPhone] = useState("");
+  const [smsPhone, setSmsPhone] = useState("");
+  const [smsMessage, setSmsMessage] = useState("");
+  const [vcardName, setVcardName] = useState("");
+  const [vcardPhone, setVcardPhone] = useState("");
+  const [vcardEmail, setVcardEmail] = useState("");
+  const [vcardCompany, setVcardCompany] = useState("");
+  const [vcardTitle, setVcardTitle] = useState("");
+  const [vcardWebsite, setVcardWebsite] = useState("");
+  const [vcardAddress, setVcardAddress] = useState("");
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -54,6 +67,16 @@ function QRGeneratorFormContent() {
   const debouncedEmail = useDebounce(email, 300);
   const debouncedEmailSubject = useDebounce(emailSubject, 300);
   const debouncedEmailBody = useDebounce(emailBody, 300);
+  const debouncedPhone = useDebounce(phone, 300);
+  const debouncedSmsPhone = useDebounce(smsPhone, 300);
+  const debouncedSmsMessage = useDebounce(smsMessage, 300);
+  const debouncedVcardName = useDebounce(vcardName, 300);
+  const debouncedVcardPhone = useDebounce(vcardPhone, 300);
+  const debouncedVcardEmail = useDebounce(vcardEmail, 300);
+  const debouncedVcardCompany = useDebounce(vcardCompany, 300);
+  const debouncedVcardTitle = useDebounce(vcardTitle, 300);
+  const debouncedVcardWebsite = useDebounce(vcardWebsite, 300);
+  const debouncedVcardAddress = useDebounce(vcardAddress, 300);
 
   // Email validation helper
   const isValidEmail = (email: string): boolean => {
@@ -70,10 +93,27 @@ function QRGeneratorFormContent() {
       case "email":
         if (!debouncedEmail) return "";
         return generateMailtoUri(debouncedEmail, debouncedEmailSubject, debouncedEmailBody);
+      case "phone":
+        if (!debouncedPhone) return "";
+        return generateTelUri(debouncedPhone);
+      case "sms":
+        if (!debouncedSmsPhone) return "";
+        return generateSmsUri(debouncedSmsPhone, debouncedSmsMessage);
+      case "vcard":
+        if (!debouncedVcardName) return "";
+        return generateVCard({
+          name: debouncedVcardName,
+          phone: debouncedVcardPhone || undefined,
+          email: debouncedVcardEmail || undefined,
+          company: debouncedVcardCompany || undefined,
+          title: debouncedVcardTitle || undefined,
+          website: debouncedVcardWebsite || undefined,
+          address: debouncedVcardAddress || undefined,
+        });
       default:
         return "";
     }
-  }, [qrType, debouncedUrl, debouncedText, debouncedEmail, debouncedEmailSubject, debouncedEmailBody]);
+  }, [qrType, debouncedUrl, debouncedText, debouncedEmail, debouncedEmailSubject, debouncedEmailBody, debouncedPhone, debouncedSmsPhone, debouncedSmsMessage, debouncedVcardName, debouncedVcardPhone, debouncedVcardEmail, debouncedVcardCompany, debouncedVcardTitle, debouncedVcardWebsite, debouncedVcardAddress]);
 
   // Generate QR code
   const generateQR = useCallback(async (data: string) => {
@@ -112,7 +152,7 @@ function QRGeneratorFormContent() {
   // Effect to generate QR code when data changes
   useEffect(() => {
     const data = getCurrentData();
-    if (["url", "text", "email"].includes(qrType)) {
+    if (["url", "text", "email", "phone", "sms", "vcard"].includes(qrType)) {
       generateQR(data);
     }
   }, [getCurrentData, generateQR, qrType]);
@@ -227,6 +267,148 @@ function QRGeneratorFormContent() {
                 placeholder="Email body text..."
                 rows={3}
                 className="w-full px-4 py-3 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
+              />
+            </div>
+          </div>
+        );
+      case "phone":
+        return (
+          <div>
+            <label htmlFor="phone-input" className="block text-sm font-medium mb-2">
+              Phone Number
+            </label>
+            <input
+              id="phone-input"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+1 234 567 8900"
+              className="w-full px-4 py-3 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+            />
+            <p className="mt-2 text-xs text-muted-foreground">
+              Include country code for international numbers
+            </p>
+          </div>
+        );
+      case "sms":
+        return (
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="sms-phone" className="block text-sm font-medium mb-2">
+                Phone Number <span className="text-destructive">*</span>
+              </label>
+              <input
+                id="sms-phone"
+                type="tel"
+                value={smsPhone}
+                onChange={(e) => setSmsPhone(e.target.value)}
+                placeholder="+1 234 567 8900"
+                className="w-full px-4 py-3 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              />
+            </div>
+            <div>
+              <label htmlFor="sms-message" className="block text-sm font-medium mb-2">
+                Message <span className="text-muted-foreground text-xs">(optional, max 160 chars)</span>
+              </label>
+              <textarea
+                id="sms-message"
+                value={smsMessage}
+                onChange={(e) => setSmsMessage(e.target.value.slice(0, 160))}
+                placeholder="Pre-filled message..."
+                rows={3}
+                maxLength={160}
+                className="w-full px-4 py-3 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
+              />
+              <p className="mt-1 text-xs text-muted-foreground text-right">
+                {smsMessage.length}/160 characters
+              </p>
+            </div>
+          </div>
+        );
+      case "vcard":
+        return (
+          <div className="space-y-3">
+            <div>
+              <label htmlFor="vcard-name" className="block text-sm font-medium mb-1">
+                Name <span className="text-destructive">*</span>
+              </label>
+              <input
+                id="vcard-name"
+                type="text"
+                value={vcardName}
+                onChange={(e) => setVcardName(e.target.value)}
+                placeholder="John Doe"
+                className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="vcard-phone" className="block text-sm font-medium mb-1">Phone</label>
+                <input
+                  id="vcard-phone"
+                  type="tel"
+                  value={vcardPhone}
+                  onChange={(e) => setVcardPhone(e.target.value)}
+                  placeholder="+1 234 567 8900"
+                  className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="vcard-email" className="block text-sm font-medium mb-1">Email</label>
+                <input
+                  id="vcard-email"
+                  type="email"
+                  value={vcardEmail}
+                  onChange={(e) => setVcardEmail(e.target.value)}
+                  placeholder="john@example.com"
+                  className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="vcard-company" className="block text-sm font-medium mb-1">Company</label>
+                <input
+                  id="vcard-company"
+                  type="text"
+                  value={vcardCompany}
+                  onChange={(e) => setVcardCompany(e.target.value)}
+                  placeholder="Acme Inc"
+                  className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="vcard-title" className="block text-sm font-medium mb-1">Title</label>
+                <input
+                  id="vcard-title"
+                  type="text"
+                  value={vcardTitle}
+                  onChange={(e) => setVcardTitle(e.target.value)}
+                  placeholder="Software Engineer"
+                  className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="vcard-website" className="block text-sm font-medium mb-1">Website</label>
+              <input
+                id="vcard-website"
+                type="url"
+                value={vcardWebsite}
+                onChange={(e) => setVcardWebsite(e.target.value)}
+                placeholder="https://example.com"
+                className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm"
+              />
+            </div>
+            <div>
+              <label htmlFor="vcard-address" className="block text-sm font-medium mb-1">Address</label>
+              <input
+                id="vcard-address"
+                type="text"
+                value={vcardAddress}
+                onChange={(e) => setVcardAddress(e.target.value)}
+                placeholder="123 Main St, City, Country"
+                className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm"
               />
             </div>
           </div>
