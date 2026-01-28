@@ -1,0 +1,144 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { generateQRCodeDataUrl, isValidUrl } from "@cms/qr-generator";
+
+/**
+ * Custom hook for debouncing a value
+ */
+function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+
+    return () => {
+      clearTimeout(handler);
+    };
+  }, [value, delay]);
+
+  return debouncedValue;
+}
+
+export function QRGeneratorForm() {
+  const [url, setUrl] = useState("");
+  const [qrCode, setQrCode] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  // Debounce the URL input by 300ms
+  const debouncedUrl = useDebounce(url, 300);
+
+  // Generate QR code when debounced URL changes
+  const generateQR = useCallback(async (inputUrl: string) => {
+    // Clear previous state
+    setError(null);
+
+    // If empty, clear the QR code
+    if (!inputUrl.trim()) {
+      setQrCode(null);
+      return;
+    }
+
+    // Validate URL format
+    if (!isValidUrl(inputUrl)) {
+      setError("Please enter a valid URL (e.g., https://example.com)");
+      setQrCode(null);
+      return;
+    }
+
+    // Generate QR code
+    setIsGenerating(true);
+    try {
+      const dataUrl = await generateQRCodeDataUrl(inputUrl, 200);
+      setQrCode(dataUrl);
+    } catch (err) {
+      setError("Failed to generate QR code. Please try again.");
+      setQrCode(null);
+    } finally {
+      setIsGenerating(false);
+    }
+  }, []);
+
+  // Effect to generate QR code when debounced URL changes
+  useEffect(() => {
+    generateQR(debouncedUrl);
+  }, [debouncedUrl, generateQR]);
+
+  return (
+    <div className="w-full max-w-2xl mx-auto">
+      <div className="grid gap-8 md:grid-cols-2">
+        {/* Input Section */}
+        <div className="space-y-4">
+          <div>
+            <label
+              htmlFor="url-input"
+              className="block text-sm font-medium mb-2"
+            >
+              Enter URL
+            </label>
+            <input
+              id="url-input"
+              type="url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://example.com"
+              className="w-full px-4 py-3 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              aria-describedby={error ? "url-error" : undefined}
+            />
+            {error && (
+              <p id="url-error" className="mt-2 text-sm text-destructive">
+                {error}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Preview Section */}
+        <div className="flex flex-col items-center justify-center">
+          <div className="w-[200px] h-[200px] border border-border rounded-lg flex items-center justify-center bg-white">
+            {isGenerating ? (
+              <div className="animate-pulse text-muted-foreground">
+                Generating...
+              </div>
+            ) : qrCode ? (
+              <img
+                src={qrCode}
+                alt="Generated QR Code"
+                width={200}
+                height={200}
+                className="rounded"
+              />
+            ) : (
+              <div className="text-center p-4">
+                <div className="w-16 h-16 mx-auto mb-2 border-2 border-dashed border-muted-foreground/30 rounded-lg flex items-center justify-center">
+                  <svg
+                    className="w-8 h-8 text-muted-foreground/50"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={1.5}
+                      d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h2M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"
+                    />
+                  </svg>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Enter a URL to generate QR code
+                </p>
+              </div>
+            )}
+          </div>
+          {qrCode && (
+            <p className="mt-2 text-xs text-muted-foreground">200 × 200 px</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
