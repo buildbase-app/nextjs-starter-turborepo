@@ -9,7 +9,9 @@ import {
   generateTelUri,
   generateSmsUri,
   generateVCard,
+  generateWifiString,
   isValidUrl,
+  type WifiSecurityType,
 } from "@cms/qr-generator";
 import { QRTypeTabs, QRType, useQRType } from "./QRTypeTabs";
 
@@ -52,7 +54,13 @@ function QRGeneratorFormContent() {
   const [vcardTitle, setVcardTitle] = useState("");
   const [vcardWebsite, setVcardWebsite] = useState("");
   const [vcardAddress, setVcardAddress] = useState("");
+  const [wifiSsid, setWifiSsid] = useState("");
+  const [wifiPassword, setWifiPassword] = useState("");
+  const [wifiSecurity, setWifiSecurity] = useState<WifiSecurityType>("WPA");
+  const [wifiHidden, setWifiHidden] = useState(false);
+  const [showWifiPassword, setShowWifiPassword] = useState(false);
   const [qrCode, setQrCode] = useState<string | null>(null);
+  const [copySuccess, setCopySuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -78,6 +86,8 @@ function QRGeneratorFormContent() {
   const debouncedVcardTitle = useDebounce(vcardTitle, 300);
   const debouncedVcardWebsite = useDebounce(vcardWebsite, 300);
   const debouncedVcardAddress = useDebounce(vcardAddress, 300);
+  const debouncedWifiSsid = useDebounce(wifiSsid, 300);
+  const debouncedWifiPassword = useDebounce(wifiPassword, 300);
 
   // Email validation helper
   const isValidEmail = (email: string): boolean => {
@@ -111,10 +121,18 @@ function QRGeneratorFormContent() {
           website: debouncedVcardWebsite || undefined,
           address: debouncedVcardAddress || undefined,
         });
+      case "wifi":
+        if (!debouncedWifiSsid) return "";
+        return generateWifiString({
+          ssid: debouncedWifiSsid,
+          password: debouncedWifiPassword || undefined,
+          security: wifiSecurity,
+          hidden: wifiHidden,
+        });
       default:
         return "";
     }
-  }, [qrType, debouncedUrl, debouncedText, debouncedEmail, debouncedEmailSubject, debouncedEmailBody, debouncedPhone, debouncedSmsPhone, debouncedSmsMessage, debouncedVcardName, debouncedVcardPhone, debouncedVcardEmail, debouncedVcardCompany, debouncedVcardTitle, debouncedVcardWebsite, debouncedVcardAddress]);
+  }, [qrType, debouncedUrl, debouncedText, debouncedEmail, debouncedEmailSubject, debouncedEmailBody, debouncedPhone, debouncedSmsPhone, debouncedSmsMessage, debouncedVcardName, debouncedVcardPhone, debouncedVcardEmail, debouncedVcardCompany, debouncedVcardTitle, debouncedVcardWebsite, debouncedVcardAddress, debouncedWifiSsid, debouncedWifiPassword, wifiSecurity, wifiHidden]);
 
   // Generate QR code
   const generateQR = useCallback(async (data: string) => {
@@ -153,7 +171,7 @@ function QRGeneratorFormContent() {
   // Effect to generate QR code when data changes
   useEffect(() => {
     const data = getCurrentData();
-    if (["url", "text", "email", "phone", "sms", "vcard"].includes(qrType)) {
+    if (["url", "text", "email", "phone", "sms", "vcard", "wifi"].includes(qrType)) {
       generateQR(data);
     }
   }, [getCurrentData, generateQR, qrType]);
@@ -179,6 +197,24 @@ function QRGeneratorFormContent() {
       setIsDownloading(false);
     }
   }, [getCurrentData, qrType]);
+
+  // Copy QR code to clipboard
+  const handleCopyToClipboard = useCallback(async () => {
+    if (!qrCode) return;
+
+    try {
+      // Convert data URL to blob
+      const response = await fetch(qrCode);
+      const blob = await response.blob();
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": blob }),
+      ]);
+      setCopySuccess(true);
+      setTimeout(() => setCopySuccess(false), 2000);
+    } catch (err) {
+      console.error("Failed to copy:", err);
+    }
+  }, [qrCode]);
 
   // Download QR code as SVG
   const handleDownloadSVG = useCallback(async () => {
@@ -439,6 +475,82 @@ function QRGeneratorFormContent() {
             </div>
           </div>
         );
+      case "wifi":
+        return (
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="wifi-ssid" className="block text-sm font-medium mb-2">
+                Network Name (SSID) <span className="text-destructive">*</span>
+              </label>
+              <input
+                id="wifi-ssid"
+                type="text"
+                value={wifiSsid}
+                onChange={(e) => setWifiSsid(e.target.value)}
+                placeholder="MyWiFiNetwork"
+                className="w-full px-4 py-3 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              />
+            </div>
+            <div>
+              <label htmlFor="wifi-password" className="block text-sm font-medium mb-2">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="wifi-password"
+                  type={showWifiPassword ? "text" : "password"}
+                  value={wifiPassword}
+                  onChange={(e) => setWifiPassword(e.target.value)}
+                  placeholder="WiFi password"
+                  className="w-full px-4 py-3 pr-12 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowWifiPassword(!showWifiPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showWifiPassword ? (
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                    </svg>
+                  ) : (
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="wifi-security" className="block text-sm font-medium mb-2">
+                Security Type
+              </label>
+              <select
+                id="wifi-security"
+                value={wifiSecurity}
+                onChange={(e) => setWifiSecurity(e.target.value as WifiSecurityType)}
+                className="w-full px-4 py-3 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              >
+                <option value="WPA">WPA/WPA2</option>
+                <option value="WEP">WEP</option>
+                <option value="nopass">None (Open)</option>
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                id="wifi-hidden"
+                type="checkbox"
+                checked={wifiHidden}
+                onChange={(e) => setWifiHidden(e.target.checked)}
+                className="w-4 h-4 rounded border-border text-primary focus:ring-primary"
+              />
+              <label htmlFor="wifi-hidden" className="text-sm">
+                Hidden Network
+              </label>
+            </div>
+          </div>
+        );
       default:
         return (
           <div className="p-4 border border-dashed border-muted-foreground/30 rounded-lg text-center">
@@ -503,12 +615,12 @@ function QRGeneratorFormContent() {
             <p className="mt-2 text-xs text-muted-foreground">200 × 200 px</p>
           )}
 
-          {/* Download Buttons */}
+          {/* Download & Copy Buttons */}
           <div className="flex gap-2 mt-4">
             <button
               onClick={handleDownloadPNG}
               disabled={!qrCode || isDownloading}
-              className="flex-1 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium transition-all hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="flex-1 px-3 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium transition-all hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 text-sm"
             >
               {isDownloading ? (
                 <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
@@ -525,12 +637,33 @@ function QRGeneratorFormContent() {
             <button
               onClick={handleDownloadSVG}
               disabled={!qrCode || isDownloading}
-              className="flex-1 px-4 py-2.5 border border-border text-foreground rounded-lg font-medium transition-all hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="flex-1 px-3 py-2.5 border border-border text-foreground rounded-lg font-medium transition-all hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 text-sm"
             >
               <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
               SVG
+            </button>
+            <button
+              onClick={handleCopyToClipboard}
+              disabled={!qrCode}
+              className="flex-1 px-3 py-2.5 border border-border text-foreground rounded-lg font-medium transition-all hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 text-sm"
+            >
+              {copySuccess ? (
+                <>
+                  <svg className="h-4 w-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                  Copied!
+                </>
+              ) : (
+                <>
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  Copy
+                </>
+              )}
             </button>
           </div>
           {qrCode && (
