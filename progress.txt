@@ -1,0 +1,14 @@
+# Ralph Progress Log - @cms/testing
+Started: 2026-01-28
+---
+
+## Codebase Patterns
+<!-- Add reusable patterns discovered during implementation here -->
+- Use @cms/typescript-config/react-library.json for package tsconfigs
+- Export via package.json "exports" field with proper subpath patterns
+- All packages use src/ directory structure
+- Prisma schema uses MongoDB with @db.ObjectId decorators
+- Use yarn workspaces (yarn@1.22.22)
+- Turborepo for monorepo orchestration
+
+---
