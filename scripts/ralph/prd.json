@@ -1,0 +1,378 @@
+{
+  "project": "QR Code Generator",
+  "branchName": "feature/qr-code-generator",
+  "description": "QR Code Generator Application - Create, customize, and download QR codes for various use cases",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Add QR code generation library to packages",
+      "description": "As a developer, I need a shared QR code generation utility that can be used across apps.",
+      "acceptanceCriteria": [
+        "Create `packages/qr-generator` package with proper package.json",
+        "Install and configure `qrcode` npm package for generation",
+        "Export utility functions: `generateQRCode(data, options)` returning base64/SVG",
+        "Support options: size, errorCorrectionLevel, margin",
+        "Add TypeScript types for all exports",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-002",
+      "title": "Create basic QR code generator page route",
+      "description": "As a user, I want to access the QR code generator from the public app.",
+      "acceptanceCriteria": [
+        "Create route at `apps/public/src/app/generator/page.tsx`",
+        "Add 'Generator' link to main navigation header",
+        "Page has proper SEO metadata (title, description)",
+        "Basic layout with header 'QR Code Generator'",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Implement URL input form with real-time preview",
+      "description": "As a user, I want to enter a URL and see a QR code generated in real-time.",
+      "acceptanceCriteria": [
+        "Text input field for URL with placeholder 'Enter URL'",
+        "QR code preview updates as user types (debounced 300ms)",
+        "Shows placeholder/empty state when no input",
+        "Validates URL format and shows error for invalid URLs",
+        "QR code displays at 200x200px default size",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-004",
+      "title": "Add download button for PNG format",
+      "description": "As a user, I want to download my QR code as a PNG image.",
+      "acceptanceCriteria": [
+        "'Download PNG' button below QR code preview",
+        "Button disabled when no QR code generated",
+        "Downloads file as `qrcode.png`",
+        "PNG size is 1024x1024px (high resolution)",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-005",
+      "title": "Create QR type selector tabs",
+      "description": "As a user, I want to choose what type of QR code to create.",
+      "acceptanceCriteria": [
+        "Horizontal tab bar with icons: URL, Text, Email, Phone, SMS, vCard",
+        "Each tab shows appropriate icon and label",
+        "Active tab is visually highlighted",
+        "URL tab selected by default",
+        "Tab selection persists in URL params (?type=url)",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-006",
+      "title": "Implement Plain Text QR code type",
+      "description": "As a user, I want to create a QR code containing plain text.",
+      "acceptanceCriteria": [
+        "Textarea input for plain text (max 500 characters)",
+        "Character counter showing 'X/500 characters'",
+        "QR code preview updates in real-time",
+        "Works offline (no URL validation needed)",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-007",
+      "title": "Implement Email QR code type",
+      "description": "As a user, I want to create a QR code that opens an email compose window.",
+      "acceptanceCriteria": [
+        "Input fields: Email address (required), Subject (optional), Body (optional)",
+        "Generates `mailto:` URI format",
+        "Email validation with error message",
+        "Preview shows QR for mailto link",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Implement Phone QR code type",
+      "description": "As a user, I want to create a QR code that initiates a phone call.",
+      "acceptanceCriteria": [
+        "Phone number input with country code selector",
+        "Generates `tel:` URI format",
+        "Basic phone number validation",
+        "Preview updates on input",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-009",
+      "title": "Implement SMS QR code type",
+      "description": "As a user, I want to create a QR code that opens SMS with pre-filled text.",
+      "acceptanceCriteria": [
+        "Input fields: Phone number (required), Message (optional)",
+        "Generates `sms:` URI format",
+        "Message limited to 160 characters",
+        "Preview updates in real-time",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-010",
+      "title": "Implement vCard (Contact) QR code type",
+      "description": "As a user, I want to create a QR code containing contact information.",
+      "acceptanceCriteria": [
+        "Form fields: Name, Phone, Email, Company, Title, Website, Address",
+        "All fields optional except Name",
+        "Generates vCard 3.0 format string",
+        "Preview shows QR code",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-011",
+      "title": "Add foreground color picker",
+      "description": "As a user, I want to change the QR code foreground (dots) color.",
+      "acceptanceCriteria": [
+        "Color picker input for foreground color",
+        "Default is black (#000000)",
+        "Preview updates when color changes",
+        "Supports hex color input",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-012",
+      "title": "Add background color picker",
+      "description": "As a user, I want to change the QR code background color.",
+      "acceptanceCriteria": [
+        "Color picker input for background color",
+        "Default is white (#FFFFFF)",
+        "'Transparent' checkbox option",
+        "Preview updates when color changes",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-013",
+      "title": "Add QR code corner style options",
+      "description": "As a user, I want to customize the corner squares of my QR code.",
+      "acceptanceCriteria": [
+        "Style selector: Square (default), Rounded, Dots, Extra-rounded",
+        "Visual preview of each style option",
+        "Applied to finder patterns (3 corners)",
+        "Preview updates on selection",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-014",
+      "title": "Add QR code dot style options",
+      "description": "As a user, I want to customize the dot pattern of my QR code.",
+      "acceptanceCriteria": [
+        "Style selector: Square, Rounded, Dots, Classy, Classy-rounded",
+        "Visual preview icons for each style",
+        "Applied to data modules",
+        "Preview updates on selection",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-015",
+      "title": "Add logo/image upload to QR code center",
+      "description": "As a user, I want to add my logo to the center of the QR code.",
+      "acceptanceCriteria": [
+        "File upload button for image (PNG, JPG, SVG)",
+        "Image preview before applying",
+        "Logo displayed at center of QR code (max 25% of QR size)",
+        "'Remove logo' button",
+        "Error correction automatically set to High (H) when logo added",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-016",
+      "title": "Add SVG download option",
+      "description": "As a user, I want to download my QR code as an SVG file.",
+      "acceptanceCriteria": [
+        "'Download SVG' button alongside PNG",
+        "Downloads vector SVG file",
+        "SVG includes all customizations (colors, styles)",
+        "Filename: `qrcode.svg`",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 16,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-017",
+      "title": "Add size selector for downloads",
+      "description": "As a user, I want to choose the download size of my QR code.",
+      "acceptanceCriteria": [
+        "Dropdown: Small (256px), Medium (512px), Large (1024px), XL (2048px)",
+        "Default is Large (1024px)",
+        "Size applies to PNG downloads",
+        "SVG is always vector (scalable)",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 17,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-018",
+      "title": "Add copy to clipboard functionality",
+      "description": "As a user, I want to copy my QR code image to clipboard.",
+      "acceptanceCriteria": [
+        "'Copy' button with clipboard icon",
+        "Copies QR code as PNG to clipboard",
+        "Shows toast notification 'Copied to clipboard!'",
+        "Button shows checkmark briefly after copy",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 18,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-019",
+      "title": "Implement WiFi QR code type",
+      "description": "As a user, I want to create a QR code for WiFi network credentials.",
+      "acceptanceCriteria": [
+        "Input fields: Network Name (SSID), Password, Security Type (WPA/WEP/None)",
+        "'Hidden Network' checkbox",
+        "Generates WiFi config string format",
+        "Password field has show/hide toggle",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 19,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-020",
+      "title": "Implement App Store QR code type",
+      "description": "As a user, I want to create a QR code linking to an app in app stores.",
+      "acceptanceCriteria": [
+        "Toggle: iOS App Store / Google Play Store",
+        "URL input for app link",
+        "Validates app store URL format",
+        "Shows appropriate store icon",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 20,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-021",
+      "title": "Implement responsive layout for mobile",
+      "description": "As a user, I want to use the QR generator on my mobile device.",
+      "acceptanceCriteria": [
+        "QR preview stacks above form on mobile",
+        "Tab bar scrolls horizontally on small screens",
+        "All inputs are touch-friendly (min 44px tap targets)",
+        "Download buttons are full-width on mobile",
+        "Typecheck passes",
+        "Verify in browser at mobile viewport using dev-browser skill"
+      ],
+      "priority": 21,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-022",
+      "title": "Add loading states and error handling",
+      "description": "As a user, I want clear feedback when generating QR codes.",
+      "acceptanceCriteria": [
+        "Spinner shown while QR generates (for large data)",
+        "Error message displayed for invalid inputs",
+        "Empty state with instructions when no input",
+        "Toast notifications for success/error actions",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 22,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-023",
+      "title": "Add keyboard shortcuts",
+      "description": "As a power user, I want keyboard shortcuts for common actions.",
+      "acceptanceCriteria": [
+        "Ctrl/Cmd + S: Download PNG",
+        "Ctrl/Cmd + Shift + S: Download SVG",
+        "Ctrl/Cmd + C: Copy to clipboard",
+        "Shortcuts shown in button tooltips",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 23,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# Ralph Progress Log
+Started: 2026-01-28
+Branch: feature/qr-code-generator
+Project: QR Code Generator
+
+## Codebase Patterns
+- This is a Turborepo monorepo with apps/ and packages/
+- Use `@cms/` prefix for shared package imports
+- Public app is at apps/public (Next.js 16)
+- Use shadcn/ui components from `@cms/ui`
+- Follow existing patterns in packages/ui for new components
+- TypeScript strict mode enabled
+
+---
