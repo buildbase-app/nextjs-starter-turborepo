@@ -71,6 +71,41 @@ function QRGeneratorFormContent() {
     setQRType(currentType);
   }, [currentType]);
 
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Only trigger if not typing in an input
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+
+      const isMod = e.metaKey || e.ctrlKey;
+
+      if (isMod && e.key === "s" && !e.shiftKey) {
+        e.preventDefault();
+        if (qrCode && !isDownloading) {
+          handleDownloadPNG();
+        }
+      } else if (isMod && e.key === "s" && e.shiftKey) {
+        e.preventDefault();
+        if (qrCode && !isDownloading) {
+          handleDownloadSVG();
+        }
+      } else if (isMod && e.key === "c" && !e.shiftKey) {
+        e.preventDefault();
+        if (qrCode) {
+          handleCopyToClipboard();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [qrCode, isDownloading, handleDownloadPNG, handleDownloadSVG, handleCopyToClipboard]);
+
   // Debounce inputs by 300ms
   const debouncedUrl = useDebounce(url, 300);
   const debouncedText = useDebounce(text, 300);
@@ -706,6 +741,7 @@ function QRGeneratorFormContent() {
             <button
               onClick={handleDownloadPNG}
               disabled={!qrCode || isDownloading}
+              title="Download PNG (Ctrl/Cmd + S)"
               className="flex-1 px-3 py-3 bg-primary text-primary-foreground rounded-lg font-medium transition-all hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 text-sm min-h-[44px]"
             >
               {isDownloading ? (
@@ -723,6 +759,7 @@ function QRGeneratorFormContent() {
             <button
               onClick={handleDownloadSVG}
               disabled={!qrCode || isDownloading}
+              title="Download SVG (Ctrl/Cmd + Shift + S)"
               className="flex-1 px-3 py-3 border border-border text-foreground rounded-lg font-medium transition-all hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 text-sm min-h-[44px]"
             >
               <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -733,6 +770,7 @@ function QRGeneratorFormContent() {
             <button
               onClick={handleCopyToClipboard}
               disabled={!qrCode}
+              title="Copy to clipboard (Ctrl/Cmd + C)"
               className="flex-1 px-3 py-3 border border-border text-foreground rounded-lg font-medium transition-all hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 text-sm min-h-[44px]"
             >
               {copySuccess ? (
