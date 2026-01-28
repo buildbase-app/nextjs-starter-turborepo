@@ -1,5 +1,6 @@
 export const Routes = {
   root: "/",
+  generator: "/generator",
   contactus: "/contact-us",
   faqs: "/faqs",
   testimonials: "/testimonials",

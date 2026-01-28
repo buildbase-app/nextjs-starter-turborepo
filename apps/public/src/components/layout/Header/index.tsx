@@ -31,6 +31,7 @@ export const HEADER_KEYS = {
  */
 export const NAVIGATION_ITEMS: INavigationItem[] = [
   { href: Routes.root, label: "Home" },
+  { href: Routes.generator, label: "Generator" },
   {
     href: Routes.blogs,
     label: "Blogs",
