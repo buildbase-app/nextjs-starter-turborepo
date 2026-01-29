@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Settings, Users, Plus, LayoutGrid, List, Calendar } from "lucide-react";
 import { Routes } from "@/data/routes";
 import { KanbanBoard, SprintBoard } from "@/components/board";
+import { TeamPanel } from "@/components/team";
 import { useUser } from "@/store/hooks";
 import type { Board, Task } from "@/components/board/types";
 
@@ -29,6 +30,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   const [loading, setLoading] = useState(true);
   const [activeBoard, setActiveBoard] = useState<Board | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("board");
+  const [showTeamPanel, setShowTeamPanel] = useState(false);
 
   const fetchProject = useCallback(async () => {
     try {
@@ -161,7 +163,11 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                   <List className="h-4 w-4" />
                 </button>
               </div>
-              <button className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700">
+              <button
+                onClick={() => setShowTeamPanel(true)}
+                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+                title="Team"
+              >
                 <Users className="h-5 w-5" />
               </button>
               <button className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700">
@@ -261,6 +267,14 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           </div>
         </div>
       )}
+
+      {/* Team Panel */}
+      <TeamPanel
+        projectId={id}
+        isOpen={showTeamPanel}
+        onClose={() => setShowTeamPanel(false)}
+        currentUserId={user.id || undefined}
+      />
     </div>
   );
 }

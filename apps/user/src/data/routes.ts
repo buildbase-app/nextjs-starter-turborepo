@@ -38,6 +38,7 @@ export const Routes = {
     projects: "/api/projects",
     project: (id: string) => `/api/projects/${id}`,
     projectLabels: (id: string) => `/api/projects/${id}/labels`,
+    projectMembers: (id: string) => `/api/projects/${id}/members`,
     boards: (id: string) => `/api/boards/${id}`,
     boardColumns: (id: string) => `/api/boards/${id}/columns`,
     columns: (id: string) => `/api/columns/${id}`,
