@@ -43,6 +43,7 @@ export const Routes = {
     tasks: "/api/tasks",
     task: (id: string) => `/api/tasks/${id}`,
     taskComments: (taskId: string) => `/api/tasks/${taskId}/comments`,
+    taskSubtasks: (taskId: string) => `/api/tasks/${taskId}/subtasks`,
     comments: (id: string) => `/api/comments/${id}`,
     labels: (id: string) => `/api/labels/${id}`,
     projectSprints: (projectId: string) => `/api/projects/${projectId}/sprints`,

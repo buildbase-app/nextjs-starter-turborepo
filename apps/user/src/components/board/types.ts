@@ -9,10 +9,13 @@ export interface Task {
   order: number;
   columnId: string;
   sprintId?: string | null;
+  parentId?: string | null;
   dueDate?: string | null;
   labelIds?: string[];
   assignee?: { id: string; name: string | null; email: string; image: string | null } | null;
   reporter?: { id: string; name: string | null; email: string; image: string | null } | null;
+  parent?: { id: string; key: string; title: string } | null;
+  subtasks?: { id: string; key: string; title: string; status: string }[];
   _count?: { comments: number; subtasks: number };
 }
 

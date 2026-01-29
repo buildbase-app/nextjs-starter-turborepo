@@ -27,6 +27,14 @@ interface Comment {
   author: { id: string; name: string | null; email: string; image: string | null };
 }
 
+interface Subtask {
+  id: string;
+  key: string;
+  title: string;
+  status: string;
+  assignee?: { id: string; name: string | null; email: string; image: string | null } | null;
+}
+
 interface TaskModalProps {
   task: Task | null;
   isOpen: boolean;
@@ -80,6 +88,12 @@ export function TaskModal({
   const [editingContent, setEditingContent] = useState("");
   const [commentMenuId, setCommentMenuId] = useState<string | null>(null);
 
+  // Subtasks state
+  const [subtasks, setSubtasks] = useState<Subtask[]>([]);
+  const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
+  const [isAddingSubtask, setIsAddingSubtask] = useState(false);
+  const [showSubtaskForm, setShowSubtaskForm] = useState(false);
+
   const assigneeRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const commentMenuRef = useRef<HTMLDivElement>(null);
@@ -95,6 +109,7 @@ export function TaskModal({
       setDueDate(task.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : "");
       setSelectedLabelIds(task.labelIds || []);
       fetchComments(task.id);
+      fetchSubtasks(task.id);
     }
   }, [task]);
 
@@ -179,6 +194,59 @@ export function TaskModal({
       }
     } catch (error) {
       console.error("Failed to delete comment:", error);
+    }
+  };
+
+  // Subtask functions
+  const fetchSubtasks = async (taskId: string) => {
+    try {
+      const res = await fetch(Routes.api.taskSubtasks(taskId));
+      const data = await res.json();
+      if (data.success) {
+        setSubtasks(data.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch subtasks:", error);
+    }
+  };
+
+  const handleAddSubtask = async () => {
+    if (!newSubtaskTitle.trim() || !task) return;
+
+    setIsAddingSubtask(true);
+    try {
+      const res = await fetch(Routes.api.taskSubtasks(task.id), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: newSubtaskTitle }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSubtasks(prev => [...prev, data.data]);
+        setNewSubtaskTitle("");
+        setShowSubtaskForm(false);
+      }
+    } catch (error) {
+      console.error("Failed to add subtask:", error);
+    } finally {
+      setIsAddingSubtask(false);
+    }
+  };
+
+  const handleToggleSubtask = async (subtaskId: string, currentStatus: string) => {
+    const newStatus = currentStatus === "DONE" ? "TODO" : "DONE";
+    try {
+      const res = await fetch(Routes.api.task(subtaskId), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSubtasks(prev => prev.map(s => (s.id === subtaskId ? { ...s, status: newStatus } : s)));
+      }
+    } catch (error) {
+      console.error("Failed to toggle subtask:", error);
     }
   };
 
@@ -274,6 +342,118 @@ export function TaskModal({
                   placeholder="Add a description..."
                 />
               </div>
+
+              {/* Subtasks Section */}
+              {type !== "SUBTASK" && (
+                <div>
+                  <label className="mb-3 flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <Check className="h-4 w-4" />
+                    Subtasks ({subtasks.length})
+                    {subtasks.length > 0 && (
+                      <span className="text-xs text-gray-400">
+                        {subtasks.filter(s => s.status === "DONE").length}/{subtasks.length} done
+                      </span>
+                    )}
+                  </label>
+
+                  {/* Subtask Progress */}
+                  {subtasks.length > 0 && (
+                    <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-gray-100">
+                      <div
+                        className="h-full bg-green-500 transition-all"
+                        style={{
+                          width: `${(subtasks.filter(s => s.status === "DONE").length / subtasks.length) * 100}%`,
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  {/* Subtasks List */}
+                  <div className="mb-3 space-y-2">
+                    {subtasks.map(subtask => (
+                      <div key={subtask.id} className="group flex items-center gap-3 rounded-lg p-2 hover:bg-gray-50">
+                        <button
+                          onClick={() => handleToggleSubtask(subtask.id, subtask.status)}
+                          className={`flex h-5 w-5 items-center justify-center rounded border-2 transition-colors ${
+                            subtask.status === "DONE"
+                              ? "border-green-500 bg-green-500 text-white"
+                              : "border-gray-300 hover:border-green-500"
+                          }`}
+                        >
+                          {subtask.status === "DONE" && <Check className="h-3 w-3" />}
+                        </button>
+                        <span
+                          className={`flex-1 text-sm ${
+                            subtask.status === "DONE" ? "text-gray-400 line-through" : "text-gray-900"
+                          }`}
+                        >
+                          {subtask.title}
+                        </span>
+                        <span className="font-mono text-xs text-gray-400">{subtask.key}</span>
+                        {subtask.assignee && (
+                          <div
+                            className="flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-blue-400 to-purple-500 text-[10px] font-medium text-white"
+                            title={subtask.assignee.name || subtask.assignee.email}
+                          >
+                            {(subtask.assignee.name || subtask.assignee.email).charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Add Subtask Form */}
+                  {showSubtaskForm ? (
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={newSubtaskTitle}
+                        onChange={e => setNewSubtaskTitle(e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key === "Enter") handleAddSubtask();
+                          if (e.key === "Escape") {
+                            setShowSubtaskForm(false);
+                            setNewSubtaskTitle("");
+                          }
+                        }}
+                        placeholder="Subtask title..."
+                        className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        autoFocus
+                      />
+                      <button
+                        onClick={handleAddSubtask}
+                        disabled={isAddingSubtask || !newSubtaskTitle.trim()}
+                        className="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        Add
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowSubtaskForm(false);
+                          setNewSubtaskTitle("");
+                        }}
+                        className="rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-gray-100"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setShowSubtaskForm(true)}
+                      className="text-sm text-blue-600 hover:text-blue-700"
+                    >
+                      + Add subtask
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Parent Task Link (for subtasks) */}
+              {task.parent && (
+                <div className="text-sm text-gray-500">
+                  Subtask of <span className="font-mono text-gray-700">{task.parent.key}</span> {task.parent.title}
+                </div>
+              )}
 
               {/* Comments Section */}
               <div>
