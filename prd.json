@@ -406,8 +406,8 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 26,
-      "passes": false,
-      "notes": "Find existing header component in apps/user"
+      "passes": true,
+      "notes": "Added headerActions slot to DashboardLayoutProps, rendered NotificationBell in user app dashboard layout header (right side). Works on all authenticated pages via the shared dashboard layout."
     },
     {
       "id": "US-027",

@@ -200,3 +200,31 @@ Pre-existing type errors exist in other files (dashboard/route.ts, TaskModal.tsx
 ### Commit:
 Note: Changes were bundled with US-019 commit. Code is complete and functional.
 ---
+
+## US-026: Add NotificationBell to app header
+**Completed:** Thu Jan 30 2026
+
+### What was done:
+1. Added `headerActions` prop to shared dashboard layout components:
+   - `packages/components/src/dashboard/types.ts` - added `headerActions?: React.ReactNode` to DashboardLayoutProps
+   - `packages/components/src/dashboard/dashboard-layout.tsx` - added prop and render in header right side
+   - `packages/components/src/dashboard/dashboard-config-provider.tsx` - added prop to pass through
+2. Updated dashboard layout header to use `justify-between` for proper left/right alignment
+3. Added NotificationBell to user app dashboard layout:
+   - `apps/user/src/app/(dashboard)/layout.tsx` - imported and passed NotificationBell as headerActions
+
+### Key details:
+- NotificationBell now appears in header of ALL authenticated pages (dashboard, projects, profile, notifications)
+- Positioned on the right side of the header, near the breadcrumb
+- Uses existing NotificationBell component which shows unread count badge
+- Clicking opens dropdown with notifications list
+
+### Files modified:
+- `packages/components/src/dashboard/types.ts`
+- `packages/components/src/dashboard/dashboard-layout.tsx`
+- `packages/components/src/dashboard/dashboard-config-provider.tsx`
+- `apps/user/src/app/(dashboard)/layout.tsx`
+
+### Commit:
+`feat: US-026 - Add NotificationBell to app header`
+---
