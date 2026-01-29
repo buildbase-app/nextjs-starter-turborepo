@@ -5,6 +5,8 @@ export { TaskModal } from "./TaskModal";
 export { SprintBoard } from "./SprintBoard";
 export { SubtaskList } from "./SubtaskList";
 export { FilterBar, emptyFilters, createInitialFilterState, hasActiveFilters, filterTasks } from "./FilterBar";
+export { ActivityTimeline } from "./ActivityTimeline";
 export type { Task, Column, Board, Member, Label } from "./types";
 export type { Subtask } from "./SubtaskList";
 export type { FilterState } from "./FilterBar";
+export type { Activity, ActivityType } from "./ActivityTimeline";
