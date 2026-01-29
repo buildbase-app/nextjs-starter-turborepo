@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
           },
         },
       },
-      orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { priority: "asc" }],
+      orderBy: [{ dueDate: "asc" }, { priority: "asc" }],
       take: 10,
     });
 

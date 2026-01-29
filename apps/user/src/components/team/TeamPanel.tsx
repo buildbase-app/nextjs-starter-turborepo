@@ -209,7 +209,8 @@ export function TeamPanel({ projectId, isOpen, onClose, currentUserId }: TeamPan
               {/* Members List */}
               <div className="space-y-2">
                 {members.map(member => {
-                  const roleInfo = roleLabels[member.role] || roleLabels.member;
+                  const defaultRole = { label: "Member", icon: <User className="h-3 w-3" />, color: "text-blue-600 bg-blue-100" };
+                  const roleInfo = roleLabels[member.role] ?? roleLabels.member ?? defaultRole;
                   const isCurrentUser = member.user.id === currentUserId;
 
                   return (

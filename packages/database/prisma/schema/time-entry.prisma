@@ -1,0 +1,26 @@
+// TimeEntry model - Time tracking entries for tasks
+model TimeEntry {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  
+  // Task relationship
+  taskId      String   @db.ObjectId
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  
+  // User relationship
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Time entry data
+  minutes     Int
+  description String?
+  date        DateTime
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([taskId])
+  @@index([userId])
+  @@index([date])
+  @@map("time_entries")
+}

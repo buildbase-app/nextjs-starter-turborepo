@@ -35,6 +35,7 @@ model Task {
   attachments    Attachment[]
   checklistItems Subtask[]
   activities     Activity[]
+  timeEntries    TimeEntry[]
 
   // Task metadata
   storyPoints Int?
@@ -43,8 +44,9 @@ model Task {
   startDate   DateTime?
 
   // Time tracking (in minutes)
-  estimatedTime Int?
-  loggedTime    Int?
+  estimatedTime    Int?
+  estimatedMinutes Int?
+  loggedTime       Int?
 
   // Timestamps
   createdAt   DateTime  @default(now())

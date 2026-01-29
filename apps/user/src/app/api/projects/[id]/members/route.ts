@@ -71,7 +71,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const targetUser = await prisma.user.findFirst({
       where: {
         email,
-        workspaceId: user.workspaceId,
+        workspaces: {
+          some: { workspaceId: user.workspaceId },
+        },
       },
     });
 

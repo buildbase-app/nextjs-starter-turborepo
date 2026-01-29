@@ -18,10 +18,13 @@ import {
   Clock,
   Plus,
   Minus,
+  FileText,
+  History,
 } from "lucide-react";
 import { Routes } from "@/data/routes";
 import type { Task, Member, Label } from "./types";
 import { SubtaskList, type Subtask } from "./SubtaskList";
+import { ActivityTimeline, type Activity } from "./ActivityTimeline";
 
 interface Comment {
   id: string;
@@ -93,6 +96,14 @@ export function TaskModal({
   const [showLogTimeForm, setShowLogTimeForm] = useState(false);
   const [timeToLog, setTimeToLog] = useState<string>("");
 
+  // Tab state
+  const [activeTab, setActiveTab] = useState<"details" | "activity">("details");
+
+  // Activity state
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [isLoadingActivities, setIsLoadingActivities] = useState(false);
+  const [activitiesFetched, setActivitiesFetched] = useState(false);
+
   const assigneeRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const commentMenuRef = useRef<HTMLDivElement>(null);
@@ -118,8 +129,35 @@ export function TaskModal({
       const taskId = task.id;
       fetchComments(taskId);
       fetchSubtasks(taskId);
+      // Reset tab and activity state when task changes
+      setActiveTab("details");
+      setActivitiesFetched(false);
+      setActivities([]);
     }
   }, [task]);
+
+  // Fetch activities when Activity tab is selected
+  useEffect(() => {
+    if (activeTab === "activity" && task && !activitiesFetched) {
+      fetchActivities(task.id);
+    }
+  }, [activeTab, task, activitiesFetched]);
+
+  const fetchActivities = async (taskId: string) => {
+    setIsLoadingActivities(true);
+    try {
+      const res = await fetch(`${Routes.api.task(taskId)}/activity`);
+      const data = await res.json();
+      if (data.success) {
+        setActivities(data.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch activities:", error);
+    } finally {
+      setIsLoadingActivities(false);
+      setActivitiesFetched(true);
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -360,442 +398,480 @@ export function TaskModal({
           </button>
         </div>
 
+        {/* Tabs */}
+        <div className="border-b border-gray-200">
+          <nav className="flex px-6" aria-label="Tabs">
+            <button
+              onClick={() => setActiveTab("details")}
+              className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                activeTab === "details"
+                  ? "border-blue-600 text-blue-600"
+                  : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
+              }`}
+            >
+              <FileText className="h-4 w-4" />
+              Details
+            </button>
+            <button
+              onClick={() => setActiveTab("activity")}
+              className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                activeTab === "activity"
+                  ? "border-blue-600 text-blue-600"
+                  : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
+              }`}
+            >
+              <History className="h-4 w-4" />
+              Activity
+            </button>
+          </nav>
+        </div>
+
         {/* Content */}
         <div className="p-6">
-          <div className="grid grid-cols-3 gap-6">
-            {/* Main Content */}
-            <div className="col-span-2 space-y-4">
-              <input
-                type="text"
-                value={title}
-                onChange={e => setTitle(e.target.value)}
-                className="w-full border-0 p-0 text-xl font-semibold text-gray-900 focus:outline-none focus:ring-0"
-                placeholder="Task title"
-              />
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Description</label>
-                <textarea
-                  value={description}
-                  onChange={e => setDescription(e.target.value)}
-                  rows={4}
-                  className="w-full resize-none rounded-lg border border-gray-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Add a description..."
-                />
-              </div>
-
-              {/* Subtasks Section */}
-              {type !== "SUBTASK" && (
-                <SubtaskList taskId={task.id} subtasks={subtasks} onSubtasksChange={setSubtasks} />
-              )}
-
-              {/* Parent Task Link (for subtasks) */}
-              {task.parent && (
-                <div className="text-sm text-gray-500">
-                  Subtask of <span className="font-mono text-gray-700">{task.parent.key}</span> {task.parent.title}
-                </div>
-              )}
-
-              {/* Comments Section */}
-              <div>
-                <label className="mb-3 flex items-center gap-2 text-sm font-medium text-gray-700">
-                  <MessageSquare className="h-4 w-4" />
-                  Comments ({comments.length})
-                </label>
-
-                {/* Add Comment */}
-                <div className="mb-4 flex gap-2">
-                  <input
-                    type="text"
-                    value={newComment}
-                    onChange={e => setNewComment(e.target.value)}
-                    onKeyDown={e => e.key === "Enter" && !e.shiftKey && handleAddComment()}
-                    placeholder="Write a comment..."
-                    className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                  <button
-                    onClick={handleAddComment}
-                    disabled={isAddingComment || !newComment.trim()}
-                    className="rounded-lg bg-blue-600 px-3 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
-                  >
-                    <Send className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {/* Comments List */}
-                <div className="max-h-64 space-y-3 overflow-y-auto">
-                  {comments.length === 0 ? (
-                    <p className="py-4 text-center text-sm text-gray-500">No comments yet</p>
-                  ) : (
-                    comments.map(comment => (
-                      <div key={comment.id} className="group flex gap-3">
-                        <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-400 to-purple-500 text-xs font-medium text-white">
-                          {(comment.author.name || comment.author.email).charAt(0).toUpperCase()}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-gray-900">
-                              {comment.author.name || comment.author.email}
-                            </span>
-                            <span className="text-xs text-gray-400">{formatDate(comment.createdAt)}</span>
-                            {comment.createdAt !== comment.updatedAt && (
-                              <span className="text-xs text-gray-400">(edited)</span>
-                            )}
-
-                            {/* Actions */}
-                            {currentUserId === comment.author.id && (
-                              <div ref={commentMenuRef} className="relative ml-auto opacity-0 group-hover:opacity-100">
-                                <button
-                                  onClick={() => setCommentMenuId(commentMenuId === comment.id ? null : comment.id)}
-                                  className="rounded p-1 text-gray-400 hover:text-gray-600"
-                                >
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </button>
-                                {commentMenuId === comment.id && (
-                                  <div className="absolute right-0 top-full z-10 mt-1 rounded-lg border border-gray-200 bg-white shadow-lg">
-                                    <button
-                                      onClick={() => {
-                                        setEditingCommentId(comment.id);
-                                        setEditingContent(comment.content);
-                                        setCommentMenuId(null);
-                                      }}
-                                      className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                                    >
-                                      <Pencil className="h-3 w-3" />
-                                      Edit
-                                    </button>
-                                    <button
-                                      onClick={() => {
-                                        handleDeleteComment(comment.id);
-                                        setCommentMenuId(null);
-                                      }}
-                                      className="flex w-full items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
-                                    >
-                                      <Trash2 className="h-3 w-3" />
-                                      Delete
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-
-                          {editingCommentId === comment.id ? (
-                            <div className="mt-1 flex gap-2">
-                              <input
-                                type="text"
-                                value={editingContent}
-                                onChange={e => setEditingContent(e.target.value)}
-                                onKeyDown={e => {
-                                  if (e.key === "Enter") handleEditComment(comment.id);
-                                  if (e.key === "Escape") {
-                                    setEditingCommentId(null);
-                                    setEditingContent("");
-                                  }
-                                }}
-                                className="flex-1 rounded border border-gray-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                autoFocus
-                              />
-                              <button
-                                onClick={() => handleEditComment(comment.id)}
-                                className="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700"
-                              >
-                                Save
-                              </button>
-                              <button
-                                onClick={() => {
-                                  setEditingCommentId(null);
-                                  setEditingContent("");
-                                }}
-                                className="rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100"
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          ) : (
-                            <p className="mt-1 text-sm text-gray-700">{comment.content}</p>
-                          )}
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
+          {activeTab === "activity" ? (
+            /* Activity Tab Content */
+            <div className="max-h-[60vh] overflow-y-auto">
+              <ActivityTimeline activities={activities} isLoading={isLoadingActivities} />
             </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-6">
+              {/* Main Content */}
+              <div className="col-span-2 space-y-4">
+                <input
+                  type="text"
+                  value={title}
+                  onChange={e => setTitle(e.target.value)}
+                  className="w-full border-0 p-0 text-xl font-semibold text-gray-900 focus:outline-none focus:ring-0"
+                  placeholder="Task title"
+                />
 
-            {/* Sidebar */}
-            <div className="space-y-4">
-              {/* Status */}
-              <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">Status</label>
-                <select
-                  value={status}
-                  onChange={e => setStatus(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  {statuses.map(s => (
-                    <option key={s} value={s}>
-                      {s.replace("_", " ")}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Priority */}
-              <div>
-                <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
-                  <Flag className="h-4 w-4" />
-                  Priority
-                </label>
-                <div className="flex gap-1">
-                  {priorities.map(p => (
-                    <button
-                      key={p}
-                      onClick={() => setPriority(p)}
-                      className={`flex-1 rounded-lg border px-2 py-1.5 text-xs transition-all ${
-                        priority === p
-                          ? "border-gray-900 bg-gray-900 text-white"
-                          : "border-gray-200 text-gray-600 hover:border-gray-300"
-                      }`}
-                      title={p.charAt(0) + p.slice(1).toLowerCase()}
-                    >
-                      <div className={`mx-auto h-2 w-2 rounded-full ${priorityColors[p]}`} />
-                    </button>
-                  ))}
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Description</label>
+                  <textarea
+                    value={description}
+                    onChange={e => setDescription(e.target.value)}
+                    rows={4}
+                    className="w-full resize-none rounded-lg border border-gray-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Add a description..."
+                  />
                 </div>
-              </div>
 
-              {/* Assignee */}
-              <div ref={assigneeRef} className="relative">
-                <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
-                  <User className="h-4 w-4" />
-                  Assignee
-                </label>
-                <button
-                  onClick={() => setShowAssigneePicker(!showAssigneePicker)}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2 transition-colors hover:border-gray-300"
-                >
-                  {selectedAssignee ? (
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-blue-400 to-purple-500 text-xs font-medium text-white">
-                        {(selectedAssignee.name || selectedAssignee.email).charAt(0).toUpperCase()}
-                      </div>
-                      <span className="text-sm text-gray-700">{selectedAssignee.name || selectedAssignee.email}</span>
-                    </div>
-                  ) : (
-                    <span className="text-sm text-gray-400">Unassigned</span>
-                  )}
-                  <ChevronDown className="h-4 w-4 text-gray-400" />
-                </button>
+                {/* Subtasks Section */}
+                {type !== "SUBTASK" && (
+                  <SubtaskList taskId={task.id} subtasks={subtasks} onSubtasksChange={setSubtasks} />
+                )}
 
-                {showAssigneePicker && (
-                  <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-48 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
-                    <button
-                      onClick={() => {
-                        setAssigneeId(null);
-                        setShowAssigneePicker(false);
-                      }}
-                      className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-500 hover:bg-gray-50"
-                    >
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gray-200">
-                        <X className="h-3 w-3 text-gray-400" />
-                      </div>
-                      Unassigned
-                    </button>
-                    {members.map(member => (
-                      <button
-                        key={member.id}
-                        onClick={() => {
-                          setAssigneeId(member.id);
-                          setShowAssigneePicker(false);
-                        }}
-                        className="flex w-full items-center justify-between gap-2 px-3 py-2 hover:bg-gray-50"
-                      >
-                        <div className="flex items-center gap-2">
-                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-blue-400 to-purple-500 text-xs font-medium text-white">
-                            {(member.name || member.email).charAt(0).toUpperCase()}
-                          </div>
-                          <span className="text-sm text-gray-700">{member.name || member.email}</span>
-                        </div>
-                        {assigneeId === member.id && <Check className="h-4 w-4 text-blue-600" />}
-                      </button>
-                    ))}
+                {/* Parent Task Link (for subtasks) */}
+                {task.parent && (
+                  <div className="text-sm text-gray-500">
+                    Subtask of <span className="font-mono text-gray-700">{task.parent.key}</span> {task.parent.title}
                   </div>
                 )}
-              </div>
 
-              {/* Labels */}
-              <div ref={labelRef} className="relative">
-                <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
-                  <Tag className="h-4 w-4" />
-                  Labels
-                </label>
-                <button
-                  onClick={() => setShowLabelPicker(!showLabelPicker)}
-                  className="flex min-h-[42px] w-full items-center justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2 transition-colors hover:border-gray-300"
-                >
-                  {selectedLabels.length > 0 ? (
-                    <div className="flex flex-wrap gap-1">
-                      {selectedLabels.map(label => (
-                        <span
-                          key={label.id}
-                          className="rounded px-1.5 py-0.5 text-xs text-white"
-                          style={{ backgroundColor: label.color }}
-                        >
-                          {label.name}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <span className="text-sm text-gray-400">Add labels</span>
-                  )}
-                  <ChevronDown className="h-4 w-4 flex-shrink-0 text-gray-400" />
-                </button>
+                {/* Comments Section */}
+                <div>
+                  <label className="mb-3 flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <MessageSquare className="h-4 w-4" />
+                    Comments ({comments.length})
+                  </label>
 
-                {showLabelPicker && (
-                  <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-48 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
-                    {labels.length === 0 ? (
-                      <div className="px-3 py-2 text-sm text-gray-500">No labels yet</div>
+                  {/* Add Comment */}
+                  <div className="mb-4 flex gap-2">
+                    <input
+                      type="text"
+                      value={newComment}
+                      onChange={e => setNewComment(e.target.value)}
+                      onKeyDown={e => e.key === "Enter" && !e.shiftKey && handleAddComment()}
+                      placeholder="Write a comment..."
+                      className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <button
+                      onClick={handleAddComment}
+                      disabled={isAddingComment || !newComment.trim()}
+                      className="rounded-lg bg-blue-600 px-3 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
+                    >
+                      <Send className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  {/* Comments List */}
+                  <div className="max-h-64 space-y-3 overflow-y-auto">
+                    {comments.length === 0 ? (
+                      <p className="py-4 text-center text-sm text-gray-500">No comments yet</p>
                     ) : (
-                      labels.map(label => (
-                        <button
-                          key={label.id}
-                          onClick={() => toggleLabel(label.id)}
-                          className="flex w-full items-center justify-between gap-2 px-3 py-2 hover:bg-gray-50"
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className="h-3 w-3 rounded" style={{ backgroundColor: label.color }} />
-                            <span className="text-sm text-gray-700">{label.name}</span>
+                      comments.map(comment => (
+                        <div key={comment.id} className="group flex gap-3">
+                          <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-400 to-purple-500 text-xs font-medium text-white">
+                            {(comment.author.name || comment.author.email).charAt(0).toUpperCase()}
                           </div>
-                          {selectedLabelIds.includes(label.id) && <Check className="h-4 w-4 text-blue-600" />}
-                        </button>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-medium text-gray-900">
+                                {comment.author.name || comment.author.email}
+                              </span>
+                              <span className="text-xs text-gray-400">{formatDate(comment.createdAt)}</span>
+                              {comment.createdAt !== comment.updatedAt && (
+                                <span className="text-xs text-gray-400">(edited)</span>
+                              )}
+
+                              {/* Actions */}
+                              {currentUserId === comment.author.id && (
+                                <div
+                                  ref={commentMenuRef}
+                                  className="relative ml-auto opacity-0 group-hover:opacity-100"
+                                >
+                                  <button
+                                    onClick={() => setCommentMenuId(commentMenuId === comment.id ? null : comment.id)}
+                                    className="rounded p-1 text-gray-400 hover:text-gray-600"
+                                  >
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </button>
+                                  {commentMenuId === comment.id && (
+                                    <div className="absolute right-0 top-full z-10 mt-1 rounded-lg border border-gray-200 bg-white shadow-lg">
+                                      <button
+                                        onClick={() => {
+                                          setEditingCommentId(comment.id);
+                                          setEditingContent(comment.content);
+                                          setCommentMenuId(null);
+                                        }}
+                                        className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                                      >
+                                        <Pencil className="h-3 w-3" />
+                                        Edit
+                                      </button>
+                                      <button
+                                        onClick={() => {
+                                          handleDeleteComment(comment.id);
+                                          setCommentMenuId(null);
+                                        }}
+                                        className="flex w-full items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                                      >
+                                        <Trash2 className="h-3 w-3" />
+                                        Delete
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+
+                            {editingCommentId === comment.id ? (
+                              <div className="mt-1 flex gap-2">
+                                <input
+                                  type="text"
+                                  value={editingContent}
+                                  onChange={e => setEditingContent(e.target.value)}
+                                  onKeyDown={e => {
+                                    if (e.key === "Enter") handleEditComment(comment.id);
+                                    if (e.key === "Escape") {
+                                      setEditingCommentId(null);
+                                      setEditingContent("");
+                                    }
+                                  }}
+                                  className="flex-1 rounded border border-gray-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                  autoFocus
+                                />
+                                <button
+                                  onClick={() => handleEditComment(comment.id)}
+                                  className="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700"
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setEditingCommentId(null);
+                                    setEditingContent("");
+                                  }}
+                                  className="rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <p className="mt-1 text-sm text-gray-700">{comment.content}</p>
+                            )}
+                          </div>
+                        </div>
                       ))
                     )}
                   </div>
-                )}
+                </div>
               </div>
 
-              {/* Due Date */}
-              <div className="relative">
-                <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
-                  <Calendar className="h-4 w-4" />
-                  Due Date
-                </label>
+              {/* Sidebar */}
+              <div className="space-y-4">
+                {/* Status */}
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Status</label>
+                  <select
+                    value={status}
+                    onChange={e => setStatus(e.target.value)}
+                    className="w-full rounded-lg border border-gray-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {statuses.map(s => (
+                      <option key={s} value={s}>
+                        {s.replace("_", " ")}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Priority */}
+                <div>
+                  <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <Flag className="h-4 w-4" />
+                    Priority
+                  </label>
+                  <div className="flex gap-1">
+                    {priorities.map(p => (
+                      <button
+                        key={p}
+                        onClick={() => setPriority(p)}
+                        className={`flex-1 rounded-lg border px-2 py-1.5 text-xs transition-all ${
+                          priority === p
+                            ? "border-gray-900 bg-gray-900 text-white"
+                            : "border-gray-200 text-gray-600 hover:border-gray-300"
+                        }`}
+                        title={p.charAt(0) + p.slice(1).toLowerCase()}
+                      >
+                        <div className={`mx-auto h-2 w-2 rounded-full ${priorityColors[p]}`} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Assignee */}
+                <div ref={assigneeRef} className="relative">
+                  <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <User className="h-4 w-4" />
+                    Assignee
+                  </label>
+                  <button
+                    onClick={() => setShowAssigneePicker(!showAssigneePicker)}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2 transition-colors hover:border-gray-300"
+                  >
+                    {selectedAssignee ? (
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-blue-400 to-purple-500 text-xs font-medium text-white">
+                          {(selectedAssignee.name || selectedAssignee.email).charAt(0).toUpperCase()}
+                        </div>
+                        <span className="text-sm text-gray-700">{selectedAssignee.name || selectedAssignee.email}</span>
+                      </div>
+                    ) : (
+                      <span className="text-sm text-gray-400">Unassigned</span>
+                    )}
+                    <ChevronDown className="h-4 w-4 text-gray-400" />
+                  </button>
+
+                  {showAssigneePicker && (
+                    <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-48 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                      <button
+                        onClick={() => {
+                          setAssigneeId(null);
+                          setShowAssigneePicker(false);
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-500 hover:bg-gray-50"
+                      >
+                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gray-200">
+                          <X className="h-3 w-3 text-gray-400" />
+                        </div>
+                        Unassigned
+                      </button>
+                      {members.map(member => (
+                        <button
+                          key={member.id}
+                          onClick={() => {
+                            setAssigneeId(member.id);
+                            setShowAssigneePicker(false);
+                          }}
+                          className="flex w-full items-center justify-between gap-2 px-3 py-2 hover:bg-gray-50"
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-blue-400 to-purple-500 text-xs font-medium text-white">
+                              {(member.name || member.email).charAt(0).toUpperCase()}
+                            </div>
+                            <span className="text-sm text-gray-700">{member.name || member.email}</span>
+                          </div>
+                          {assigneeId === member.id && <Check className="h-4 w-4 text-blue-600" />}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Labels */}
+                <div ref={labelRef} className="relative">
+                  <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <Tag className="h-4 w-4" />
+                    Labels
+                  </label>
+                  <button
+                    onClick={() => setShowLabelPicker(!showLabelPicker)}
+                    className="flex min-h-[42px] w-full items-center justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2 transition-colors hover:border-gray-300"
+                  >
+                    {selectedLabels.length > 0 ? (
+                      <div className="flex flex-wrap gap-1">
+                        {selectedLabels.map(label => (
+                          <span
+                            key={label.id}
+                            className="rounded px-1.5 py-0.5 text-xs text-white"
+                            style={{ backgroundColor: label.color }}
+                          >
+                            {label.name}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-sm text-gray-400">Add labels</span>
+                    )}
+                    <ChevronDown className="h-4 w-4 flex-shrink-0 text-gray-400" />
+                  </button>
+
+                  {showLabelPicker && (
+                    <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-48 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                      {labels.length === 0 ? (
+                        <div className="px-3 py-2 text-sm text-gray-500">No labels yet</div>
+                      ) : (
+                        labels.map(label => (
+                          <button
+                            key={label.id}
+                            onClick={() => toggleLabel(label.id)}
+                            className="flex w-full items-center justify-between gap-2 px-3 py-2 hover:bg-gray-50"
+                          >
+                            <div className="flex items-center gap-2">
+                              <div className="h-3 w-3 rounded" style={{ backgroundColor: label.color }} />
+                              <span className="text-sm text-gray-700">{label.name}</span>
+                            </div>
+                            {selectedLabelIds.includes(label.id) && <Check className="h-4 w-4 text-blue-600" />}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Due Date */}
                 <div className="relative">
-                  <input
-                    type="date"
-                    value={dueDate}
-                    onChange={e => setDueDate(e.target.value)}
-                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                  {dueDate && (
+                  <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <Calendar className="h-4 w-4" />
+                    Due Date
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="date"
+                      value={dueDate}
+                      onChange={e => setDueDate(e.target.value)}
+                      className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    {dueDate && (
+                      <button
+                        onClick={() => setDueDate("")}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Time Tracking */}
+                <div>
+                  <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <Clock className="h-4 w-4" />
+                    Time Tracking
+                  </label>
+
+                  {/* Progress bar */}
+                  {estimatedTime > 0 && (
+                    <div className="mb-3">
+                      <div className="h-2 overflow-hidden rounded-full bg-gray-100">
+                        <div
+                          className={`h-full transition-all ${loggedTime > estimatedTime ? "bg-red-500" : "bg-blue-500"}`}
+                          style={{ width: `${Math.min((loggedTime / estimatedTime) * 100, 100)}%` }}
+                        />
+                      </div>
+                      <div className="mt-1 flex justify-between text-xs text-gray-500">
+                        <span>{formatTime(loggedTime)} logged</span>
+                        <span>{formatTime(estimatedTime)} estimated</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Time display */}
+                  <div className="mb-2 flex items-center justify-between text-sm">
+                    <span className="text-gray-600">Logged:</span>
+                    <span className="font-medium text-gray-900">{formatTime(loggedTime)}</span>
+                  </div>
+                  <div className="mb-3 flex items-center justify-between text-sm">
+                    <span className="text-gray-600">Estimate:</span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => handleUpdateEstimate(Math.max(0, estimatedTime - 30))}
+                        className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                      >
+                        <Minus className="h-3 w-3" />
+                      </button>
+                      <span className="min-w-[50px] text-center font-medium text-gray-900">
+                        {formatTime(estimatedTime)}
+                      </span>
+                      <button
+                        onClick={() => handleUpdateEstimate(estimatedTime + 30)}
+                        className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Log time form */}
+                  {showLogTimeForm ? (
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={timeToLog}
+                        onChange={e => setTimeToLog(e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key === "Enter") handleLogTime();
+                          if (e.key === "Escape") {
+                            setShowLogTimeForm(false);
+                            setTimeToLog("");
+                          }
+                        }}
+                        placeholder="e.g., 1h 30m"
+                        className="flex-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        autoFocus
+                      />
+                      <button
+                        onClick={handleLogTime}
+                        disabled={!timeToLog.trim()}
+                        className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        Log
+                      </button>
+                    </div>
+                  ) : (
                     <button
-                      onClick={() => setDueDate("")}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600"
+                      onClick={() => setShowLogTimeForm(true)}
+                      className="w-full rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500 hover:border-gray-400 hover:text-gray-600"
                     >
-                      <X className="h-3 w-3" />
+                      + Log time
                     </button>
                   )}
                 </div>
-              </div>
 
-              {/* Time Tracking */}
-              <div>
-                <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
-                  <Clock className="h-4 w-4" />
-                  Time Tracking
-                </label>
-
-                {/* Progress bar */}
-                {estimatedTime > 0 && (
-                  <div className="mb-3">
-                    <div className="h-2 overflow-hidden rounded-full bg-gray-100">
-                      <div
-                        className={`h-full transition-all ${loggedTime > estimatedTime ? "bg-red-500" : "bg-blue-500"}`}
-                        style={{ width: `${Math.min((loggedTime / estimatedTime) * 100, 100)}%` }}
-                      />
-                    </div>
-                    <div className="mt-1 flex justify-between text-xs text-gray-500">
-                      <span>{formatTime(loggedTime)} logged</span>
-                      <span>{formatTime(estimatedTime)} estimated</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Time display */}
-                <div className="mb-2 flex items-center justify-between text-sm">
-                  <span className="text-gray-600">Logged:</span>
-                  <span className="font-medium text-gray-900">{formatTime(loggedTime)}</span>
-                </div>
-                <div className="mb-3 flex items-center justify-between text-sm">
-                  <span className="text-gray-600">Estimate:</span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => handleUpdateEstimate(Math.max(0, estimatedTime - 30))}
-                      className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-                    >
-                      <Minus className="h-3 w-3" />
-                    </button>
-                    <span className="min-w-[50px] text-center font-medium text-gray-900">
-                      {formatTime(estimatedTime)}
-                    </span>
-                    <button
-                      onClick={() => handleUpdateEstimate(estimatedTime + 30)}
-                      className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-                    >
-                      <Plus className="h-3 w-3" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Log time form */}
-                {showLogTimeForm ? (
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={timeToLog}
-                      onChange={e => setTimeToLog(e.target.value)}
-                      onKeyDown={e => {
-                        if (e.key === "Enter") handleLogTime();
-                        if (e.key === "Escape") {
-                          setShowLogTimeForm(false);
-                          setTimeToLog("");
-                        }
-                      }}
-                      placeholder="e.g., 1h 30m"
-                      className="flex-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      autoFocus
-                    />
-                    <button
-                      onClick={handleLogTime}
-                      disabled={!timeToLog.trim()}
-                      className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
-                    >
-                      Log
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => setShowLogTimeForm(true)}
-                    className="w-full rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500 hover:border-gray-400 hover:text-gray-600"
-                  >
-                    + Log time
+                {/* Attachments */}
+                <div>
+                  <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <Paperclip className="h-4 w-4" />
+                    Attachments
+                  </label>
+                  <button className="w-full rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500 hover:border-gray-400 hover:text-gray-600">
+                    + Attach files
                   </button>
-                )}
-              </div>
-
-              {/* Attachments */}
-              <div>
-                <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
-                  <Paperclip className="h-4 w-4" />
-                  Attachments
-                </label>
-                <button className="w-full rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500 hover:border-gray-400 hover:text-gray-600">
-                  + Attach files
-                </button>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Footer */}

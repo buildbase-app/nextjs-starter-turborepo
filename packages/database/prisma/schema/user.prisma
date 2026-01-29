@@ -19,6 +19,7 @@ model User {
   comments         Comment[]
   attachments      Attachment[]
   activities       Activity[]
+  timeEntries      TimeEntry[]
 
   // Timestamps
   createdAt   DateTime  @default(now())
