@@ -298,8 +298,8 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 19,
-      "passes": false,
-      "notes": "Use recharts library"
+      "passes": true,
+      "notes": "Recharts installed. TaskChart component created with donut chart (status), vertical bar chart (priority), and horizontal bar chart (assignee). Responsive layout with loading states and error handling."
     },
     {
       "id": "US-020",
@@ -343,8 +343,8 @@
         "Typecheck passes"
       ],
       "priority": 22,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "All endpoints implemented: GET /api/notifications (paginated, newest first with unreadCount), PUT /api/notifications/[id] (mark as read), PUT /api/notifications/read-all (mark all as read), DELETE /api/notifications/[id] (delete notification). All use getServerUser() for auth with proper ownership checks."
     },
     {
       "id": "US-023",

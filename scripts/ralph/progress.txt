@@ -2,6 +2,36 @@
 Started: Thu Jan 29 12:35:23 IST 2026
 ---
 
+## US-019: Add charts to Dashboard
+**Completed:** Thu Jan 30 2026
+
+### What was done:
+1. Installed `recharts` library for charting capability
+2. Created `apps/user/src/components/dashboard/TaskChart.tsx` with three chart types:
+   - **Pie/donut chart**: Tasks by status (todo, in-progress, review, done, blocked)
+   - **Vertical bar chart**: Tasks by priority (urgent, high, medium, low, none)
+   - **Horizontal bar chart**: Tasks by assignee (workload distribution)
+3. Features implemented:
+   - Responsive layout with grid (3 columns) or vertical layout options
+   - Loading skeletons for chart cards
+   - Error handling with fallback UI
+   - Empty state when no data available
+   - Custom color schemes matching common task management conventions
+   - Tooltips with task counts
+   - Center label on donut chart showing total tasks
+   - Legend for status chart
+4. Exported TaskChart and related types from dashboard index
+
+### Files created/modified:
+- `apps/user/package.json` (modified - added recharts dependency)
+- `apps/user/src/components/dashboard/TaskChart.tsx` (created)
+- `apps/user/src/components/dashboard/index.ts` (modified - added TaskChart exports)
+- `yarn.lock` (updated)
+
+### Commit:
+`feat: US-019 - Add charts to Dashboard`
+---
+
 ## US-024: Build NotificationBell component
 **Completed:** Thu Jan 30 2026
 
