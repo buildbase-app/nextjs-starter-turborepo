@@ -204,8 +204,8 @@
         "Typecheck passes"
       ],
       "priority": 13,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "TimeEntry schema created with proper relations. Task model has estimatedTime/loggedTime fields. Relations added to Task and User models."
     },
     {
       "id": "US-014",
@@ -220,8 +220,8 @@
         "Typecheck passes"
       ],
       "priority": 14,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "All endpoints implemented with proper auth, validation, and task loggedTime updates."
     },
     {
       "id": "US-015",

@@ -263,3 +263,68 @@
 - Lazy loading pattern: useEffect watches `[activeTab, task, activitiesFetched]` and only fetches when Activity tab selected AND not already fetched
 - Tab switching UX: Always start on Details tab when opening modal for different task
 - Ternary operator works well for tab content switching with complex JSX (wrap Details in grouping parentheses)
+
+---
+
+## US-013: Add TimeEntry schema to database ✅
+
+**Date:** 2026-01-29  
+**Status:** Complete
+
+### Changes Made:
+1. Created `packages/database/prisma/schema/time-entry.prisma`:
+   - Fields: id, taskId, userId, minutes, description?, date, createdAt, updatedAt
+   - Relations to Task (onDelete: Cascade) and User (onDelete: Cascade)
+   - Indexes on taskId, userId, date for efficient queries
+
+2. Added TimeEntry relation to Task and User models:
+   - `task.prisma`: Added `timeEntries TimeEntry[]` relation
+   - `user.prisma`: Added `timeEntries TimeEntry[]` relation
+
+3. Task model already has time tracking fields:
+   - `estimatedTime Int?` - estimated minutes
+   - `loggedTime Int?` - total logged minutes
+
+### Learnings:
+- TimeEntry stores individual time log entries, while Task.loggedTime is the aggregated total
+- Using minutes (Int) instead of hours for precision without floating point issues
+- Date field stores the work date (not createdAt) for reporting flexibility
+
+---
+
+## US-014: Create time tracking API endpoints ✅
+
+**Date:** 2026-01-29  
+**Status:** Complete
+
+### Changes Made:
+1. Created `GET /api/tasks/[id]/time/route.ts`:
+   - Lists all time entries for a task (newest first by date)
+   - Includes user relation (id, name, email, image)
+   - Verifies user workspace access
+
+2. Created `POST /api/tasks/[id]/time/route.ts`:
+   - Creates time entry with minutes, description, date
+   - Validates minutes is positive number and date is provided
+   - Verifies task exists before creating entry
+   - Updates task's `loggedTime` by incrementing with new minutes
+
+3. Created `PUT /api/time/[id]/route.ts`:
+   - Updates time entry (minutes, description, date)
+   - Only author can edit their own entries (403 if not owner)
+   - Updates task's `loggedTime` with difference if minutes changed
+
+4. Created `DELETE /api/time/[id]/route.ts`:
+   - Deletes time entry
+   - Only author can delete their own entries (403 if not owner)
+   - Updates task's `loggedTime` by decrementing deleted minutes
+
+### Implementation Details:
+- All routes use `getServerUser()` for authentication
+- Task's `loggedTime` stays in sync via increment/decrement operations
+- Author-only edit/delete enforced at API level
+
+### Learnings:
+- Prisma's `increment` and `decrement` operators are atomic and safe for concurrent updates
+- Separating `/api/tasks/[id]/time` (list/create) from `/api/time/[id]` (update/delete) follows REST conventions
+- Time entries are personal - users can only modify their own entries
