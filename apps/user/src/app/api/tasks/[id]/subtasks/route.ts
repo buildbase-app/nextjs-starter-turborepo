@@ -8,7 +8,7 @@ interface RouteParams {
 
 /**
  * GET /api/tasks/:id/subtasks
- * List all subtasks for a task
+ * List all subtasks (checklist items) for a task
  */
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
@@ -17,16 +17,37 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
 
-    const { id: parentId } = await params;
+    const { id: taskId } = await params;
 
-    const subtasks = await prisma.task.findMany({
-      where: { parentId },
+    // Verify task exists and user has access
+    const task = await prisma.task.findUnique({
+      where: { id: taskId },
       include: {
-        assignee: {
-          select: { id: true, name: true, email: true, image: true },
+        column: {
+          include: {
+            board: {
+              include: {
+                project: {
+                  select: { workspaceId: true },
+                },
+              },
+            },
+          },
         },
       },
-      orderBy: { order: "asc" },
+    });
+
+    if (!task) {
+      return NextResponse.json({ success: false, message: "Task not found" }, { status: 404 });
+    }
+
+    if (task.column.board.project.workspaceId !== user.workspaceId) {
+      return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 403 });
+    }
+
+    const subtasks = await prisma.subtask.findMany({
+      where: { taskId },
+      orderBy: { position: "asc" },
     });
 
     return NextResponse.json({
@@ -41,7 +62,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
 /**
  * POST /api/tasks/:id/subtasks
- * Create a subtask
+ * Create a subtask (checklist item)
  */
 export async function POST(request: NextRequest, { params }: RouteParams) {
   try {
@@ -50,63 +71,51 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
 
-    const { id: parentId } = await params;
+    const { id: taskId } = await params;
     const body = await request.json();
-    const { title, assigneeId } = body;
+    const { title } = body;
 
     if (!title?.trim()) {
       return NextResponse.json({ success: false, message: "Title is required" }, { status: 400 });
     }
 
-    // Get parent task to inherit column and project info
-    const parentTask = await prisma.task.findUnique({
-      where: { id: parentId },
+    // Verify task exists and user has access
+    const task = await prisma.task.findUnique({
+      where: { id: taskId },
       include: {
         column: {
           include: {
             board: {
-              include: { project: true },
+              include: {
+                project: {
+                  select: { workspaceId: true },
+                },
+              },
             },
           },
         },
       },
     });
 
-    if (!parentTask) {
-      return NextResponse.json({ success: false, message: "Parent task not found" }, { status: 404 });
+    if (!task) {
+      return NextResponse.json({ success: false, message: "Task not found" }, { status: 404 });
     }
 
-    // Generate key for subtask
-    const project = await prisma.project.update({
-      where: { id: parentTask.column.board.projectId },
-      data: { taskCounter: { increment: 1 } },
+    if (task.column.board.project.workspaceId !== user.workspaceId) {
+      return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 403 });
+    }
+
+    // Get position for new subtask
+    const lastSubtask = await prisma.subtask.findFirst({
+      where: { taskId },
+      orderBy: { position: "desc" },
     });
 
-    const taskKey = `${project.key}-${project.taskCounter + 1}`;
-
-    // Get order for new subtask
-    const lastSubtask = await prisma.task.findFirst({
-      where: { parentId },
-      orderBy: { order: "desc" },
-    });
-
-    const subtask = await prisma.task.create({
+    const subtask = await prisma.subtask.create({
       data: {
-        key: taskKey,
         title: title.trim(),
-        columnId: parentTask.columnId,
-        parentId,
-        reporterId: user.id,
-        assigneeId,
-        type: "SUBTASK",
-        status: "TODO",
-        priority: parentTask.priority,
-        order: (lastSubtask?.order ?? -1) + 1,
-      },
-      include: {
-        assignee: {
-          select: { id: true, name: true, email: true, image: true },
-        },
+        taskId,
+        position: (lastSubtask?.position ?? -1) + 1,
       },
     });
 
