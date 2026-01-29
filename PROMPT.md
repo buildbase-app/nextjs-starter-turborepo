@@ -1,109 +1,142 @@
 # PROMPT.md - Ralph Loop Instructions
 
-You are building a project management tool (Jira/Trello clone). Read PRD.md for full specs.
+You are implementing Phase 3 features for a Project Manager app (Jira/Trello clone).
 
-## ⚠️ CRITICAL ARCHITECTURE RULE
+## Context
 
-| App           | Purpose                            | Build Here                 |
-| ------------- | ---------------------------------- | -------------------------- |
-| `apps/public` | Landing page, marketing ONLY       | ❌ NO project features     |
-| `apps/user`   | Project management (boards, tasks) | ✅ YES - all features here |
-| `apps/admin`  | Admin panel                        | Only admin stuff           |
+- **Repo:** `/Users/dharmendra/clawd/project-manager`
+- **App:** `apps/user` (authenticated users only)
+- **PRD:** `docs/PRD-PHASE-3.md` — READ THIS FIRST for full specs
+- **Branch:** `feature/phase-1-foundation` (continue on this branch)
 
-**All project/board/task features go in `apps/user`, NOT `apps/public`!**
+## Current Progress
 
----
+Track what's done. Check the box when complete:
 
-## Current Phase: 1 - Foundation
+- [ ] **Feature 1: Subtasks/Checklists**
+  - [ ] Prisma schema: `packages/database/prisma/schema/subtask.prisma`
+  - [ ] API: `GET/POST /api/tasks/[id]/subtasks`
+  - [ ] API: `PUT/DELETE /api/subtasks/[id]`
+  - [ ] Component: `SubtaskList.tsx`
+  - [ ] Integrate into TaskModal
+  - [ ] Show progress on TaskCard
+  - [ ] Test: create, toggle, reorder, delete subtasks
 
-## Your Task
+- [ ] **Feature 2: Filters & Search**
+  - [ ] Extend `GET /api/tasks` with filter params
+  - [ ] Component: `FilterBar.tsx`
+  - [ ] Integrate into project page
+  - [ ] URL persistence for filters
+  - [ ] Test: filter by assignee, label, priority, search
 
-Continue building the project manager. Check PROGRESS.md for what's done.
+- [ ] **Feature 3: Activity Log**
+  - [ ] Prisma schema: `packages/database/prisma/schema/activity.prisma`
+  - [ ] API: `GET /api/tasks/[id]/activity`
+  - [ ] Add activity logging to task mutations
+  - [ ] Component: `ActivityTimeline.tsx`
+  - [ ] Add Activity tab to TaskModal
+  - [ ] Test: verify activities logged on changes
 
-### Phase 1 Priority Order
+- [ ] **Feature 4: Time Tracking**
+  - [ ] Prisma schema: `packages/database/prisma/schema/time-entry.prisma`
+  - [ ] Add `estimatedMinutes` to Task schema
+  - [ ] API: `GET/POST /api/tasks/[id]/time`
+  - [ ] API: `PUT/DELETE /api/time/[id]`
+  - [ ] Component: `TimeTracker.tsx`
+  - [ ] Integrate into TaskModal
+  - [ ] Test: log time, edit, delete entries
 
-1. **If dependencies not installed:** Run `yarn install`
-2. **If no Prisma schema:** Add models to `packages/database/prisma/schema.prisma`
-3. **If no API routes:** Create in `apps/user/src/app/api/`
-4. **If no project pages:** Create in `apps/user/src/app/(dashboard)/projects/`
-5. **If no landing page:** Update `apps/public` with marketing content
-6. **If all above done:** Move to Phase 2
+- [ ] **Feature 5: Dashboard**
+  - [ ] API: `GET /api/projects/[id]/stats`
+  - [ ] Component: `ProjectDashboard.tsx`
+  - [ ] Component: `StatCard.tsx`
+  - [ ] Component: `TaskChart.tsx` (install recharts if needed)
+  - [ ] Add Dashboard tab to project page
+  - [ ] Test: verify stats accuracy
 
-### File Locations (FOLLOW STRICTLY!)
+- [ ] **Feature 6: Notifications**
+  - [ ] Prisma schema: `packages/database/prisma/schema/notification.prisma`
+  - [ ] API: `GET /api/notifications`
+  - [ ] API: `PUT /api/notifications/[id]` (mark read)
+  - [ ] API: `PUT /api/notifications/read-all`
+  - [ ] Add notification triggers to task/comment APIs
+  - [ ] Component: `NotificationBell.tsx`
+  - [ ] Component: `NotificationDropdown.tsx`
+  - [ ] Page: `/notifications`
+  - [ ] Test: verify notifications created and displayed
 
+## Instructions
+
+1. **Read the PRD** at `docs/PRD-PHASE-3.md` for detailed specs
+2. **Check progress above** — find the first unchecked item
+3. **Implement that item** following existing code patterns
+4. **After completing a task:**
+   - Update this file: check the box `[x]`
+   - Run `npx prisma generate` if schema changed
+   - Commit with descriptive message
+5. **If all items checked:** Reply "Phase 3 complete!" and stop
+
+## Code Patterns to Follow
+
+**API Route pattern:**
+
+```typescript
+// apps/user/src/app/api/example/route.ts
+import { NextResponse } from "next/server";
+import { getServerUser } from "@/lib/auth";
+import { prisma } from "@org/database";
+
+export async function GET(req: Request) {
+  const user = await getServerUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  // ... implementation
+}
 ```
-# Database models
-packages/database/prisma/schema.prisma
 
-# API routes (authenticated)
-apps/user/src/app/api/
-├── projects/
-├── boards/
-├── tasks/
-└── sprints/
+**Component pattern:**
 
-# User dashboard pages
-apps/user/src/app/(dashboard)/
-├── page.tsx              # Dashboard home
-├── projects/             # All project pages
-└── settings/
+```typescript
+// apps/user/src/components/board/Example.tsx
+"use client";
 
-# Public landing page
-apps/public/src/app/
-├── page.tsx              # Landing page
-└── (marketing pages)
+import { useState } from "react";
+import { SomeIcon } from "lucide-react";
 
-# Shared packages
-packages/board/           # Kanban components (create in Phase 2)
-packages/ui/              # Existing UI components
+interface ExampleProps {
+  // props
+}
+
+export function Example({ ...props }: ExampleProps) {
+  // implementation
+}
 ```
 
-### Rules
+**Prisma schema location:**
 
-1. Write working code, not placeholders
-2. Test your changes compile before finishing
-3. Update PROGRESS.md after each session
-4. Commit your changes with clear messages
-5. **NEVER put project management in apps/public**
-6. Use existing @cms packages where possible
-7. TypeScript strict - no `any` types
+- New models go in `packages/database/prisma/schema/<model>.prisma`
+- Run `npx prisma generate` after schema changes
+- Run `npx prisma db push` to sync with database
 
-### Tech Stack (DO NOT CHANGE)
+## Guardrails
 
-- Next.js 16 with App Router
-- TypeScript strict mode
-- Tailwind CSS + @cms/ui
-- Prisma for database
-- @dnd-kit for drag-drop (install when needed)
-- Zustand for state management
+- Always use `getServerUser()` for auth — never skip auth checks
+- Use existing UI components from the codebase
+- Keep consistent Tailwind styling
+- Add TypeScript types — no `any`
+- Handle errors gracefully with try/catch
+- Test your changes work before committing
 
-### When Done
+## When Stuck
 
-1. Run `yarn build` to verify no errors
-2. Update PROGRESS.md
-3. Commit with descriptive message
-4. If phase complete, create PR
+If something fails:
+
+1. Read the error carefully
+2. Check existing similar code in the repo
+3. Fix and retry
+4. If still stuck, describe the issue and stop
 
 ---
 
-## Signs (Guardrails)
-
-⚠️ **DO NOT:**
-
-- Put project management features in `apps/public`
-- Use `any` types
-- Skip TypeScript errors
-- Leave TODO comments without implementing
-- Break existing template functionality
-
-✅ **ALWAYS:**
-
-- Build project features in `apps/user`
-- Run build check before finishing
-- Update progress tracking
-- Write complete, working code
-- Use existing @cms packages
-
----
-
-_Read PROGRESS.md to see current state before starting._
+**START:** Read PRD, find first unchecked task, implement it.
