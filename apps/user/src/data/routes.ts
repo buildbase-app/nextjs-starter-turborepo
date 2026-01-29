@@ -34,6 +34,7 @@ export const Routes = {
       logout: "/api/auth/logout",
       workspaceEvent: "/api/auth/workspace-event",
     },
+    dashboard: "/api/dashboard",
     projects: "/api/projects",
     project: (id: string) => `/api/projects/${id}`,
     projectLabels: (id: string) => `/api/projects/${id}/labels`,
