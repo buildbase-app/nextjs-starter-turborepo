@@ -106,3 +106,84 @@
 - `mode: "insensitive"` works on MongoDB with `contains` for case-insensitive search
 - Keep backwards compatibility: existing params (projectId, columnId, assigneeId) preserved
 - Using `any` type for dynamic where clause is acceptable for complex filter building
+
+---
+
+## US-007 & US-008: FilterBar component + URL integration ✅
+
+**Date:** 2026-01-29  
+**Status:** Complete
+
+### Changes Made:
+1. Created `apps/user/src/components/board/FilterBar.tsx`:
+   - Search input with 300ms debounce using `useEffect` timer pattern
+   - Assignee dropdown (multi-select) showing project members with avatar initials
+   - Label dropdown (multi-select) with color indicators
+   - Priority dropdown (5 levels: LOWEST, LOW, MEDIUM, HIGH, HIGHEST matching codebase)
+   - Due date range picker with From/To date inputs
+   - "Clear all filters" button (appears only when filters active)
+   - Active filter count badge next to Filter icon
+   - Click-outside handling via `useRef` and `mousedown` event listener
+
+2. Exported types and helpers from FilterBar:
+   - `FilterState` interface with: q, assigneeIds, labelIds, priorities, dueAfter, dueBefore
+   - `emptyFilters` constant for initial state
+   - `createInitialFilterState()` factory function
+   - `hasActiveFilters(filters)` check function
+   - `filterTasks<T>(tasks, filters)` generic filter function for client-side filtering
+
+3. Integrated into project page (`apps/user/src/app/(dashboard)/projects/[id]/page.tsx`):
+   - Added FilterBar above KanbanBoard
+   - URL query param sync using `useSearchParams` and `useRouter`
+   - `parseFiltersFromParams()` to initialize state from URL
+   - `handleFilterChange()` updates state and URL simultaneously
+   - `filteredBoard` uses `useMemo` to apply filters to activeBoard columns
+
+### Learnings:
+- FilterState property naming matters for type safety: changed `search` → `q`, `dueDateStart/End` → `dueAfter/Before` to match FilterBar's interface
+- Prop naming consistency: FilterBar uses `onChange` not `onFiltersChange` - match the interface!
+- Client-side filtering via `filterTasks()` allows instant feedback without API calls
+- Priority values in codebase are UPPERCASE enums (HIGHEST, HIGH, MEDIUM, LOW, LOWEST), not lowercase
+- Click-outside pattern: create ref for each dropdown, single mousedown listener, check `contains(e.target)`
+- Debounce pattern: `useEffect` with `setTimeout` + cleanup `clearTimeout`, check `searchInput !== filters.q`
+
+---
+
+## US-011: Build ActivityTimeline component ✅
+
+**Date:** 2026-01-29  
+**Status:** Complete
+
+### Changes Made:
+1. Created `apps/user/src/components/board/ActivityTimeline.tsx`:
+   - Displays activities in chronological order (newest first via sort)
+   - Shows user name/avatar, action description, and relative time
+   - Different icons per action type using lucide-react:
+     - CREATED: PlusCircle (green)
+     - UPDATED: Pencil (blue)
+     - MOVED: ArrowRightLeft (purple)
+     - ASSIGNED: UserPlus (orange)
+     - COMMENTED: MessageCircle (cyan)
+   - Relative time formatting: "just now", "X minutes/hours/days/weeks/months/years ago"
+   - Human-readable action descriptions with field/value details
+   - Loading skeleton state with pulse animation
+   - Empty state with Clock icon
+   - Timeline visual with vertical line connecting events
+
+2. Exported from board/index.ts:
+   - `ActivityTimeline` component
+   - `Activity` and `ActivityType` types
+
+### Implementation Details:
+- Activity interface matches Prisma schema: id, taskId, userId, action, field?, oldValue?, newValue?, createdAt, user
+- ActivityType enum: CREATED | UPDATED | MOVED | COMMENTED | ASSIGNED
+- `formatRelativeTime()` calculates diff from now and returns human-readable string
+- `getActionDescription()` generates contextual descriptions based on action type and field/values
+- `formatFieldName()` maps camelCase fields to readable labels (e.g., "dueDate" → "due date")
+- `getUserDisplayName()` and `getUserInitials()` handle null names with email fallback
+
+### Learnings:
+- TypeScript array access: even after checking `parts.length >= 2`, need to explicitly check `parts[0]` and `parts[1]` are truthy, and use `.charAt(0)` instead of `[0]` for proper type narrowing
+- lucide-react icons can be stored in objects and used dynamically as JSX components
+- Timeline UI pattern: absolute positioned vertical line with `z-10` on icon bubbles + `ring-4 ring-white` to mask the line
+- Activity API at `/api/tasks/:id/activity` returns activities with user relation included
