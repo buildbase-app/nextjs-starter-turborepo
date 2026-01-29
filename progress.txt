@@ -442,3 +442,44 @@
 - Extracting complex UI into dedicated components reduces TaskModal complexity
 - Callback props allow child components to update parent state cleanly
 - Loading time entries on component mount provides seamless UX when modal opens
+
+---
+
+## US-022: Create notifications API endpoints ✅
+
+**Date:** 2026-01-29  
+**Status:** Complete
+
+### Changes Made:
+1. Created `GET /api/notifications/route.ts`:
+   - Lists user's notifications (paginated, newest first)
+   - Query params: page, limit (max 100), unreadOnly
+   - Includes task (id, key, title) and project (id, name, key) relations
+   - Returns pagination metadata and unreadCount
+
+2. Created `PUT /api/notifications/[id]/route.ts`:
+   - Marks individual notification as read
+   - Verifies notification belongs to authenticated user (403 if not)
+   - Returns updated notification with relations
+
+3. Created `PUT /api/notifications/read-all/route.ts`:
+   - Marks all unread notifications as read for current user
+   - Uses updateMany for efficiency
+   - Returns count of updated notifications
+
+4. Created `DELETE /api/notifications/[id]/route.ts`:
+   - Deletes individual notification
+   - Verifies notification belongs to authenticated user (403 if not)
+   - Returns success message
+
+### Implementation Details:
+- All routes use `getServerUser()` for authentication
+- Ownership verification before update/delete operations
+- Paginated list with pagination object: { page, limit, total, totalPages }
+- Parallel queries for total count and notification list (Promise.all)
+- Unread count included in list response for badge display
+
+### Learnings:
+- updateMany is efficient for bulk operations like "mark all read"
+- Ownership checks are essential for user-scoped resources
+- Including unreadCount in list response saves an extra API call for UI
