@@ -328,3 +328,46 @@
 - Prisma's `increment` and `decrement` operators are atomic and safe for concurrent updates
 - Separating `/api/tasks/[id]/time` (list/create) from `/api/time/[id]` (update/delete) follows REST conventions
 - Time entries are personal - users can only modify their own entries
+
+---
+
+## US-018: Build Dashboard stat cards ✅
+
+**Date:** 2026-01-29  
+**Status:** Complete
+
+### Changes Made:
+1. Created `apps/user/src/components/dashboard/StatCard.tsx`:
+   - Reusable stat card component with flexible props
+   - `icon` prop accepts LucideIcon from lucide-react
+   - `iconColor` prop for icon color class (e.g., "text-green-600")
+   - `label`, `value`, `subtext` for content display
+   - `alert` prop triggers red border/background styling
+   - `customIcon` prop for custom ReactNode icon override
+   - Hover shadow effect for interactivity
+   - Icon container with rounded background
+
+2. Created `apps/user/src/components/dashboard/ProjectDashboard.tsx`:
+   - Displays 4 stat cards in responsive grid (1/2/4 columns)
+   - Stats: Total Tasks, Completed, Overdue, Due Soon
+   - Fetches from `/api/projects/:id/stats` with `dueSoonDays` param
+   - Supports pre-loaded stats via `stats` prop (skips fetch)
+   - Loading skeleton state with pulse animation
+   - Error handling with error message display
+   - Completion rate percentage calculated and shown
+
+3. Created `apps/user/src/components/dashboard/index.ts`:
+   - Exports StatCard component and StatCardProps type
+   - Exports ProjectDashboard component and types (ProjectDashboardProps, ProjectStats)
+
+### Component Details:
+- **StatCard**: Generic, reusable - can be used anywhere stats need display
+- **ProjectDashboard**: Project-specific, fetches stats by projectId
+- Icons used: ListTodo (total), CheckCircle2 (completed), AlertCircle (overdue), Clock (due soon)
+- Alert styling: Red border/bg for Overdue when > 0, Due Soon when > 5
+
+### Learnings:
+- LucideIcon type from lucide-react allows passing icon components as props
+- Responsive grid pattern: `grid-cols-1 sm:grid-cols-2 lg:grid-cols-4` for dashboard cards
+- Loading skeleton with `animate-pulse` gives good UX feedback
+- Separation of concerns: StatCard is generic, ProjectDashboard is domain-specific
