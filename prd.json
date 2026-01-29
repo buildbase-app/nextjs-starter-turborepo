@@ -1,0 +1,430 @@
+{
+  "project": "Project Manager",
+  "branchName": "feature/phase-3-enhancements",
+  "description": "Phase 3 - Add subtasks, filters, activity log, time tracking, dashboard, and notifications",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Add Subtask schema to database",
+      "description": "As a developer, I need to store subtasks/checklist items for tasks.",
+      "acceptanceCriteria": [
+        "Create packages/database/prisma/schema/subtask.prisma with fields: id, taskId, title, completed, position, createdAt, updatedAt",
+        "Add Subtask relation to Task model",
+        "Run npx prisma generate successfully",
+        "Run npx prisma db push successfully",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": "Use MongoDB ObjectId pattern like other models"
+    },
+    {
+      "id": "US-002",
+      "title": "Create subtasks API endpoints",
+      "description": "As a developer, I need API routes to manage subtasks.",
+      "acceptanceCriteria": [
+        "GET /api/tasks/[id]/subtasks - list subtasks for a task",
+        "POST /api/tasks/[id]/subtasks - create subtask with title",
+        "PUT /api/subtasks/[id] - update title, completed, position",
+        "DELETE /api/subtasks/[id] - delete subtask",
+        "All routes use getServerUser() for auth",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "Follow existing API patterns in apps/user/src/app/api/"
+    },
+    {
+      "id": "US-003",
+      "title": "Build SubtaskList component",
+      "description": "As a user, I want to see and manage subtasks in the task modal.",
+      "acceptanceCriteria": [
+        "Create apps/user/src/components/board/SubtaskList.tsx",
+        "Display subtasks as checklist with checkboxes",
+        "Click checkbox to toggle completed status",
+        "Add subtask input at bottom (Enter to add)",
+        "Delete button on hover",
+        "Show progress: X/Y completed",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": "Use lucide-react icons, Tailwind styling"
+    },
+    {
+      "id": "US-004",
+      "title": "Integrate subtasks into TaskModal",
+      "description": "As a user, I want to see subtasks when editing a task.",
+      "acceptanceCriteria": [
+        "Add SubtaskList component to TaskModal",
+        "Load subtasks when modal opens",
+        "Subtasks section between description and comments",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-005",
+      "title": "Show subtask progress on TaskCard",
+      "description": "As a user, I want to see subtask completion at a glance on the board.",
+      "acceptanceCriteria": [
+        "TaskCard shows subtask progress indicator (e.g., '3/5 ✓')",
+        "Only show if task has subtasks",
+        "Include subtask count in task API response",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-006",
+      "title": "Extend tasks API with filter parameters",
+      "description": "As a developer, I need the tasks API to support filtering.",
+      "acceptanceCriteria": [
+        "GET /api/tasks supports: ?q=search, ?assigneeId=id, ?labelIds=id1,id2, ?priority=low|medium|high|urgent, ?status=columnId, ?dueBefore=date, ?dueAfter=date, ?sprintId=id",
+        "Filters combine with AND logic",
+        "Search searches title and description",
+        "Typecheck passes"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": "Use Prisma where conditions"
+    },
+    {
+      "id": "US-007",
+      "title": "Build FilterBar component",
+      "description": "As a user, I want a filter bar to narrow down tasks on the board.",
+      "acceptanceCriteria": [
+        "Create apps/user/src/components/board/FilterBar.tsx",
+        "Search input with debounce (300ms)",
+        "Assignee dropdown (multi-select from project members)",
+        "Label dropdown (multi-select)",
+        "Priority dropdown (multi-select)",
+        "Due date range picker",
+        "Clear all filters button",
+        "Show active filter count badge",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Integrate FilterBar and persist in URL",
+      "description": "As a user, I want filters to persist in URL so I can share filtered views.",
+      "acceptanceCriteria": [
+        "Add FilterBar above KanbanBoard on project page",
+        "Filters update URL query params",
+        "Loading page with query params applies filters",
+        "Board only shows tasks matching filters",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": "Use useSearchParams from next/navigation"
+    },
+    {
+      "id": "US-009",
+      "title": "Add Activity schema to database",
+      "description": "As a developer, I need to store activity logs for tasks.",
+      "acceptanceCriteria": [
+        "Create packages/database/prisma/schema/activity.prisma with fields: id, taskId, userId, action, field, oldValue, newValue, createdAt",
+        "Add Activity relation to Task and User models",
+        "Run npx prisma generate successfully",
+        "Run npx prisma db push successfully",
+        "Typecheck passes"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": "Actions: created, updated, moved, commented, assigned"
+    },
+    {
+      "id": "US-010",
+      "title": "Create activity API and logging",
+      "description": "As a developer, I need to log activities automatically on task changes.",
+      "acceptanceCriteria": [
+        "GET /api/tasks/[id]/activity - list activities for task",
+        "Create helper function logActivity(taskId, userId, action, field?, oldValue?, newValue?)",
+        "Add activity logging to: task create, task update, task delete, column move, assignee change",
+        "Typecheck passes"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": "Log activity in existing task mutation APIs"
+    },
+    {
+      "id": "US-011",
+      "title": "Build ActivityTimeline component",
+      "description": "As a user, I want to see the history of changes on a task.",
+      "acceptanceCriteria": [
+        "Create apps/user/src/components/board/ActivityTimeline.tsx",
+        "Display activities in chronological order (newest first)",
+        "Show: user name, action description, relative time",
+        "Different icons per action type",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-012",
+      "title": "Add Activity tab to TaskModal",
+      "description": "As a user, I want to access activity history from the task modal.",
+      "acceptanceCriteria": [
+        "Add tabs to TaskModal: Details | Activity",
+        "Activity tab shows ActivityTimeline",
+        "Load activities when tab is selected",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-013",
+      "title": "Add TimeEntry schema to database",
+      "description": "As a developer, I need to store time tracking entries.",
+      "acceptanceCriteria": [
+        "Create packages/database/prisma/schema/time-entry.prisma with fields: id, taskId, userId, minutes, description, date, createdAt, updatedAt",
+        "Add estimatedMinutes field to Task model",
+        "Add TimeEntry relation to Task and User models",
+        "Run npx prisma generate and db push successfully",
+        "Typecheck passes"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-014",
+      "title": "Create time tracking API endpoints",
+      "description": "As a developer, I need API routes to manage time entries.",
+      "acceptanceCriteria": [
+        "GET /api/tasks/[id]/time - list time entries for task",
+        "POST /api/tasks/[id]/time - create time entry (minutes, description, date)",
+        "PUT /api/time/[id] - update time entry",
+        "DELETE /api/time/[id] - delete time entry",
+        "All routes use getServerUser() for auth",
+        "Typecheck passes"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-015",
+      "title": "Build TimeTracker component",
+      "description": "As a user, I want to log time spent on tasks.",
+      "acceptanceCriteria": [
+        "Create apps/user/src/components/board/TimeTracker.tsx",
+        "Estimated time input (hours:minutes format)",
+        "Log time button opens mini form: duration, description, date",
+        "List of time entries with edit/delete",
+        "Progress bar: logged vs estimated",
+        "Total time logged display",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-016",
+      "title": "Integrate TimeTracker into TaskModal",
+      "description": "As a user, I want to track time from the task modal.",
+      "acceptanceCriteria": [
+        "Add TimeTracker component to TaskModal",
+        "Position in sidebar or below main content",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 16,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-017",
+      "title": "Create project stats API",
+      "description": "As a developer, I need an API to get project statistics.",
+      "acceptanceCriteria": [
+        "GET /api/projects/[id]/stats returns: totalTasks, completedTasks, tasksByStatus, tasksByPriority, tasksByAssignee, overdueTasks, dueSoon, recentActivity, sprintProgress",
+        "Use aggregation queries for efficiency",
+        "Typecheck passes"
+      ],
+      "priority": 17,
+      "passes": false,
+      "notes": "dueSoon = due within 7 days"
+    },
+    {
+      "id": "US-018",
+      "title": "Build Dashboard stat cards",
+      "description": "As a user, I want to see key project metrics at a glance.",
+      "acceptanceCriteria": [
+        "Create apps/user/src/components/dashboard/StatCard.tsx",
+        "Create apps/user/src/components/dashboard/ProjectDashboard.tsx",
+        "Show stat cards: Total Tasks, Completed, Overdue, Due Soon",
+        "Cards have icons, values, and optional trend indicators",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 18,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-019",
+      "title": "Add charts to Dashboard",
+      "description": "As a user, I want to see task distribution visualized.",
+      "acceptanceCriteria": [
+        "Install recharts if not already installed",
+        "Create apps/user/src/components/dashboard/TaskChart.tsx",
+        "Pie/donut chart: tasks by status",
+        "Bar chart: tasks by priority",
+        "Horizontal bar: tasks by assignee",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 19,
+      "passes": false,
+      "notes": "Use recharts library"
+    },
+    {
+      "id": "US-020",
+      "title": "Add Dashboard tab to project page",
+      "description": "As a user, I want to access the dashboard from the project page.",
+      "acceptanceCriteria": [
+        "Add tab navigation: Board | Sprint | Dashboard",
+        "Dashboard tab shows ProjectDashboard component",
+        "Include recent activity feed on dashboard",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 20,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-021",
+      "title": "Add Notification schema to database",
+      "description": "As a developer, I need to store user notifications.",
+      "acceptanceCriteria": [
+        "Create packages/database/prisma/schema/notification.prisma with fields: id, userId, type, title, message, link, taskId, projectId, read, createdAt",
+        "Add Notification relation to User model",
+        "Run npx prisma generate and db push successfully",
+        "Typecheck passes"
+      ],
+      "priority": 21,
+      "passes": false,
+      "notes": "Types: assigned, mentioned, commented, due_soon, overdue"
+    },
+    {
+      "id": "US-022",
+      "title": "Create notifications API endpoints",
+      "description": "As a developer, I need API routes to manage notifications.",
+      "acceptanceCriteria": [
+        "GET /api/notifications - list user's notifications (paginated, newest first)",
+        "PUT /api/notifications/[id] - mark as read",
+        "PUT /api/notifications/read-all - mark all as read",
+        "DELETE /api/notifications/[id] - delete notification",
+        "All routes use getServerUser() for auth",
+        "Typecheck passes"
+      ],
+      "priority": 22,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-023",
+      "title": "Add notification triggers to task APIs",
+      "description": "As a developer, I need to create notifications when relevant events occur.",
+      "acceptanceCriteria": [
+        "Create helper function createNotification(userId, type, title, message, link?, taskId?, projectId?)",
+        "Trigger notification when: task assigned to user, user mentioned in comment (@username pattern), comment added on user's task",
+        "Don't notify user about their own actions",
+        "Typecheck passes"
+      ],
+      "priority": 23,
+      "passes": false,
+      "notes": "Integrate into existing task and comment APIs"
+    },
+    {
+      "id": "US-024",
+      "title": "Build NotificationBell component",
+      "description": "As a user, I want to see when I have new notifications.",
+      "acceptanceCriteria": [
+        "Create apps/user/src/components/notifications/NotificationBell.tsx",
+        "Bell icon with unread count badge",
+        "Badge hidden when no unread notifications",
+        "Click opens NotificationDropdown",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 24,
+      "passes": false,
+      "notes": "Use lucide-react Bell icon"
+    },
+    {
+      "id": "US-025",
+      "title": "Build NotificationDropdown component",
+      "description": "As a user, I want to see and manage notifications in a dropdown.",
+      "acceptanceCriteria": [
+        "Create apps/user/src/components/notifications/NotificationDropdown.tsx",
+        "Show recent notifications (last 10)",
+        "Each item: icon by type, title, message preview, time ago",
+        "Click notification to navigate to link and mark read",
+        "Mark all read button",
+        "View all link to /notifications page",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 25,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-026",
+      "title": "Add NotificationBell to app header",
+      "description": "As a user, I want to access notifications from anywhere in the app.",
+      "acceptanceCriteria": [
+        "Add NotificationBell to the main app header/navbar",
+        "Position near user profile/avatar",
+        "Works on all authenticated pages",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 26,
+      "passes": false,
+      "notes": "Find existing header component in apps/user"
+    },
+    {
+      "id": "US-027",
+      "title": "Create notifications page",
+      "description": "As a user, I want a dedicated page to see all my notifications.",
+      "acceptanceCriteria": [
+        "Create apps/user/src/app/(app)/notifications/page.tsx",
+        "Full list of notifications with pagination",
+        "Filter: All | Unread",
+        "Mark individual as read, delete individual",
+        "Mark all as read button",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 27,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}

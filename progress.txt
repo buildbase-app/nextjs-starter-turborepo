@@ -1,0 +1,17 @@
+## Codebase Patterns
+- Use `getServerUser()` from `@/lib/auth` for authentication in all API routes
+- Prisma schemas go in `packages/database/prisma/schema/<model>.prisma`
+- After schema changes: `npx prisma generate` then `npx prisma db push`
+- API routes in `apps/user/src/app/api/`
+- Components in `apps/user/src/components/`
+- Use lucide-react for icons
+- Use Tailwind CSS for styling
+- MongoDB ObjectId pattern: `@id @default(auto()) @map("_id") @db.ObjectId`
+
+---
+
+## 2026-01-29 - Initial Setup
+- Created prd.json with 27 user stories for Phase 3
+- Features: Subtasks, Filters & Search, Activity Log, Time Tracking, Dashboard, Notifications
+- Set up Ralph in scripts/ralph/
+---

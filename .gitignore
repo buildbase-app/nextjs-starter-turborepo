@@ -99,8 +99,6 @@ yalc.lock
 packages/*/yalc.lock
 
 # Ralph planning files (AI development)
-prd.json
-progress.txt
+# Note: prd.json and progress.txt ARE tracked - they're Ralph's memory
 ralph.sh
-CLAUDE.md
 TESTING_PLAN.md
