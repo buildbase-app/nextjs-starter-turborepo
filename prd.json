@@ -327,8 +327,8 @@
         "Typecheck passes"
       ],
       "priority": 21,
-      "passes": false,
-      "notes": "Types: assigned, mentioned, commented, due_soon, overdue"
+      "passes": true,
+      "notes": "Types: assigned, mentioned, commented, due_soon, overdue. Notification schema created with NotificationType enum and proper relations."
     },
     {
       "id": "US-022",
@@ -391,8 +391,8 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 25,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Full-featured dropdown with: fetch last 10 notifications from API, icons by type (UserPlus/AtSign/MessageSquare/Clock/AlertTriangle), colored icon backgrounds, relative time formatting, click-to-navigate+mark-read, mark all read button, view all link. NotificationBell updated to sync unread count."
     },
     {
       "id": "US-026",

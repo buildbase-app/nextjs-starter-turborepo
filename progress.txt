@@ -483,3 +483,42 @@
 - updateMany is efficient for bulk operations like "mark all read"
 - Ownership checks are essential for user-scoped resources
 - Including unreadCount in list response saves an extra API call for UI
+
+---
+
+## US-025: Build NotificationDropdown component ✅
+
+**Date:** 2026-01-29  
+**Status:** Complete
+
+### Changes Made:
+1. Rewrote `apps/user/src/components/notifications/NotificationDropdown.tsx`:
+   - Fetches last 10 notifications from `/api/notifications?limit=10`
+   - Each notification shows:
+     - **Icon by type**: UserPlus (assigned), AtSign (mentioned), MessageSquare (commented), Clock (due_soon), AlertTriangle (overdue)
+     - **Colored backgrounds**: blue/purple/green/amber/red based on type
+     - **Title** (bold if unread)
+     - **Message preview** (2-line clamp)
+     - **Relative time**: "just now", "Xm/h/d/w/mo/y ago"
+   - Click notification → navigates to link and marks as read
+   - "Mark all read" button calls `/api/notifications/read-all`
+   - "View all" link navigates to `/notifications` page
+   - Loading spinner and error states with retry button
+   - Unread badge in header showing count
+
+2. Updated `NotificationBell.tsx`:
+   - Added `onUnreadCountChange` callback to sync with dropdown
+   - Fetches initial unread count on mount
+   - Bell badge updates when dropdown marks notifications as read
+
+### Implementation Details:
+- Notification type icons imported from lucide-react
+- `formatTimeAgo()` helper calculates relative time from ISO string
+- `notificationIcons` and `notificationColors` maps for type-based styling
+- Optimistic UI updates for mark-as-read actions
+- Router navigation via `useRouter` from next/navigation
+
+### Learnings:
+- Lucide icons can be stored in Record objects and rendered dynamically
+- Relative time formatting should handle all time ranges gracefully
+- Callback props allow child-to-parent state sync for unread badge updates
