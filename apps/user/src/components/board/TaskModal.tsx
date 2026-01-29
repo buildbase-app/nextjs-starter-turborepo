@@ -15,6 +15,9 @@ import {
   Pencil,
   Trash2,
   MoreHorizontal,
+  Clock,
+  Plus,
+  Minus,
 } from "lucide-react";
 import { Routes } from "@/data/routes";
 import type { Task, Member, Label } from "./types";
@@ -94,6 +97,12 @@ export function TaskModal({
   const [isAddingSubtask, setIsAddingSubtask] = useState(false);
   const [showSubtaskForm, setShowSubtaskForm] = useState(false);
 
+  // Time tracking state
+  const [estimatedTime, setEstimatedTime] = useState<number>(0);
+  const [loggedTime, setLoggedTime] = useState<number>(0);
+  const [showLogTimeForm, setShowLogTimeForm] = useState(false);
+  const [timeToLog, setTimeToLog] = useState<string>("");
+
   const assigneeRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const commentMenuRef = useRef<HTMLDivElement>(null);
@@ -108,6 +117,8 @@ export function TaskModal({
       setAssigneeId(task.assignee?.id || null);
       setDueDate(task.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : "");
       setSelectedLabelIds(task.labelIds || []);
+      setEstimatedTime(task.estimatedTime || 0);
+      setLoggedTime(task.loggedTime || 0);
       fetchComments(task.id);
       fetchSubtasks(task.id);
     }
@@ -247,6 +258,79 @@ export function TaskModal({
       }
     } catch (error) {
       console.error("Failed to toggle subtask:", error);
+    }
+  };
+
+  // Time formatting helper
+  const formatTime = (minutes: number) => {
+    if (minutes === 0) return "0m";
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    if (hours === 0) return `${mins}m`;
+    if (mins === 0) return `${hours}h`;
+    return `${hours}h ${mins}m`;
+  };
+
+  // Parse time input (e.g., "1h 30m", "90m", "1.5h")
+  const parseTimeInput = (input: string): number => {
+    const trimmed = input.trim().toLowerCase();
+    if (!trimmed) return 0;
+
+    // Try "Xh Ym" format
+    const hm = trimmed.match(/^(\d+(?:\.\d+)?)\s*h(?:\s*(\d+)\s*m)?$/);
+    if (hm) {
+      const hours = parseFloat(hm[1]);
+      const mins = parseInt(hm[2] || "0");
+      return Math.round(hours * 60) + mins;
+    }
+
+    // Try "Xm" format
+    const m = trimmed.match(/^(\d+)\s*m$/);
+    if (m) return parseInt(m[1]);
+
+    // Try plain number (assume minutes)
+    const num = parseFloat(trimmed);
+    if (!isNaN(num)) return Math.round(num);
+
+    return 0;
+  };
+
+  const handleLogTime = async () => {
+    const minutes = parseTimeInput(timeToLog);
+    if (minutes <= 0 || !task) return;
+
+    const newLoggedTime = loggedTime + minutes;
+    try {
+      const res = await fetch(Routes.api.task(task.id), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ loggedTime: newLoggedTime }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setLoggedTime(newLoggedTime);
+        setTimeToLog("");
+        setShowLogTimeForm(false);
+      }
+    } catch (error) {
+      console.error("Failed to log time:", error);
+    }
+  };
+
+  const handleUpdateEstimate = async (newEstimate: number) => {
+    if (!task) return;
+    try {
+      const res = await fetch(Routes.api.task(task.id), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ estimatedTime: newEstimate }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setEstimatedTime(newEstimate);
+      }
+    } catch (error) {
+      console.error("Failed to update estimate:", error);
     }
   };
 
@@ -756,6 +840,91 @@ export function TaskModal({
                     </button>
                   )}
                 </div>
+              </div>
+
+              {/* Time Tracking */}
+              <div>
+                <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <Clock className="h-4 w-4" />
+                  Time Tracking
+                </label>
+
+                {/* Progress bar */}
+                {estimatedTime > 0 && (
+                  <div className="mb-3">
+                    <div className="h-2 overflow-hidden rounded-full bg-gray-100">
+                      <div
+                        className={`h-full transition-all ${loggedTime > estimatedTime ? "bg-red-500" : "bg-blue-500"}`}
+                        style={{ width: `${Math.min((loggedTime / estimatedTime) * 100, 100)}%` }}
+                      />
+                    </div>
+                    <div className="mt-1 flex justify-between text-xs text-gray-500">
+                      <span>{formatTime(loggedTime)} logged</span>
+                      <span>{formatTime(estimatedTime)} estimated</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Time display */}
+                <div className="mb-2 flex items-center justify-between text-sm">
+                  <span className="text-gray-600">Logged:</span>
+                  <span className="font-medium text-gray-900">{formatTime(loggedTime)}</span>
+                </div>
+                <div className="mb-3 flex items-center justify-between text-sm">
+                  <span className="text-gray-600">Estimate:</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => handleUpdateEstimate(Math.max(0, estimatedTime - 30))}
+                      className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                    >
+                      <Minus className="h-3 w-3" />
+                    </button>
+                    <span className="min-w-[50px] text-center font-medium text-gray-900">
+                      {formatTime(estimatedTime)}
+                    </span>
+                    <button
+                      onClick={() => handleUpdateEstimate(estimatedTime + 30)}
+                      className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Log time form */}
+                {showLogTimeForm ? (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={timeToLog}
+                      onChange={e => setTimeToLog(e.target.value)}
+                      onKeyDown={e => {
+                        if (e.key === "Enter") handleLogTime();
+                        if (e.key === "Escape") {
+                          setShowLogTimeForm(false);
+                          setTimeToLog("");
+                        }
+                      }}
+                      placeholder="e.g., 1h 30m"
+                      className="flex-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      autoFocus
+                    />
+                    <button
+                      onClick={handleLogTime}
+                      disabled={!timeToLog.trim()}
+                      className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+                    >
+                      Log
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setShowLogTimeForm(true)}
+                    className="w-full rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500 hover:border-gray-400 hover:text-gray-600"
+                  >
+                    + Log time
+                  </button>
+                )}
               </div>
 
               {/* Attachments */}

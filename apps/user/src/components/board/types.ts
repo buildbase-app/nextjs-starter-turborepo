@@ -16,6 +16,8 @@ export interface Task {
   reporter?: { id: string; name: string | null; email: string; image: string | null } | null;
   parent?: { id: string; key: string; title: string } | null;
   subtasks?: { id: string; key: string; title: string; status: string }[];
+  estimatedTime?: number | null;
+  loggedTime?: number | null;
   _count?: { comments: number; subtasks: number };
 }
 
