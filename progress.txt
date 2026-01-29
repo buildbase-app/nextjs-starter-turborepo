@@ -74,3 +74,35 @@
 - `dashboard/route.ts`: SortOrder type mismatch
 - `members/route.ts`: workspaceId property issue
 - `TeamPanel.tsx`: roleInfo undefined checks
+
+---
+
+## US-006: Extend tasks API with filter parameters ✅
+
+**Date:** 2026-01-29  
+**Status:** Complete
+
+### Changes Made:
+1. Extended GET `/api/tasks` with comprehensive filter parameters:
+   - `?q=search` — full-text search in title/description (case-insensitive using Prisma `mode: "insensitive"`)
+   - `?assigneeId=id` — filter by assignee (already existed, kept)
+   - `?labelIds=id1,id2` — filter by labels using `hasSome` for OR match
+   - `?priority=low|medium|high|urgent` — maps to enum values, case-insensitive
+   - `?status=columnId` — filter by column/status (can use either columnId or status param)
+   - `?dueBefore=date` — due date before (uses `lt` on Date)
+   - `?dueAfter=date` — due date after (uses `gt` on Date)
+   - `?sprintId=id` — filter by sprint
+2. All filters combine with AND logic using single `where` object
+3. Added comprehensive JSDoc comments documenting all query params
+
+### Implementation Details:
+- Search uses Prisma's `contains` with `mode: "insensitive"` and OR array for title/description
+- Labels filter uses `hasSome` operator for array field (labelIds is String[] in schema)
+- Priority mapping handles both common names (low/medium/high/urgent) and enum values (LOWEST/LOW/MEDIUM/HIGH/HIGHEST)
+- Date filters parse ISO strings with `new Date()` constructor
+
+### Learnings:
+- Prisma MongoDB supports `hasSome` for array field filtering (OR match semantics)
+- `mode: "insensitive"` works on MongoDB with `contains` for case-insensitive search
+- Keep backwards compatibility: existing params (projectId, columnId, assigneeId) preserved
+- Using `any` type for dynamic where clause is acceptable for complex filter building
