@@ -31,8 +31,9 @@ model Task {
   subtasks Task[]  @relation("Subtasks")
 
   // Related entities
-  comments    Comment[]
-  attachments Attachment[]
+  comments       Comment[]
+  attachments    Attachment[]
+  checklistItems Subtask[]
 
   // Task metadata
   storyPoints Int?

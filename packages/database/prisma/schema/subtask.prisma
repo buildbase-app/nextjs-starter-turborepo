@@ -1,0 +1,19 @@
+// Subtask model - Checklist items within tasks
+model Subtask {
+  id        String  @id @default(auto()) @map("_id") @db.ObjectId
+  title     String
+  completed Boolean @default(false)
+  position  Int     @default(0)
+
+  // Task relationship
+  taskId String @db.ObjectId
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([taskId])
+  @@index([position])
+  @@map("subtasks")
+}
