@@ -1,18 +1,39 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Bell } from "lucide-react";
 import { NotificationDropdown } from "./NotificationDropdown";
 
 interface NotificationBellProps {
-  unreadCount?: number;
+  initialUnreadCount?: number;
   onNotificationClick?: (notificationId: string) => void;
   className?: string;
 }
 
-export function NotificationBell({ unreadCount = 0, onNotificationClick, className = "" }: NotificationBellProps) {
+export function NotificationBell({
+  initialUnreadCount = 0,
+  onNotificationClick,
+  className = "",
+}: NotificationBellProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Fetch unread count on mount
+  useEffect(() => {
+    async function fetchUnreadCount() {
+      try {
+        const response = await fetch("/api/notifications?limit=1");
+        const data = await response.json();
+        if (data.success && typeof data.unreadCount === "number") {
+          setUnreadCount(data.unreadCount);
+        }
+      } catch (err) {
+        console.error("[NotificationBell] Fetch unread count error:", err);
+      }
+    }
+    fetchUnreadCount();
+  }, []);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -57,6 +78,10 @@ export function NotificationBell({ unreadCount = 0, onNotificationClick, classNa
     setIsOpen(false);
   };
 
+  const handleUnreadCountChange = useCallback((count: number) => {
+    setUnreadCount(count);
+  }, []);
+
   return (
     <div ref={containerRef} className={`relative ${className}`}>
       <button
@@ -82,7 +107,11 @@ export function NotificationBell({ unreadCount = 0, onNotificationClick, classNa
 
       {/* Dropdown */}
       {isOpen && (
-        <NotificationDropdown onNotificationClick={handleNotificationClick} onClose={() => setIsOpen(false)} />
+        <NotificationDropdown
+          onNotificationClick={handleNotificationClick}
+          onClose={() => setIsOpen(false)}
+          onUnreadCountChange={handleUnreadCountChange}
+        />
       )}
     </div>
   );
