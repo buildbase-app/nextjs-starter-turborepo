@@ -215,6 +215,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
       {viewMode === "board" && activeBoard && (
         <KanbanBoard
           board={{ ...activeBoard, project: { id: project.id, name: project.name, key: project.key } }}
+          members={project.members.map((m) => m.user)}
           onTaskMove={handleTaskMove}
           onTaskCreate={handleTaskCreate}
           onTaskUpdate={handleTaskUpdate}

@@ -33,6 +33,7 @@ export interface Task {
   type: string;
   order: number;
   columnId: string;
+  dueDate?: string | null;
   assignee?: { id: string; name: string; email: string; image: string | null } | null;
   reporter?: { id: string; name: string; email: string; image: string | null } | null;
   _count?: { comments: number; subtasks: number };
@@ -54,15 +55,23 @@ export interface Board {
   columns: Column[];
 }
 
+interface Member {
+  id: string;
+  name: string | null;
+  email: string;
+  image: string | null;
+}
+
 interface KanbanBoardProps {
   board: Board;
+  members?: Member[];
   onTaskMove: (taskId: string, newColumnId: string, newOrder: number) => Promise<void>;
   onTaskCreate: (columnId: string, title: string) => Promise<Task | null>;
   onTaskUpdate: (taskId: string, data: Partial<Task>) => Promise<void>;
   onRefresh: () => void;
 }
 
-export function KanbanBoard({ board, onTaskMove, onTaskCreate, onTaskUpdate, onRefresh }: KanbanBoardProps) {
+export function KanbanBoard({ board, members = [], onTaskMove, onTaskCreate, onTaskUpdate, onRefresh }: KanbanBoardProps) {
   const [columns, setColumns] = useState<Column[]>(board.columns);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -180,6 +189,79 @@ export function KanbanBoard({ board, onTaskMove, onTaskCreate, onTaskUpdate, onR
     );
   };
 
+  const handleColumnUpdate = async (columnId: string, data: { name?: string; color?: string }) => {
+    try {
+      const res = await fetch(`/api/columns/${columnId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const result = await res.json();
+      if (result.success) {
+        setColumns((prev) =>
+          prev.map((col) =>
+            col.id === columnId ? { ...col, ...data } : col
+          )
+        );
+      }
+    } catch (error) {
+      console.error("Failed to update column:", error);
+    }
+  };
+
+  const handleColumnDelete = async (columnId: string) => {
+    const column = columns.find((c) => c.id === columnId);
+    if (!column) return;
+
+    // If column has tasks, ask where to move them
+    if (column.tasks.length > 0) {
+      const otherColumns = columns.filter((c) => c.id !== columnId);
+      if (otherColumns.length === 0) {
+        alert("Cannot delete the only column with tasks.");
+        return;
+      }
+      
+      const targetName = prompt(
+        `Column has ${column.tasks.length} task(s). Enter the name of the column to move them to:\n${otherColumns.map((c) => `- ${c.name}`).join("\n")}`
+      );
+      if (!targetName) return;
+      
+      const targetColumn = otherColumns.find(
+        (c) => c.name.toLowerCase() === targetName.toLowerCase()
+      );
+      if (!targetColumn) {
+        alert("Column not found. Deletion cancelled.");
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/columns/${columnId}?moveTo=${targetColumn.id}`, {
+          method: "DELETE",
+        });
+        const result = await res.json();
+        if (result.success) {
+          // Refresh to get updated task positions
+          onRefresh();
+        }
+      } catch (error) {
+        console.error("Failed to delete column:", error);
+      }
+    } else {
+      // No tasks, just delete
+      try {
+        const res = await fetch(`/api/columns/${columnId}`, {
+          method: "DELETE",
+        });
+        const result = await res.json();
+        if (result.success) {
+          setColumns((prev) => prev.filter((c) => c.id !== columnId));
+        }
+      } catch (error) {
+        console.error("Failed to delete column:", error);
+      }
+    }
+  };
+
   const handleAddColumn = async () => {
     const name = prompt("Enter column name:");
     if (!name) return;
@@ -219,6 +301,8 @@ export function KanbanBoard({ board, onTaskMove, onTaskCreate, onTaskUpdate, onR
                 column={column}
                 onTaskClick={handleTaskClick}
                 onQuickCreate={handleQuickCreate}
+                onColumnUpdate={handleColumnUpdate}
+                onColumnDelete={handleColumnDelete}
               />
             </SortableContext>
           ))}
@@ -248,6 +332,7 @@ export function KanbanBoard({ board, onTaskMove, onTaskCreate, onTaskUpdate, onR
         }}
         onSave={handleTaskSave}
         projectKey={board.project.key}
+        members={members}
       />
     </>
   );

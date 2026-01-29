@@ -1,8 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { X, Calendar, User, Flag, Tag, MessageSquare, Paperclip, Clock } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { X, Calendar, User, Flag, Tag, MessageSquare, Paperclip, Check, ChevronDown } from "lucide-react";
 import type { Task } from "./KanbanBoard";
+
+interface Member {
+  id: string;
+  name: string | null;
+  email: string;
+  image: string | null;
+}
 
 interface TaskModalProps {
   task: Task | null;
@@ -10,19 +17,35 @@ interface TaskModalProps {
   onClose: () => void;
   onSave: (data: Partial<Task>) => Promise<void>;
   projectKey: string;
+  members?: Member[];
 }
 
 const priorities = ["HIGHEST", "HIGH", "MEDIUM", "LOW", "LOWEST"];
 const types = ["EPIC", "STORY", "TASK", "BUG", "SUBTASK"];
 const statuses = ["TODO", "IN_PROGRESS", "IN_REVIEW", "DONE"];
 
-export function TaskModal({ task, isOpen, onClose, onSave, projectKey }: TaskModalProps) {
+const priorityColors: Record<string, string> = {
+  HIGHEST: "bg-red-500",
+  HIGH: "bg-orange-500",
+  MEDIUM: "bg-yellow-500",
+  LOW: "bg-green-500",
+  LOWEST: "bg-gray-400",
+};
+
+export function TaskModal({ task, isOpen, onClose, onSave, projectKey, members = [] }: TaskModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState("MEDIUM");
   const [type, setType] = useState("TASK");
   const [status, setStatus] = useState("TODO");
+  const [assigneeId, setAssigneeId] = useState<string | null>(null);
+  const [dueDate, setDueDate] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
+  const [showAssigneePicker, setShowAssigneePicker] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  
+  const assigneeRef = useRef<HTMLDivElement>(null);
+  const dateRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (task) {
@@ -31,10 +54,28 @@ export function TaskModal({ task, isOpen, onClose, onSave, projectKey }: TaskMod
       setPriority(task.priority);
       setType(task.type);
       setStatus(task.status);
+      setAssigneeId(task.assignee?.id || null);
+      setDueDate(task.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : "");
     }
   }, [task]);
 
+  // Close dropdowns on outside click
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (assigneeRef.current && !assigneeRef.current.contains(e.target as Node)) {
+        setShowAssigneePicker(false);
+      }
+      if (dateRef.current && !dateRef.current.contains(e.target as Node)) {
+        setShowDatePicker(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   if (!isOpen || !task) return null;
+
+  const selectedAssignee = members.find((m) => m.id === assigneeId);
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -45,7 +86,9 @@ export function TaskModal({ task, isOpen, onClose, onSave, projectKey }: TaskMod
         priority,
         type,
         status,
-      });
+        assigneeId: assigneeId || undefined,
+        dueDate: dueDate ? new Date(dueDate).toISOString() : undefined,
+      } as Partial<Task>);
       onClose();
     } catch (error) {
       console.error("Failed to save task:", error);
@@ -149,37 +192,81 @@ export function TaskModal({ task, isOpen, onClose, onSave, projectKey }: TaskMod
                   <Flag className="w-4 h-4" />
                   Priority
                 </label>
-                <select
-                  value={priority}
-                  onChange={(e) => setPriority(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
+                <div className="flex gap-1">
                   {priorities.map((p) => (
-                    <option key={p} value={p}>
-                      {p.charAt(0) + p.slice(1).toLowerCase()}
-                    </option>
+                    <button
+                      key={p}
+                      onClick={() => setPriority(p)}
+                      className={`flex-1 px-2 py-1.5 text-xs rounded-lg border transition-all ${
+                        priority === p
+                          ? "border-gray-900 bg-gray-900 text-white"
+                          : "border-gray-200 text-gray-600 hover:border-gray-300"
+                      }`}
+                      title={p.charAt(0) + p.slice(1).toLowerCase()}
+                    >
+                      <div className={`w-2 h-2 rounded-full mx-auto ${priorityColors[p]}`} />
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
 
               {/* Assignee */}
-              <div>
+              <div ref={assigneeRef} className="relative">
                 <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
                   <User className="w-4 h-4" />
                   Assignee
                 </label>
-                <div className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg bg-gray-50">
-                  {task.assignee ? (
-                    <>
+                <button
+                  onClick={() => setShowAssigneePicker(!showAssigneePicker)}
+                  className="w-full flex items-center justify-between gap-2 px-3 py-2 border border-gray-200 rounded-lg hover:border-gray-300 transition-colors"
+                >
+                  {selectedAssignee ? (
+                    <div className="flex items-center gap-2">
                       <div className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-xs font-medium text-white">
-                        {task.assignee.name?.charAt(0) || "?"}
+                        {(selectedAssignee.name || selectedAssignee.email).charAt(0).toUpperCase()}
                       </div>
-                      <span className="text-sm text-gray-700">{task.assignee.name}</span>
-                    </>
+                      <span className="text-sm text-gray-700">{selectedAssignee.name || selectedAssignee.email}</span>
+                    </div>
                   ) : (
                     <span className="text-sm text-gray-400">Unassigned</span>
                   )}
-                </div>
+                  <ChevronDown className="w-4 h-4 text-gray-400" />
+                </button>
+                
+                {showAssigneePicker && (
+                  <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 max-h-48 overflow-y-auto">
+                    <button
+                      onClick={() => {
+                        setAssigneeId(null);
+                        setShowAssigneePicker(false);
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-500 hover:bg-gray-50"
+                    >
+                      <div className="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center">
+                        <X className="w-3 h-3 text-gray-400" />
+                      </div>
+                      Unassigned
+                    </button>
+                    {members.map((member) => (
+                      <button
+                        key={member.id}
+                        onClick={() => {
+                          setAssigneeId(member.id);
+                          setShowAssigneePicker(false);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 hover:bg-gray-50"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-xs font-medium text-white">
+                            {(member.name || member.email).charAt(0).toUpperCase()}
+                          </div>
+                          <span className="text-sm text-gray-700">{member.name || member.email}</span>
+                        </div>
+                        {assigneeId === member.id && <Check className="w-4 h-4 text-blue-600" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Reporter */}
@@ -213,14 +300,27 @@ export function TaskModal({ task, isOpen, onClose, onSave, projectKey }: TaskMod
               </div>
 
               {/* Due Date */}
-              <div>
+              <div ref={dateRef} className="relative">
                 <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
                   <Calendar className="w-4 h-4" />
                   Due Date
                 </label>
-                <button className="w-full px-3 py-2 border border-dashed border-gray-300 rounded-lg text-sm text-gray-500 hover:border-gray-400 hover:text-gray-600">
-                  + Set due date
-                </button>
+                <div className="relative">
+                  <input
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                  />
+                  {dueDate && (
+                    <button
+                      onClick={() => setDueDate("")}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Attachments */}
