@@ -371,3 +371,36 @@
 - Responsive grid pattern: `grid-cols-1 sm:grid-cols-2 lg:grid-cols-4` for dashboard cards
 - Loading skeleton with `animate-pulse` gives good UX feedback
 - Separation of concerns: StatCard is generic, ProjectDashboard is domain-specific
+
+---
+
+## US-017: Create project stats API ✅
+
+**Date:** 2026-01-29  
+**Status:** Complete
+
+### Changes Made:
+1. Created `GET /api/projects/[id]/stats/route.ts` returning:
+   - `totalTasks`: Total count of all tasks in project
+   - `completedTasks`: Count of tasks with status = DONE
+   - `tasksByStatus`: Object with task counts per column name
+   - `tasksByPriority`: Object with counts for HIGHEST/HIGH/MEDIUM/LOW/LOWEST
+   - `tasksByAssignee`: Array of `{user, count}` for each assignee + unassigned
+   - `overdueTasks`: Count of tasks past due date and not completed
+   - `dueSoon`: Count of tasks due within 7 days and not completed
+   - `recentActivity`: Last 10 activities with user and task details
+   - `sprintProgress`: Active sprint info with completed/total tasks and percentage
+
+### Implementation Details:
+- Uses `getServerUser()` for authentication
+- Verifies project exists and belongs to user's workspace
+- Fetches all tasks in one query, then aggregates in memory for efficiency
+- Column-based status counts via separate query with `_count`
+- Assignee data enriched with user details (name, email, image)
+- Sprint progress only returned if project has an ACTIVE sprint
+- Progress percentage is rounded integer (0-100)
+
+### Learnings:
+- Aggregating in JS is simpler than complex Prisma groupBy for mixed stats
+- TypeScript requires explicit null checks for optional object indexing
+- Unassigned tasks need special handling in tasksByAssignee (synthetic user object)
