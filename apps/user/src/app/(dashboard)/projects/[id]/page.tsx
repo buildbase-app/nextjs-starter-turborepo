@@ -2,9 +2,9 @@
 
 import { useState, useEffect, use, useCallback } from "react";
 import Link from "next/link";
-import { ArrowLeft, Settings, Users, Plus, LayoutGrid, List } from "lucide-react";
+import { ArrowLeft, Settings, Users, Plus, LayoutGrid, List, Calendar } from "lucide-react";
 import { Routes } from "@/data/routes";
-import { KanbanBoard } from "@/components/board/KanbanBoard";
+import { KanbanBoard, SprintBoard } from "@/components/board";
 import { useUser } from "@/store/hooks";
 import type { Board, Task } from "@/components/board/types";
 
@@ -20,7 +20,7 @@ interface Project {
   labels: { id: string; name: string; color: string }[];
 }
 
-type ViewMode = "board" | "list";
+type ViewMode = "board" | "sprint" | "list";
 
 export default function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -147,6 +147,13 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                   <LayoutGrid className="h-4 w-4" />
                 </button>
                 <button
+                  onClick={() => setViewMode("sprint")}
+                  className={`rounded-md p-2 ${viewMode === "sprint" ? "bg-white shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
+                  title="Sprint View"
+                >
+                  <Calendar className="h-4 w-4" />
+                </button>
+                <button
                   onClick={() => setViewMode("list")}
                   className={`rounded-md p-2 ${viewMode === "list" ? "bg-white shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
                   title="List View"
@@ -200,6 +207,8 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           onRefresh={fetchProject}
         />
       )}
+
+      {viewMode === "sprint" && <SprintBoard projectId={id} members={project.members.map(m => m.user)} />}
 
       {viewMode === "list" && (
         <div className="p-6">

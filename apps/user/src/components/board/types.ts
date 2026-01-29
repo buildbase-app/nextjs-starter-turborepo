@@ -8,6 +8,7 @@ export interface Task {
   type: string;
   order: number;
   columnId: string;
+  sprintId?: string | null;
   dueDate?: string | null;
   labelIds?: string[];
   assignee?: { id: string; name: string | null; email: string; image: string | null } | null;
