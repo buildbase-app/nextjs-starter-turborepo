@@ -42,6 +42,11 @@ interface DashboardConfigProviderProps extends Omit<DashboardLayoutProps, "menuI
    * Routes that should NOT have the dashboard layout
    */
   excludeRoutes?: string[];
+  /**
+   * Optional custom actions to render in the header (right side)
+   * Use this for notifications, quick actions, etc.
+   */
+  headerActions?: React.ReactNode;
 }
 
 /**

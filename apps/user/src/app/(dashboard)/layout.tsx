@@ -2,6 +2,7 @@ import { withServerAuth } from "@cms/helpers/hoc/withServerAuth";
 import { APP_ROLES } from "@cms/database/user";
 import { Routes } from "@/data/routes";
 import { DashboardConfigProvider } from "@cms/components";
+import { NotificationBell } from "@/components/notifications";
 
 const menuItemsConfig = [
   {
@@ -44,6 +45,7 @@ async function ProtectedLayout({ children }: { children: React.ReactNode }) {
       }}
       profileRoute={Routes.profile}
       excludeRoutes={[Routes.login]}
+      headerActions={<NotificationBell />}
     >
       {children}
     </DashboardConfigProvider>

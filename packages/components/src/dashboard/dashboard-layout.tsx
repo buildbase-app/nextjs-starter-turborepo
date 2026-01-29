@@ -41,6 +41,11 @@ export interface DashboardLayoutComponentProps extends DashboardLayoutProps {
    * Optional className for the main content area
    */
   contentClassName?: string;
+  /**
+   * Optional custom actions to render in the header (right side)
+   * Use this for notifications, quick actions, etc.
+   */
+  headerActions?: React.ReactNode;
 }
 
 /**
@@ -77,6 +82,7 @@ export function DashboardLayout({
   contentClassName,
   profileRoute,
   onLogout,
+  headerActions,
 }: DashboardLayoutComponentProps) {
   return (
     <SidebarProvider>
@@ -109,12 +115,13 @@ export function DashboardLayout({
         </SidebarFooter>
       </Sidebar>
       <SidebarInset className={contentClassName || "flex h-[calc(100dvh-theme(spacing.14))] flex-col overflow-hidden"}>
-        <header className="flex shrink-0 items-center gap-1.5 border-b p-4">
+        <header className="flex shrink-0 items-center justify-between gap-1.5 border-b p-4">
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 h-4" />
             <DashboardBreadcrumb excludeSegments={breadcrumbExcludeSegments} />
           </div>
+          {headerActions && <div className="flex items-center gap-2">{headerActions}</div>}
         </header>
         <div className="@container relative flex flex-1 flex-col overflow-y-auto has-[.isolate-scroll]:overflow-hidden">
           {children}
