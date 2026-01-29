@@ -1,0 +1,23 @@
+// Attachment model - task file attachments
+model Attachment {
+  id       String @id @default(auto()) @map("_id") @db.ObjectId
+  filename String
+  url      String
+  mimeType String?
+  size     Int? // File size in bytes
+
+  // Task relationship
+  taskId String @db.ObjectId
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  // Uploader relationship
+  uploaderId String @db.ObjectId
+  uploader   User   @relation(fields: [uploaderId], references: [id])
+
+  // Timestamps
+  createdAt DateTime @default(now())
+
+  @@index([taskId])
+  @@index([uploaderId])
+  @@map("attachments")
+}

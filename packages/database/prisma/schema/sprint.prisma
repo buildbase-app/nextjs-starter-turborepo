@@ -1,0 +1,37 @@
+// Sprint model - for Scrum boards
+model Sprint {
+  id     String       @id @default(auto()) @map("_id") @db.ObjectId
+  name   String
+  goal   String?
+  status SprintStatus @default(PLANNED)
+
+  // Project relationship
+  projectId String  @db.ObjectId
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  // Tasks in this sprint
+  tasks Task[]
+
+  // Sprint timeline
+  startDate DateTime?
+  endDate   DateTime?
+
+  // Sprint order (for backlog ordering)
+  order Int @default(0)
+
+  // Timestamps
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  completedAt DateTime?
+
+  @@index([projectId])
+  @@index([status])
+  @@index([order])
+  @@map("sprints")
+}
+
+enum SprintStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+}

@@ -1,0 +1,56 @@
+// Project model - main project entity
+model Project {
+  id          String  @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  key         String  @unique // e.g., "PROJ" for task numbering
+  description String?
+  icon        String? // Emoji or icon identifier
+  color       String? // Project color theme
+
+  // Workspace relationship
+  workspaceId String    @db.ObjectId
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  // Related entities
+  boards  Board[]
+  members ProjectMember[]
+  labels  Label[]
+  sprints Sprint[]
+
+  // Task counter for generating keys like PROJ-1, PROJ-2
+  taskCounter Int @default(0)
+
+  // Soft delete
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([workspaceId])
+  @@index([isActive])
+  @@map("projects")
+}
+
+// ProjectMember - Many-to-Many relationship between User and Project
+model ProjectMember {
+  id        String @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String @db.ObjectId
+  projectId String @db.ObjectId
+  role      String @default("member") // "admin", "member", "viewer"
+
+  // Relations
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  joinedAt  DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  removedAt DateTime?
+
+  @@unique([userId, projectId])
+  @@index([userId])
+  @@index([projectId])
+  @@map("project_members")
+}

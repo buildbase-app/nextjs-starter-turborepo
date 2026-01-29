@@ -12,6 +12,13 @@ model User {
   workspaces       WorkspaceMember[]
   currentWorkspace Workspace?        @relation("UserCurrentWorkspace", fields: [currentWorkspaceId], references: [id])
 
+  // Project Management relationships
+  projects         ProjectMember[]
+  assignedTasks    Task[]       @relation("TaskAssignee")
+  reportedTasks    Task[]       @relation("TaskReporter")
+  comments         Comment[]
+  attachments      Attachment[]
+
   // Timestamps
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

@@ -1,0 +1,21 @@
+// Comment model - task comments
+model Comment {
+  id      String @id @default(auto()) @map("_id") @db.ObjectId
+  content String
+
+  // Task relationship
+  taskId String @db.ObjectId
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  // Author relationship
+  authorId String @db.ObjectId
+  author   User   @relation(fields: [authorId], references: [id])
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([taskId])
+  @@index([authorId])
+  @@map("comments")
+}

@@ -1,0 +1,30 @@
+// Board model - Kanban or Scrum board
+model Board {
+  id   String    @id @default(auto()) @map("_id") @db.ObjectId
+  name String
+  type BoardType @default(KANBAN)
+
+  // Project relationship
+  projectId String  @db.ObjectId
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  // Related entities
+  columns Column[]
+
+  // Settings
+  isDefault Boolean @default(false) // Default board for the project
+  isActive  Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([isActive])
+  @@map("boards")
+}
+
+enum BoardType {
+  KANBAN
+  SCRUM
+}

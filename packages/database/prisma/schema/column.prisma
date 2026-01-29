@@ -1,0 +1,26 @@
+// Column model - Board columns (e.g., To Do, In Progress, Done)
+model Column {
+  id    String @id @default(auto()) @map("_id") @db.ObjectId
+  name  String
+  order Int    @default(0) // Position in the board
+
+  // Board relationship
+  boardId String @db.ObjectId
+  board   Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  // Tasks in this column
+  tasks Task[]
+
+  // Column settings
+  color     String? // Column color indicator
+  wipLimit  Int?    // Work in progress limit
+  isDefault Boolean @default(false) // Is this a default column
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([boardId])
+  @@index([order])
+  @@map("columns")
+}

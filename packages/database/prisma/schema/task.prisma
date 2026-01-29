@@ -1,0 +1,86 @@
+// Task model - Issues, stories, bugs, etc.
+model Task {
+  id          String     @id @default(auto()) @map("_id") @db.ObjectId
+  key         String     @unique // e.g., "PROJ-123"
+  title       String
+  description String?
+  status      TaskStatus @default(TODO)
+  priority    Priority   @default(MEDIUM)
+  type        TaskType   @default(TASK)
+
+  // Column relationship (current position)
+  columnId String @db.ObjectId
+  column   Column @relation(fields: [columnId], references: [id], onDelete: Cascade)
+
+  // User relationships
+  assigneeId String? @db.ObjectId
+  assignee   User?   @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  reporterId String  @db.ObjectId
+  reporter   User    @relation("TaskReporter", fields: [reporterId], references: [id])
+
+  // Sprint relationship
+  sprintId String? @db.ObjectId
+  sprint   Sprint? @relation(fields: [sprintId], references: [id])
+
+  // Labels (stored as array of ObjectIds)
+  labelIds String[] @db.ObjectId
+
+  // Subtask hierarchy
+  parentId String? @db.ObjectId
+  parent   Task?   @relation("Subtasks", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subtasks Task[]  @relation("Subtasks")
+
+  // Related entities
+  comments    Comment[]
+  attachments Attachment[]
+
+  // Task metadata
+  storyPoints Int?
+  order       Int       @default(0) // Position in the column
+  dueDate     DateTime?
+  startDate   DateTime?
+
+  // Time tracking (in minutes)
+  estimatedTime Int?
+  loggedTime    Int?
+
+  // Timestamps
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  completedAt DateTime?
+
+  @@index([columnId])
+  @@index([assigneeId])
+  @@index([reporterId])
+  @@index([sprintId])
+  @@index([parentId])
+  @@index([status])
+  @@index([priority])
+  @@index([type])
+  @@index([order])
+  @@map("tasks")
+}
+
+enum TaskType {
+  EPIC
+  STORY
+  TASK
+  BUG
+  SUBTASK
+}
+
+enum Priority {
+  HIGHEST
+  HIGH
+  MEDIUM
+  LOW
+  LOWEST
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+  CANCELLED
+}

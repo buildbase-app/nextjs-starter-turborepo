@@ -12,6 +12,9 @@ model Workspace {
   members      WorkspaceMember[]
   currentUsers User[]            @relation("UserCurrentWorkspace") // Users with this as current workspace
 
+  // Projects in this workspace
+  projects Project[]
+
   // Timestamps
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
