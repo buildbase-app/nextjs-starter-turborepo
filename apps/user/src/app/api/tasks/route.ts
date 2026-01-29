@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma, logActivity, ActivityType } from "@cms/database";
+import { prisma, logActivity, ActivityType, createNotification, NotificationType } from "@cms/database";
 import { getServerUser } from "@cms/helpers/server";
 
 /**
@@ -252,6 +252,19 @@ export async function POST(request: NextRequest) {
 
     // Log activity for task creation
     await logActivity(task.id, user.id, ActivityType.CREATED);
+
+    // Notify assignee if task is assigned to someone else
+    if (assigneeId && assigneeId !== user.id) {
+      await createNotification(
+        assigneeId,
+        NotificationType.assigned,
+        `You've been assigned to ${taskKey}`,
+        `${user.name || "Someone"} assigned you to "${title}"`,
+        `/tasks/${task.id}`,
+        task.id,
+        column.board.projectId
+      );
+    }
 
     return NextResponse.json({
       success: true,

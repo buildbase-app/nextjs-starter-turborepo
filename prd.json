@@ -373,8 +373,8 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 24,
-      "passes": false,
-      "notes": "Use lucide-react Bell icon"
+      "passes": true,
+      "notes": "Use lucide-react Bell icon. NotificationBell and NotificationDropdown components created with accessibility support, click-outside handling, and escape key closing."
     },
     {
       "id": "US-025",

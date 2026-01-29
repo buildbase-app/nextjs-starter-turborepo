@@ -20,6 +20,7 @@ model User {
   attachments      Attachment[]
   activities       Activity[]
   timeEntries      TimeEntry[]
+  notifications    Notification[]
 
   // Timestamps
   createdAt   DateTime  @default(now())

@@ -19,3 +19,6 @@ export * from "./user";
 
 // Export activity service functions
 export * from "./activity";
+
+// Export notification service functions
+export * from "./notification";

@@ -2,6 +2,36 @@
 Started: Thu Jan 29 12:35:23 IST 2026
 ---
 
+## US-024: Build NotificationBell component
+**Completed:** Thu Jan 30 2026
+
+### What was done:
+1. Created `apps/user/src/components/notifications/NotificationBell.tsx`
+   - Bell icon from lucide-react
+   - Unread count badge (shows count, "99+" for large counts, hidden when 0)
+   - Click opens NotificationDropdown
+   - Click-outside and Escape key handling to close dropdown
+   - Full accessibility support (aria-label, aria-expanded, aria-haspopup)
+
+2. Created `apps/user/src/components/notifications/NotificationDropdown.tsx`
+   - Header with close button
+   - Empty state with bell icon when no notifications
+   - Notification list with title, message, timestamp
+   - Unread indicator (blue dot and blue background)
+   - "Mark all as read" footer button
+   - Max height with scroll for many notifications
+
+3. Created `apps/user/src/components/notifications/index.ts` with exports
+
+### Files created:
+- `apps/user/src/components/notifications/NotificationBell.tsx`
+- `apps/user/src/components/notifications/NotificationDropdown.tsx`
+- `apps/user/src/components/notifications/index.ts`
+
+### Commit:
+`feat: US-024 - Build NotificationBell component`
+---
+
 ## US-015: Build TimeTracker component
 **Completed:** Thu Jan 30 2026
 

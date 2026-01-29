@@ -12,10 +12,11 @@ model Project {
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   // Related entities
-  boards  Board[]
-  members ProjectMember[]
-  labels  Label[]
-  sprints Sprint[]
+  boards        Board[]
+  members       ProjectMember[]
+  labels        Label[]
+  sprints       Sprint[]
+  notifications Notification[]
 
   // Task counter for generating keys like PROJ-1, PROJ-2
   taskCounter Int @default(0)

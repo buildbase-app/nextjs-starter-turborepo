@@ -3,7 +3,7 @@
 import { useState, useEffect, use, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Settings, Users, Plus, LayoutGrid, List, Calendar } from "lucide-react";
+import { ArrowLeft, Settings, Users, Plus, LayoutGrid, Calendar, BarChart3 } from "lucide-react";
 import { Routes } from "@/data/routes";
 import {
   KanbanBoard,
@@ -14,6 +14,8 @@ import {
   filterTasks,
 } from "@/components/board";
 import type { FilterState } from "@/components/board";
+import { ProjectDashboard, RecentActivityFeed } from "@/components/dashboard";
+import type { ProjectActivity } from "@/components/dashboard";
 import { TeamPanel } from "@/components/team";
 import { useUser } from "@/store/hooks";
 import type { Board, Task, Column } from "@/components/board/types";
@@ -30,7 +32,7 @@ interface Project {
   labels: { id: string; name: string; color: string }[];
 }
 
-type ViewMode = "board" | "sprint" | "list";
+type ViewMode = "board" | "sprint" | "dashboard";
 
 // Parse filters from URL search params
 function parseFiltersFromParams(searchParams: URLSearchParams): FilterState {
@@ -54,6 +56,8 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   const [activeBoard, setActiveBoard] = useState<Board | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("board");
   const [showTeamPanel, setShowTeamPanel] = useState(false);
+  const [recentActivity, setRecentActivity] = useState<ProjectActivity[]>([]);
+  const [dashboardLoading, setDashboardLoading] = useState(false);
 
   // Initialize filters from URL params
   const [filters, setFilters] = useState<FilterState>(() => parseFiltersFromParams(searchParams));
@@ -77,6 +81,29 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   useEffect(() => {
     fetchProject();
   }, [fetchProject]);
+
+  // Fetch dashboard data when dashboard tab is selected
+  const fetchDashboardData = useCallback(async () => {
+    if (viewMode !== "dashboard") return;
+    setDashboardLoading(true);
+    try {
+      const res = await fetch(Routes.api.projectStats(id));
+      const data = await res.json();
+      if (data.success && data.data.recentActivity) {
+        setRecentActivity(data.data.recentActivity);
+      }
+    } catch (error) {
+      console.error("Failed to fetch dashboard data:", error);
+    } finally {
+      setDashboardLoading(false);
+    }
+  }, [id, viewMode]);
+
+  useEffect(() => {
+    if (viewMode === "dashboard") {
+      fetchDashboardData();
+    }
+  }, [viewMode, fetchDashboardData]);
 
   // Update URL when filters change
   const handleFilterChange = useCallback(
@@ -199,30 +226,6 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
               </div>
             </div>
             <div className="flex items-center gap-2">
-              {/* View Mode Toggle */}
-              <div className="mr-2 flex items-center rounded-lg bg-gray-100 p-1">
-                <button
-                  onClick={() => setViewMode("board")}
-                  className={`rounded-md p-2 ${viewMode === "board" ? "bg-white shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
-                  title="Board View"
-                >
-                  <LayoutGrid className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => setViewMode("sprint")}
-                  className={`rounded-md p-2 ${viewMode === "sprint" ? "bg-white shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
-                  title="Sprint View"
-                >
-                  <Calendar className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => setViewMode("list")}
-                  className={`rounded-md p-2 ${viewMode === "list" ? "bg-white shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
-                  title="List View"
-                >
-                  <List className="h-4 w-4" />
-                </button>
-              </div>
               <button
                 onClick={() => setShowTeamPanel(true)}
                 className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700"

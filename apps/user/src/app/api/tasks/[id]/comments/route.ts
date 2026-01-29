@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@cms/database";
+import { prisma, createNotification, parseMentions, NotificationType } from "@cms/database";
 import { getServerUser } from "@cms/helpers/server";
 
 interface RouteParams {
@@ -58,6 +58,31 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, message: "Comment content is required" }, { status: 400 });
     }
 
+    // Get task details for notifications
+    const task = await prisma.task.findUnique({
+      where: { id: taskId },
+      select: {
+        key: true,
+        title: true,
+        reporterId: true,
+        assigneeId: true,
+        column: {
+          select: {
+            board: {
+              select: {
+                projectId: true,
+                project: { select: { workspaceId: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!task) {
+      return NextResponse.json({ success: false, message: "Task not found" }, { status: 404 });
+    }
+
     const comment = await prisma.comment.create({
       data: {
         content: content.trim(),
@@ -70,6 +95,55 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         },
       },
     });
+
+    const projectId = task.column.board.projectId;
+    const workspaceId = task.column.board.project.workspaceId;
+    const notifiedUsers = new Set<string>();
+
+    // 1. Notify mentioned users (@username)
+    const mentionedUserIds = await parseMentions(content, workspaceId);
+    for (const mentionedUserId of mentionedUserIds) {
+      // Don't notify the commenter about their own mention
+      if (mentionedUserId !== user.id) {
+        notifiedUsers.add(mentionedUserId);
+        await createNotification(
+          mentionedUserId,
+          NotificationType.mentioned,
+          `You were mentioned in ${task.key}`,
+          `${user.name || "Someone"} mentioned you in a comment on "${task.title}"`,
+          `/tasks/${taskId}`,
+          taskId,
+          projectId
+        );
+      }
+    }
+
+    // 2. Notify task reporter if different from commenter and not already notified
+    if (task.reporterId && task.reporterId !== user.id && !notifiedUsers.has(task.reporterId)) {
+      notifiedUsers.add(task.reporterId);
+      await createNotification(
+        task.reporterId,
+        NotificationType.commented,
+        `New comment on ${task.key}`,
+        `${user.name || "Someone"} commented on "${task.title}"`,
+        `/tasks/${taskId}`,
+        taskId,
+        projectId
+      );
+    }
+
+    // 3. Notify task assignee if different from commenter and not already notified
+    if (task.assigneeId && task.assigneeId !== user.id && !notifiedUsers.has(task.assigneeId)) {
+      await createNotification(
+        task.assigneeId,
+        NotificationType.commented,
+        `New comment on ${task.key}`,
+        `${user.name || "Someone"} commented on "${task.title}"`,
+        `/tasks/${taskId}`,
+        taskId,
+        projectId
+      );
+    }
 
     return NextResponse.json({
       success: true,

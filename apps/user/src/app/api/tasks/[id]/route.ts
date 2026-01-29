@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma, logActivity, ActivityType } from "@cms/database";
+import { prisma, logActivity, ActivityType, createNotification, NotificationType } from "@cms/database";
 import { getServerUser } from "@cms/helpers/server";
 
 interface RouteParams {
@@ -197,6 +197,30 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         existingTask.assignee?.name || null,
         task.assignee?.name || null
       );
+
+      // Notify new assignee if different from current user
+      if (assigneeId && assigneeId !== user.id) {
+        // Get project ID for the notification
+        const taskWithProject = await prisma.task.findUnique({
+          where: { id },
+          select: {
+            key: true,
+            title: true,
+            column: { select: { board: { select: { projectId: true } } } },
+          },
+        });
+        if (taskWithProject) {
+          await createNotification(
+            assigneeId,
+            NotificationType.assigned,
+            `You've been assigned to ${taskWithProject.key}`,
+            `${user.name || "Someone"} assigned you to "${taskWithProject.title}"`,
+            `/tasks/${id}`,
+            id,
+            taskWithProject.column.board.projectId
+          );
+        }
+      }
     }
 
     // Log other field updates
