@@ -5,6 +5,18 @@ import { getServerUser } from "@cms/helpers/server";
 /**
  * GET /api/tasks
  * List tasks with filters
+ *
+ * Query params:
+ * - projectId: filter by project
+ * - columnId: filter by column
+ * - q: full-text search in title/description (case-insensitive)
+ * - assigneeId: filter by assignee
+ * - labelIds: comma-separated label IDs (OR match)
+ * - priority: filter by priority (low|medium|high|urgent or enum values)
+ * - status: filter by column/status (columnId)
+ * - dueBefore: due date before (ISO date string)
+ * - dueAfter: due date after (ISO date string)
+ * - sprintId: filter by sprint
  */
 export async function GET(request: NextRequest) {
   try {
@@ -16,32 +28,100 @@ export async function GET(request: NextRequest) {
     const url = new URL(request.url);
     const projectId = url.searchParams.get("projectId");
     const columnId = url.searchParams.get("columnId");
+    const q = url.searchParams.get("q");
     const assigneeId = url.searchParams.get("assigneeId");
-    const status = url.searchParams.get("status");
+    const labelIdsParam = url.searchParams.get("labelIds");
     const priority = url.searchParams.get("priority");
+    const status = url.searchParams.get("status"); // Can be columnId for status filter
+    const dueBefore = url.searchParams.get("dueBefore");
+    const dueAfter = url.searchParams.get("dueAfter");
+    const sprintId = url.searchParams.get("sprintId");
 
-    const tasks = await prisma.task.findMany({
-      where: {
-        column: {
-          board: {
-            project: {
-              workspaceId: user.workspaceId,
-              isActive: true,
-            },
+    // Parse labelIds from comma-separated string
+    const labelIds = labelIdsParam ? labelIdsParam.split(",").filter(Boolean) : null;
+
+    // Build where clause with AND logic
+    const where: any = {
+      column: {
+        board: {
+          project: {
+            workspaceId: user.workspaceId,
+            isActive: true,
           },
         },
-        ...(projectId && {
-          column: {
-            board: {
-              projectId,
-            },
-          },
-        }),
-        ...(columnId && { columnId }),
-        ...(assigneeId && { assigneeId }),
-        ...(status && { status: status as any }),
-        ...(priority && { priority: priority as any }),
       },
+    };
+
+    // Project filter
+    if (projectId) {
+      where.column = {
+        ...where.column,
+        board: {
+          ...where.column?.board,
+          projectId,
+        },
+      };
+    }
+
+    // Column filter (direct columnId param takes precedence)
+    if (columnId) {
+      where.columnId = columnId;
+    } else if (status) {
+      // status param can also be used as columnId filter
+      where.columnId = status;
+    }
+
+    // Full-text search in title and description (case-insensitive)
+    if (q) {
+      where.OR = [
+        { title: { contains: q, mode: "insensitive" } },
+        { description: { contains: q, mode: "insensitive" } },
+      ];
+    }
+
+    // Assignee filter
+    if (assigneeId) {
+      where.assigneeId = assigneeId;
+    }
+
+    // Labels filter (OR match - task has any of the specified labels)
+    if (labelIds && labelIds.length > 0) {
+      where.labelIds = { hasSome: labelIds };
+    }
+
+    // Priority filter (support both short names and enum values)
+    if (priority) {
+      // Map common names to enum values
+      const priorityMap: Record<string, string> = {
+        lowest: "LOWEST",
+        low: "LOW",
+        medium: "MEDIUM",
+        high: "HIGH",
+        highest: "HIGHEST",
+        urgent: "HIGHEST", // Map "urgent" to HIGHEST
+      };
+      const normalizedPriority = priorityMap[priority.toLowerCase()] || priority.toUpperCase();
+      where.priority = normalizedPriority;
+    }
+
+    // Due date filters
+    if (dueBefore || dueAfter) {
+      where.dueDate = {};
+      if (dueBefore) {
+        where.dueDate.lt = new Date(dueBefore);
+      }
+      if (dueAfter) {
+        where.dueDate.gt = new Date(dueAfter);
+      }
+    }
+
+    // Sprint filter
+    if (sprintId) {
+      where.sprintId = sprintId;
+    }
+
+    const tasks = await prisma.task.findMany({
+      where,
       include: {
         assignee: {
           select: { id: true, name: true, email: true, image: true },
