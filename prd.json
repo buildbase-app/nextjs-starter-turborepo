@@ -31,8 +31,8 @@
         "Typecheck passes"
       ],
       "priority": 2,
-      "passes": false,
-      "notes": "Follow existing API patterns in apps/user/src/app/api/"
+      "passes": true,
+      "notes": "Follow existing API patterns in apps/user/src/app/api/. Updated to use Subtask model (checklist items) instead of Task hierarchy."
     },
     {
       "id": "US-003",

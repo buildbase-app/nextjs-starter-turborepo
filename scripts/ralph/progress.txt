@@ -1,3 +1,29 @@
 # Ralph Progress Log
 Started: Thu Jan 29 12:35:23 IST 2026
 ---
+
+## US-002: Create subtasks API endpoints
+**Completed:** Thu Jan 29 2026
+
+### What was done:
+1. Updated `/api/tasks/[id]/subtasks/route.ts` to use `Subtask` model (checklist items) instead of Task hierarchy
+2. Created `/api/subtasks/[id]/route.ts` with PUT and DELETE endpoints
+3. All routes use `getServerUser()` for authentication
+4. Added workspace authorization checks by traversing task → column → board → project → workspace
+
+### Key learnings:
+- The codebase has TWO subtask concepts:
+  - **Task hierarchy** (Task with parentId → Task) for subtasks that are full tasks
+  - **Subtask model** (Subtask) for simple checklist items within a task
+- PRD Feature 3 "Subtasks/Checklists" refers to the Subtask model (checklist items)
+- The existing `/api/tasks/[id]/subtasks` route was using Task hierarchy - corrected to use Subtask model
+- Authorization pattern: traverse relations to verify workspaceId matches user's workspaceId
+- Imports: `prisma` from `@cms/database`, `getServerUser` from `@cms/helpers/server`
+
+### Files created/modified:
+- `apps/user/src/app/api/tasks/[id]/subtasks/route.ts` (modified - GET, POST for Subtask model)
+- `apps/user/src/app/api/subtasks/[id]/route.ts` (created - PUT, DELETE)
+
+### Note on typecheck:
+Pre-existing type errors exist in other files (dashboard/route.ts, TaskModal.tsx, TeamPanel.tsx) - not related to this US.
+---
