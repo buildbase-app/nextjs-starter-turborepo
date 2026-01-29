@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@cms/database";
+import { prisma, logActivity, ActivityType } from "@cms/database";
 import { getServerUser } from "@cms/helpers/server";
 
 interface RouteParams {
@@ -114,6 +114,19 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       labelIds,
     } = body;
 
+    // Fetch existing task to compare changes
+    const existingTask = await prisma.task.findUnique({
+      where: { id },
+      include: {
+        column: { select: { id: true, name: true } },
+        assignee: { select: { id: true, name: true } },
+      },
+    });
+
+    if (!existingTask) {
+      return NextResponse.json({ success: false, message: "Task not found" }, { status: 404 });
+    }
+
     // Build update data
     const updateData: any = {
       ...(title && { title }),
@@ -167,6 +180,72 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         },
       },
     });
+
+    // Log activities for changes
+    // Column move
+    if (columnId && columnId !== existingTask.columnId) {
+      await logActivity(id, user.id, ActivityType.MOVED, "column", existingTask.column.name, task.column.name);
+    }
+
+    // Assignee change
+    if (assigneeId !== undefined && assigneeId !== existingTask.assigneeId) {
+      await logActivity(
+        id,
+        user.id,
+        ActivityType.ASSIGNED,
+        "assignee",
+        existingTask.assignee?.name || null,
+        task.assignee?.name || null
+      );
+    }
+
+    // Log other field updates
+    const fieldsToTrack: Array<{
+      field: string;
+      bodyKey: string;
+      oldVal: () => string | null;
+      newVal: () => string | null;
+    }> = [
+      { field: "title", bodyKey: "title", oldVal: () => existingTask.title, newVal: () => title },
+      {
+        field: "description",
+        bodyKey: "description",
+        oldVal: () => existingTask.description || null,
+        newVal: () => description ?? null,
+      },
+      { field: "priority", bodyKey: "priority", oldVal: () => existingTask.priority, newVal: () => priority },
+      { field: "status", bodyKey: "status", oldVal: () => existingTask.status, newVal: () => status },
+      { field: "type", bodyKey: "type", oldVal: () => existingTask.type, newVal: () => type },
+      {
+        field: "storyPoints",
+        bodyKey: "storyPoints",
+        oldVal: () => existingTask.storyPoints?.toString() || null,
+        newVal: () => storyPoints?.toString() ?? null,
+      },
+      {
+        field: "dueDate",
+        bodyKey: "dueDate",
+        oldVal: () => existingTask.dueDate?.toISOString() || null,
+        newVal: () => dueDate || null,
+      },
+      {
+        field: "startDate",
+        bodyKey: "startDate",
+        oldVal: () => existingTask.startDate?.toISOString() || null,
+        newVal: () => startDate || null,
+      },
+    ];
+
+    for (const { field, bodyKey, oldVal, newVal } of fieldsToTrack) {
+      const newValue = body[bodyKey];
+      if (newValue !== undefined) {
+        const old = oldVal();
+        const current = newVal();
+        if (old !== current) {
+          await logActivity(id, user.id, ActivityType.UPDATED, field, old, current);
+        }
+      }
+    }
 
     return NextResponse.json({
       success: true,

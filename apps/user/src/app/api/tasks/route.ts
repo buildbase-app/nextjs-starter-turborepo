@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@cms/database";
+import { prisma, logActivity, ActivityType } from "@cms/database";
 import { getServerUser } from "@cms/helpers/server";
 
 /**
@@ -249,6 +249,9 @@ export async function POST(request: NextRequest) {
         },
       },
     });
+
+    // Log activity for task creation
+    await logActivity(task.id, user.id, ActivityType.CREATED);
 
     return NextResponse.json({
       success: true,
