@@ -522,3 +522,45 @@
 - Lucide icons can be stored in Record objects and rendered dynamically
 - Relative time formatting should handle all time ranges gracefully
 - Callback props allow child-to-parent state sync for unread badge updates
+
+---
+
+## US-020: Add Dashboard tab to project page ✅
+
+**Date:** 2026-01-29  
+**Status:** Complete
+
+### Changes Made:
+1. Updated `apps/user/src/app/(dashboard)/projects/[id]/page.tsx`:
+   - Changed ViewMode type from `"board" | "sprint" | "list"` to `"board" | "sprint" | "dashboard"`
+   - Replaced icon-based view toggle with text tab navigation: Board | Sprint | Dashboard
+   - Each tab has an icon (LayoutGrid, Calendar, BarChart3) and label
+   - Board tab retains sub-tabs for multiple boards
+   - Dashboard tab shows ProjectDashboard stats + RecentActivityFeed
+   - Added state for `recentActivity` and `dashboardLoading`
+   - `fetchDashboardData()` loads activities when dashboard tab is selected
+
+2. Created `apps/user/src/components/dashboard/RecentActivityFeed.tsx`:
+   - Displays project-level activities with task context
+   - Each activity shows: action icon, user name, action description, task link, context details, relative time
+   - Action types: CREATED, UPDATED, MOVED, COMMENTED, ASSIGNED with distinct icons/colors
+   - Task links allow clicking through to view task details
+   - Loading skeleton and empty state included
+   - Card-style layout with "Recent Activity" header
+
+3. Updated `apps/user/src/components/dashboard/index.ts`:
+   - Exported RecentActivityFeed and ProjectActivity type
+
+4. Updated `apps/user/src/data/routes.ts`:
+   - Added `projectStats: (id: string) => /api/projects/${id}/stats` route helper
+
+### Implementation Details:
+- Tab navigation uses consistent styling with blue highlight for active tab
+- Dashboard content uses max-w-7xl container for proper width
+- Activity feed pulls from existing `/api/projects/:id/stats` recentActivity data
+- No additional API changes needed - stats API already returns recent activities
+
+### Learnings:
+- Reusing existing API endpoints (stats) for activity data reduces duplicate code
+- Tab navigation is more user-friendly than icon-only toggles for main sections
+- Consistent component patterns (loading, empty, error states) improve UX
