@@ -13,6 +13,11 @@ const menuItemsConfig = [
         url: Routes.dashboard,
         iconName: "LayoutDashboard",
       },
+      {
+        title: "Projects",
+        url: Routes.projects,
+        iconName: "FolderKanban",
+      },
     ],
   },
   {

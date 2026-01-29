@@ -3,14 +3,6 @@
  *
  * Centralized route definitions to avoid hardcoding strings throughout the app.
  * Import and use these constants instead of hardcoding route paths.
- *
- * @example
- * ```tsx
- * import { Routes } from "@/data/routes";
- *
- * router.push(Routes.login);
- * export default withClientAuth(MyPage, [], { redirectTo: Routes.login });
- * ```
  */
 
 export const Routes = {
@@ -26,6 +18,14 @@ export const Routes = {
   profile: "/profile",
 
   /**
+   * Project management routes
+   */
+  projects: "/projects",
+  project: (id: string) => `/projects/${id}`,
+  projectBoard: (id: string) => `/projects/${id}/board`,
+  projectSettings: (id: string) => `/projects/${id}/settings`,
+
+  /**
    * API routes
    */
   api: {
@@ -34,6 +34,15 @@ export const Routes = {
       logout: "/api/auth/logout",
       workspaceEvent: "/api/auth/workspace-event",
     },
+    projects: "/api/projects",
+    project: (id: string) => `/api/projects/${id}`,
+    projectLabels: (id: string) => `/api/projects/${id}/labels`,
+    boards: (id: string) => `/api/boards/${id}`,
+    boardColumns: (id: string) => `/api/boards/${id}/columns`,
+    columns: (id: string) => `/api/columns/${id}`,
+    tasks: "/api/tasks",
+    task: (id: string) => `/api/tasks/${id}`,
+    labels: (id: string) => `/api/labels/${id}`,
   },
 } as const;
 
