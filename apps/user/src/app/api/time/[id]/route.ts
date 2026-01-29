@@ -102,7 +102,10 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     }
 
     if (existingEntry.userId !== user.id) {
-      return NextResponse.json({ success: false, message: "You can only delete your own time entries" }, { status: 403 });
+      return NextResponse.json(
+        { success: false, message: "You can only delete your own time entries" },
+        { status: 403 }
+      );
     }
 
     await prisma.timeEntry.delete({

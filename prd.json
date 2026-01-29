@@ -158,8 +158,8 @@
         "Typecheck passes"
       ],
       "priority": 10,
-      "passes": false,
-      "notes": "Log activity in existing task mutation APIs"
+      "passes": true,
+      "notes": "Activity API created at /api/tasks/[id]/activity. logActivity helper in packages/database/src/activity/. Integrated into task create (CREATED), task update (UPDATED for field changes, MOVED for column, ASSIGNED for assignee)."
     },
     {
       "id": "US-011",
@@ -189,8 +189,8 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 12,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Added Details/Activity tabs with icons (FileText/History). Activities lazy-loaded when Activity tab selected. ActivityTimeline component integrated with loading state."
     },
     {
       "id": "US-013",
