@@ -1,13 +1,22 @@
 "use client";
 
-import { useState, useEffect, use, useCallback } from "react";
+import { useState, useEffect, use, useCallback, useMemo } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Settings, Users, Plus, LayoutGrid, List, Calendar } from "lucide-react";
 import { Routes } from "@/data/routes";
-import { KanbanBoard, SprintBoard } from "@/components/board";
+import {
+  KanbanBoard,
+  SprintBoard,
+  FilterBar,
+  createInitialFilterState,
+  hasActiveFilters,
+  filterTasks,
+} from "@/components/board";
+import type { FilterState } from "@/components/board";
 import { TeamPanel } from "@/components/team";
 import { useUser } from "@/store/hooks";
-import type { Board, Task } from "@/components/board/types";
+import type { Board, Task, Column } from "@/components/board/types";
 
 interface Project {
   id: string;
@@ -23,14 +32,31 @@ interface Project {
 
 type ViewMode = "board" | "sprint" | "list";
 
+// Parse filters from URL search params
+function parseFiltersFromParams(searchParams: URLSearchParams): FilterState {
+  return {
+    q: searchParams.get("q") || "",
+    assigneeIds: searchParams.get("assigneeIds")?.split(",").filter(Boolean) || [],
+    labelIds: searchParams.get("labelIds")?.split(",").filter(Boolean) || [],
+    priorities: searchParams.get("priorities")?.split(",").filter(Boolean) || [],
+    dueAfter: searchParams.get("dueAfter") || "",
+    dueBefore: searchParams.get("dueBefore") || "",
+  };
+}
+
 export default function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const user = useUser();
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeBoard, setActiveBoard] = useState<Board | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("board");
   const [showTeamPanel, setShowTeamPanel] = useState(false);
+
+  // Initialize filters from URL params
+  const [filters, setFilters] = useState<FilterState>(() => parseFiltersFromParams(searchParams));
 
   const fetchProject = useCallback(async () => {
     try {
@@ -51,6 +77,40 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   useEffect(() => {
     fetchProject();
   }, [fetchProject]);
+
+  // Update URL when filters change
+  const handleFilterChange = useCallback(
+    (newFilters: FilterState) => {
+      setFilters(newFilters);
+
+      const params = new URLSearchParams();
+      if (newFilters.q) params.set("q", newFilters.q);
+      if (newFilters.assigneeIds.length > 0) params.set("assigneeIds", newFilters.assigneeIds.join(","));
+      if (newFilters.labelIds.length > 0) params.set("labelIds", newFilters.labelIds.join(","));
+      if (newFilters.priorities.length > 0) params.set("priorities", newFilters.priorities.join(","));
+      if (newFilters.dueAfter) params.set("dueAfter", newFilters.dueAfter);
+      if (newFilters.dueBefore) params.set("dueBefore", newFilters.dueBefore);
+
+      const queryString = params.toString();
+      router.replace(`/projects/${id}${queryString ? `?${queryString}` : ""}`, { scroll: false });
+    },
+    [id, router]
+  );
+
+  // Apply filters to active board
+  const filteredBoard = useMemo(() => {
+    if (!activeBoard) return null;
+
+    if (!hasActiveFilters(filters)) return activeBoard;
+
+    return {
+      ...activeBoard,
+      columns: activeBoard.columns.map((column: Column) => ({
+        ...column,
+        tasks: filterTasks(column.tasks, filters),
+      })),
+    };
+  }, [activeBoard, filters]);
 
   const handleTaskMove = async (taskId: string, newColumnId: string, newOrder: number) => {
     try {
@@ -200,10 +260,20 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         )}
       </header>
 
-      {/* Content */}
+      {/* Filter Bar */}
       {viewMode === "board" && activeBoard && (
+        <FilterBar
+          members={project.members.map(m => m.user)}
+          labels={project.labels}
+          filters={filters}
+          onChange={handleFilterChange}
+        />
+      )}
+
+      {/* Content */}
+      {viewMode === "board" && filteredBoard && (
         <KanbanBoard
-          board={{ ...activeBoard, project: { id: project.id, name: project.name, key: project.key } }}
+          board={{ ...filteredBoard, project: { id: project.id, name: project.name, key: project.key } }}
           members={project.members.map(m => m.user)}
           labels={project.labels}
           currentUserId={user.id || undefined}
