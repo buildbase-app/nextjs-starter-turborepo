@@ -50,6 +50,7 @@ export const Routes = {
     labels: (id: string) => `/api/labels/${id}`,
     projectSprints: (projectId: string) => `/api/projects/${projectId}/sprints`,
     sprints: (id: string) => `/api/sprints/${id}`,
+    subtasks: (id: string) => `/api/subtasks/${id}`,
   },
 } as const;
 
