@@ -24,3 +24,14 @@
 - Pre-existing typecheck errors in TaskModal.tsx and TeamPanel.tsx (unrelated to this change)
 - Use `yarn type-check` not `pnpm typecheck` (project uses yarn)
 ---
+
+## 2026-01-29 - US-005: Show subtask progress on TaskCard
+- Task model has self-referential `subtasks` relation (Task -> Task via parentId), not the Subtask checklist model
+- API was already returning `_count: { subtasks }` but needed completed count for progress
+- Solution: Fetch subtasks with status field, compute completed count server-side
+- Added `_subtaskProgress: { completed, total }` to API response
+- TaskCard displays "X/Y ✓" format with green color when all completed
+- Removed GitBranch icon import (was showing just subtask count before)
+- Keep `_subtaskProgress` independent of `_count` block for cleaner conditional rendering
+- Pre-existing type errors don't block commits - lint-staged only checks staged files
+---
