@@ -1,118 +1,105 @@
 # Progress Tracker
 
-## Current Status: 🟢 All Phases Complete
+## Current Status: 🟡 Phase 1 In Progress
 
 ### Current Branch: `feature/phase-1-foundation`
 
 ---
 
-## Phase 1: Foundation ✅
+## Architecture Decision
 
-| Task                            | Status  | Notes                                  |
-| ------------------------------- | ------- | -------------------------------------- |
-| Fork from cms-monorepo-template | ✅ Done | Private repo created                   |
-| Create PRD.md                   | ✅ Done |                                        |
-| Create PROMPT.md                | ✅ Done |                                        |
-| Create phase-1 branch           | ✅ Done | `feature/phase-1-foundation`           |
-| Install dependencies            | ✅ Done | lucide-react, @dnd-kit/\* added        |
-| Set up Prisma models            | ✅ Done | 8 schema files created                 |
-| Create API routes               | ✅ Done | /api/projects, /api/boards, /api/tasks |
-| Project listing page            | ✅ Done | `/projects` with create modal          |
-| Project detail page             | ✅ Done | `/projects/[id]` with board view       |
-| Create board UI                 | ✅ Done | Basic Kanban columns with task cards   |
+**IMPORTANT:** All project management features go in `apps/user` (requires auth).
 
-## Phase 2: Kanban Board ✅
-
-| Task              | Status  | Notes                            |
-| ----------------- | ------- | -------------------------------- |
-| Kanban board view | ✅ Done | Full KanbanBoard component       |
-| Drag & drop tasks | ✅ Done | @dnd-kit integration             |
-| Task cards        | ✅ Done | Priority, type, assignee display |
-| Quick create      | ✅ Done | Inline task creation in columns  |
-| Column management | ✅ Done | Add new columns                  |
-| Task detail modal | ✅ Done | Full TaskModal with edit         |
-
-## Phase 3: Sprint Management ✅
-
-| Task              | Status  | Notes                         |
-| ----------------- | ------- | ----------------------------- |
-| Sprint CRUD       | ✅ Done | /api/sprints endpoints        |
-| Sprint backlog    | ✅ Done | Backlog view in SprintBoard   |
-| Sprint board      | ✅ Done | Sprint cards with progress    |
-| Sprint completion | ✅ Done | Start/Complete sprint actions |
-
-## Phase 4: Team & Collaboration ✅
-
-| Task            | Status  | Notes                      |
-| --------------- | ------- | -------------------------- |
-| Team management | ✅ Done | TeamPanel with member list |
-| Permissions     | ✅ Done | Admin/Member/Viewer roles  |
-| Comments API    | ✅ Done | /api/comments CRUD         |
-| Labels API      | ✅ Done | /api/labels CRUD           |
-| Member API      | ✅ Done | /api/projects/[id]/members |
-
-## Phase 5: Dashboard & Reports ✅
-
-| Task             | Status  | Notes                         |
-| ---------------- | ------- | ----------------------------- |
-| Dashboard        | ✅ Done | Stats, progress, charts       |
-| Task by type     | ✅ Done | Epic/Story/Task/Bug breakdown |
-| Task by priority | ✅ Done | Priority distribution         |
-| Upcoming dues    | ✅ Done | Due date listing              |
+| App           | Purpose                                     |
+| ------------- | ------------------------------------------- |
+| `apps/public` | Landing page, marketing, feature showcase   |
+| `apps/user`   | Project management (boards, tasks, sprints) |
+| `apps/admin`  | Admin panel                                 |
+| `apps/docs`   | Documentation                               |
 
 ---
 
-## Files Created
+## Phase 1: Foundation
 
-### Database (Prisma)
+### 1.1 Setup
 
-- `packages/database/prisma/schema/project.prisma`
-- `packages/database/prisma/schema/board.prisma`
-- `packages/database/prisma/schema/column.prisma`
-- `packages/database/prisma/schema/task.prisma`
-- `packages/database/prisma/schema/sprint.prisma`
-- `packages/database/prisma/schema/label.prisma`
-- `packages/database/prisma/schema/comment.prisma`
-- `packages/database/prisma/schema/attachment.prisma`
+| Task                            | Status  | Notes                          |
+| ------------------------------- | ------- | ------------------------------ |
+| Fork from cms-monorepo-template | ✅ Done | Private repo                   |
+| Create PRD.md                   | ✅ Done | v2.0 with correct architecture |
+| Create PROMPT.md                | ✅ Done | Ralph loop ready               |
+| Create phase-1 branch           | ✅ Done |                                |
+| Install dependencies            | ✅ Done | yarn install complete          |
 
-### API Routes
+### 1.2 Database (packages/database)
 
-- `apps/public/src/app/api/projects/route.ts`
-- `apps/public/src/app/api/projects/[id]/route.ts`
-- `apps/public/src/app/api/projects/[id]/members/route.ts`
-- `apps/public/src/app/api/boards/[id]/route.ts`
-- `apps/public/src/app/api/boards/[id]/columns/route.ts`
-- `apps/public/src/app/api/tasks/route.ts`
-- `apps/public/src/app/api/tasks/[id]/route.ts`
-- `apps/public/src/app/api/sprints/route.ts`
-- `apps/public/src/app/api/sprints/[id]/route.ts`
-- `apps/public/src/app/api/comments/route.ts`
-- `apps/public/src/app/api/labels/route.ts`
+| Task                                | Status         | Notes |
+| ----------------------------------- | -------------- | ----- |
+| Add Project model                   | ⬜ Not Started |       |
+| Add Board model                     | ⬜ Not Started |       |
+| Add Column model                    | ⬜ Not Started |       |
+| Add Task model                      | ⬜ Not Started |       |
+| Add enums (Priority, TaskType, etc) | ⬜ Not Started |       |
+| Run prisma migrate                  | ⬜ Not Started |       |
 
-### Components
+### 1.3 API Routes (apps/user/src/app/api)
 
-- `apps/public/src/components/board/KanbanBoard.tsx`
-- `apps/public/src/components/board/KanbanColumn.tsx`
-- `apps/public/src/components/board/TaskCard.tsx`
-- `apps/public/src/components/board/TaskModal.tsx`
-- `apps/public/src/components/sprint/SprintBoard.tsx`
-- `apps/public/src/components/team/TeamPanel.tsx`
+| Task                      | Status         | Notes |
+| ------------------------- | -------------- | ----- |
+| /api/projects (CRUD)      | ⬜ Not Started |       |
+| /api/projects/[id]/boards | ⬜ Not Started |       |
+| /api/boards/[id]/columns  | ⬜ Not Started |       |
+| /api/tasks (CRUD)         | ⬜ Not Started |       |
 
-### Pages
+### 1.4 User Dashboard Pages (apps/user/src/app/(dashboard))
 
-- `apps/public/src/app/(app)/page.tsx` (redirect to projects)
-- `apps/public/src/app/(app)/projects/page.tsx`
-- `apps/public/src/app/(app)/projects/[id]/page.tsx`
-- `apps/public/src/app/(app)/projects/[id]/dashboard/page.tsx`
+| Task                 | Status         | Notes                     |
+| -------------------- | -------------- | ------------------------- |
+| Dashboard home page  | ⬜ Not Started | My tasks, recent projects |
+| /projects list page  | ⬜ Not Started |                           |
+| /projects/new page   | ⬜ Not Started |                           |
+| /projects/[id] page  | ⬜ Not Started |                           |
+| /projects/[id]/board | ⬜ Not Started | Basic board view          |
+
+### 1.5 Public Landing Page (apps/public)
+
+| Task             | Status         | Notes |
+| ---------------- | -------------- | ----- |
+| Hero section     | ⬜ Not Started |       |
+| Features section | ⬜ Not Started |       |
+| CTA to sign up   | ⬜ Not Started |       |
+
+---
+
+## Session Log
+
+#### Session 1 - 2026-01-29 (Morning)
+
+- Forked cms-monorepo-template
+- Created initial PRD.md, PROMPT.md, PROGRESS.md
+- Installed dependencies
+
+#### Session 2 - 2026-01-29 (Late Morning)
+
+- Updated architecture: project features → apps/user
+- Updated PRD.md v2.0 with correct file locations
+- Updated PROMPT.md with architecture rules
+- Ready to start building database schema
 
 ---
 
 ## Next Steps
 
-1. ✅ Deploy to Vercel
-2. Set up MongoDB Atlas for production database
-3. Add authentication (currently using demo user)
-4. Add real-time updates (WebSocket or polling)
+1. Add Prisma models to `packages/database/prisma/schema.prisma`
+2. Create API routes in `apps/user/src/app/api/`
+3. Create dashboard pages in `apps/user/src/app/(dashboard)/projects/`
+4. Update landing page in `apps/public`
+
+---
+
+## Blockers
+
+_None currently_
 
 ---
 

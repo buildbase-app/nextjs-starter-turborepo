@@ -7,24 +7,83 @@
 **Tech Stack:** Next.js 16, React 19, TypeScript, Tailwind CSS, Prisma, PostgreSQL
 **Base:** Forked from cms-monorepo-template
 
-## Vision
+## Architecture
 
-A modern project management application with Kanban boards, sprints, issues, and team collaboration. Think Jira's power with Trello's simplicity.
+### App Structure (IMPORTANT!)
+
+| App           | Purpose                                     | Auth Required       |
+| ------------- | ------------------------------------------- | ------------------- |
+| `apps/public` | Landing page, marketing, feature showcase   | ❌ No               |
+| `apps/user`   | Project management (boards, tasks, sprints) | ✅ Yes              |
+| `apps/admin`  | Admin panel                                 | ✅ Yes (Admin role) |
+| `apps/docs`   | Documentation                               | ❌ No               |
+
+**Key Rule:** All project management features go in `apps/user`, NOT `apps/public`.
 
 ---
 
-## Core Features
+## Phase 1: Foundation
 
-### Phase 1: Foundation (Branch: `feature/phase-1-foundation`)
+### 1.1 Public App (Landing Page)
 
-#### 1.1 Project Structure
+Location: `apps/public`
 
-- [ ] Set up database schema with Prisma
-- [ ] Create API routes for projects, boards, tasks
-- [ ] Basic authentication (use existing auth from template)
-- [ ] Project CRUD operations
+- [ ] Hero section with product pitch
+- [ ] Feature showcase (what ProjectFlow offers)
+- [ ] Pricing section
+- [ ] Testimonials
+- [ ] CTA to sign up → redirects to `/user/register`
 
-#### 1.2 Data Models
+### 1.2 User App (Dashboard)
+
+Location: `apps/user/src/app/(dashboard)`
+
+Pages to create:
+
+```
+apps/user/src/app/(dashboard)/
+├── page.tsx                    # Dashboard home (my tasks, recent projects)
+├── projects/
+│   ├── page.tsx               # List all projects
+│   ├── new/page.tsx           # Create project
+│   └── [projectId]/
+│       ├── page.tsx           # Project overview
+│       ├── board/page.tsx     # Kanban board
+│       ├── backlog/page.tsx   # Backlog view
+│       ├── sprints/page.tsx   # Sprint management
+│       └── settings/page.tsx  # Project settings
+└── settings/page.tsx          # User settings
+```
+
+### 1.3 API Routes
+
+Location: `apps/user/src/app/api`
+
+```
+apps/user/src/app/api/
+├── projects/
+│   ├── route.ts               # GET (list), POST (create)
+│   └── [projectId]/
+│       ├── route.ts           # GET, PUT, DELETE
+│       ├── boards/route.ts
+│       ├── members/route.ts
+│       └── tasks/route.ts
+├── boards/
+│   └── [boardId]/
+│       ├── route.ts
+│       └── columns/route.ts
+├── tasks/
+│   └── [taskId]/
+│       ├── route.ts
+│       ├── comments/route.ts
+│       └── move/route.ts      # Move task between columns
+└── sprints/
+    └── route.ts
+```
+
+### 1.4 Database Models
+
+Location: `packages/database/prisma/schema.prisma`
 
 ```prisma
 model Project {
@@ -32,29 +91,52 @@ model Project {
   name        String
   key         String   @unique // e.g., "PROJ"
   description String?
+  ownerId     String
   boards      Board[]
   members     ProjectMember[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
 
-model Board {
-  id        String   @id @default(cuid())
-  name      String
-  type      BoardType // KANBAN, SCRUM
-  project   Project  @relation(fields: [projectId], references: [id])
+model ProjectMember {
+  id        String  @id @default(cuid())
   projectId String
+  userId    String
+  role      ProjectRole @default(MEMBER)
+  project   Project @relation(fields: [projectId], references: [id])
+
+  @@unique([projectId, userId])
+}
+
+enum ProjectRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+model Board {
+  id        String    @id @default(cuid())
+  name      String
+  type      BoardType @default(KANBAN)
+  projectId String
+  project   Project   @relation(fields: [projectId], references: [id])
   columns   Column[]
-  sprints   Sprint[]
+  createdAt DateTime  @default(now())
+}
+
+enum BoardType {
+  KANBAN
+  SCRUM
 }
 
 model Column {
-  id       String @id @default(cuid())
-  name     String
-  order    Int
-  board    Board  @relation(fields: [boardId], references: [id])
-  boardId  String
-  tasks    Task[]
+  id      String @id @default(cuid())
+  name    String
+  order   Int
+  boardId String
+  board   Board  @relation(fields: [boardId], references: [id])
+  tasks   Task[]
 }
 
 model Task {
@@ -62,24 +144,14 @@ model Task {
   key         String     // e.g., "PROJ-123"
   title       String
   description String?
-  status      TaskStatus
-  priority    Priority
-  type        TaskType
-  column      Column     @relation(fields: [columnId], references: [id])
+  priority    Priority   @default(MEDIUM)
+  type        TaskType   @default(TASK)
   columnId    String
-  assignee    User?      @relation(fields: [assigneeId], references: [id])
+  column      Column     @relation(fields: [columnId], references: [id])
   assigneeId  String?
-  reporter    User       @relation(fields: [reporterId], references: [id])
   reporterId  String
-  sprint      Sprint?    @relation(fields: [sprintId], references: [id])
   sprintId    String?
-  labels      Label[]
-  comments    Comment[]
-  attachments Attachment[]
-  subtasks    Task[]     @relation("Subtasks")
-  parent      Task?      @relation("Subtasks", fields: [parentId], references: [id])
-  parentId    String?
-  storyPoints Int?
+  order       Int        @default(0)
   dueDate     DateTime?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
@@ -100,175 +172,92 @@ enum Priority {
   LOW
   LOWEST
 }
-
-enum TaskStatus {
-  TODO
-  IN_PROGRESS
-  IN_REVIEW
-  DONE
-}
-
-enum BoardType {
-  KANBAN
-  SCRUM
-}
 ```
 
-### Phase 2: Kanban Board (Branch: `feature/phase-2-kanban`)
+---
 
-#### 2.1 Board UI
+## Phase 2: Kanban Board
 
-- [ ] Kanban board view with columns
-- [ ] Drag & drop tasks between columns
-- [ ] Task cards with key info (title, assignee, priority)
-- [ ] Quick create task inline
-- [ ] Column customization (add/remove/rename)
+Location: `apps/user` + `packages/board`
 
-#### 2.2 Task Details
+### 2.1 Board Package
 
-- [ ] Task detail modal/drawer
-- [ ] Edit title, description (rich text)
-- [ ] Assign users
-- [ ] Set priority, labels
-- [ ] Add comments
-- [ ] Upload attachments
-- [ ] Activity log
+Create: `packages/board/`
 
-### Phase 3: Sprint Management (Branch: `feature/phase-3-sprints`)
+```
+packages/board/
+├── package.json
+├── src/
+│   ├── index.ts
+│   ├── components/
+│   │   ├── KanbanBoard.tsx
+│   │   ├── Column.tsx
+│   │   ├── TaskCard.tsx
+│   │   └── CreateTaskInline.tsx
+│   ├── hooks/
+│   │   ├── useBoard.ts
+│   │   └── useDragAndDrop.ts
+│   └── types.ts
+└── tsconfig.json
+```
 
-#### 3.1 Sprint Features
+### 2.2 Features
 
-- [ ] Create/edit sprints
-- [ ] Sprint backlog view
-- [ ] Move tasks to/from sprints
-- [ ] Sprint planning view
+- [ ] Kanban board with columns
+- [ ] Drag & drop tasks (use @dnd-kit)
+- [ ] Task cards showing: title, assignee avatar, priority icon
+- [ ] Inline task creation
+- [ ] Column management (add/rename/delete/reorder)
+
+---
+
+## Phase 3: Sprint Management
+
+Location: `apps/user/src/app/(dashboard)/projects/[projectId]/sprints`
+
+- [ ] Sprint CRUD
+- [ ] Sprint backlog
 - [ ] Active sprint board
 - [ ] Sprint completion
 
-#### 3.2 Backlog
+---
 
-- [ ] Product backlog list
-- [ ] Drag to reorder
-- [ ] Bulk actions
-- [ ] Story points estimation
+## Phase 4: Team & Collaboration
 
-### Phase 4: Team & Collaboration (Branch: `feature/phase-4-team`)
-
-#### 4.1 Team Management
-
-- [ ] Invite team members
-- [ ] Role-based permissions (Admin, Member, Viewer)
-- [ ] User avatars and profiles
-- [ ] @mentions in comments
-
-#### 4.2 Notifications
-
-- [ ] In-app notifications
-- [ ] Email notifications (optional)
+- [ ] Invite members
+- [ ] Role-based permissions
+- [ ] Comments on tasks
 - [ ] Activity feed
 
-### Phase 5: Dashboard & Reports (Branch: `feature/phase-5-reports`)
+---
 
-#### 5.1 Dashboard
+## Phase 5: Dashboard & Reports
 
-- [ ] Project overview
-- [ ] My tasks
-- [ ] Recent activity
-- [ ] Quick stats
-
-#### 5.2 Reports
-
-- [ ] Burndown chart (Scrum)
-- [ ] Velocity chart
-- [ ] Cumulative flow diagram
-- [ ] Time tracking (optional)
+- [ ] User dashboard (my tasks, recent activity)
+- [ ] Project dashboard
+- [ ] Basic analytics
 
 ---
 
-## Technical Architecture
+## Development Workflow
 
-### Using Existing Packages
+### Branch Strategy
 
-From cms-monorepo-template:
+| Phase   | Branch                       |
+| ------- | ---------------------------- |
+| Phase 1 | `feature/phase-1-foundation` |
+| Phase 2 | `feature/phase-2-kanban`     |
+| Phase 3 | `feature/phase-3-sprints`    |
+| Phase 4 | `feature/phase-4-team`       |
+| Phase 5 | `feature/phase-5-reports`    |
 
-- `@cms/ui` - UI components (extend with board-specific)
-- `@cms/database` - Prisma setup (add new models)
-- `apps/public` - Transform to main app
-- `apps/admin` - Project admin panel
+### Deployment
 
-### New Packages to Create
-
-```
-packages/
-├── board/              # Kanban board components
-│   ├── KanbanBoard.tsx
-│   ├── Column.tsx
-│   ├── TaskCard.tsx
-│   └── DragContext.tsx
-├── tasks/              # Task management
-│   ├── TaskDetail.tsx
-│   ├── TaskForm.tsx
-│   └── TaskList.tsx
-└── sprints/            # Sprint features
-    ├── SprintBoard.tsx
-    ├── Backlog.tsx
-    └── SprintPlanning.tsx
-```
-
-### API Structure
-
-```
-apps/public/src/app/api/
-├── projects/
-│   ├── route.ts           # GET, POST
-│   └── [id]/
-│       ├── route.ts       # GET, PUT, DELETE
-│       ├── boards/
-│       └── members/
-├── boards/
-│   └── [id]/
-│       ├── route.ts
-│       └── columns/
-├── tasks/
-│   └── [id]/
-│       ├── route.ts
-│       ├── comments/
-│       └── attachments/
-└── sprints/
-```
+- **Public app:** Vercel → `projectflow.com`
+- **User app:** Vercel → `app.projectflow.com`
 
 ---
 
-## Success Metrics
-
-- [ ] Create project and board in < 1 minute
-- [ ] Drag & drop feels snappy (< 100ms feedback)
-- [ ] Task creation takes < 10 seconds
-- [ ] Board loads with 100+ tasks smoothly
-- [ ] Mobile responsive
-
----
-
-## Timeline
-
-| Phase   | Branch                     | Duration | Deliverable         |
-| ------- | -------------------------- | -------- | ------------------- |
-| Phase 1 | feature/phase-1-foundation | 2-3 days | Database + API      |
-| Phase 2 | feature/phase-2-kanban     | 3-4 days | Kanban board        |
-| Phase 3 | feature/phase-3-sprints    | 2-3 days | Sprint management   |
-| Phase 4 | feature/phase-4-team       | 2-3 days | Team features       |
-| Phase 5 | feature/phase-5-reports    | 2-3 days | Dashboard & reports |
-
----
-
-## Branch Strategy
-
-1. Each phase gets its own feature branch
-2. Complete phase → PR to main → Deploy preview
-3. Merge to main when phase complete
-4. Tag releases: v0.1.0 (Phase 1), v0.2.0 (Phase 2), etc.
-
----
-
-_PRD Version: 1.0_
-_Created: 2026-01-29_
+_PRD Version: 2.0_
+_Updated: 2026-01-29_
+_Change: Moved all project management to user app, public is landing only_
