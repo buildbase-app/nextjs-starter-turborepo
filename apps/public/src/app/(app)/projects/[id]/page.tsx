@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, useEffect, use, useCallback } from "react";
 import Link from "next/link";
-import { ArrowLeft, Settings, Users, LayoutGrid, List, Plus } from "lucide-react";
+import { ArrowLeft, Settings, Users, Plus, LayoutGrid, List, BarChart3, Calendar } from "lucide-react";
+import { KanbanBoard, type Board, type Task } from "@/components/board";
+import { SprintBoard } from "@/components/sprint";
+import { TeamPanel } from "@/components/team";
 
 interface Project {
   id: string;
@@ -17,49 +20,22 @@ interface Project {
   sprints: { id: string; name: string; status: string }[];
 }
 
-interface Board {
-  id: string;
-  name: string;
-  type: string;
-  isDefault: boolean;
-  columns: Column[];
-}
-
-interface Column {
-  id: string;
-  name: string;
-  order: number;
-  color: string | null;
-  tasks: Task[];
-}
-
-interface Task {
-  id: string;
-  key: string;
-  title: string;
-  status: string;
-  priority: string;
-  type: string;
-  assignee: { id: string; name: string; image: string | null } | null;
-}
+type ViewMode = "board" | "sprint" | "list";
 
 export default function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeBoard, setActiveBoard] = useState<Board | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>("board");
+  const [showTeamPanel, setShowTeamPanel] = useState(false);
 
-  useEffect(() => {
-    fetchProject();
-  }, [id]);
-
-  const fetchProject = async () => {
+  const fetchProject = useCallback(async () => {
     try {
       const res = await fetch(`/api/projects/${id}`);
       const data = await res.json();
       if (data.success) {
         setProject(data.data);
-        // Set default board as active
         const defaultBoard = data.data.boards.find((b: Board) => b.isDefault) || data.data.boards[0];
         setActiveBoard(defaultBoard);
       }
@@ -67,6 +43,55 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
       console.error("Failed to fetch project:", error);
     } finally {
       setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    fetchProject();
+  }, [fetchProject]);
+
+  const handleTaskMove = async (taskId: string, newColumnId: string, newOrder: number) => {
+    try {
+      await fetch(`/api/tasks/${taskId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ columnId: newColumnId, order: newOrder }),
+      });
+    } catch (error) {
+      console.error("Failed to move task:", error);
+    }
+  };
+
+  const handleTaskCreate = async (columnId: string, title: string): Promise<Task | null> => {
+    try {
+      const res = await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          columnId,
+          reporterId: "demo-user",
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        return data.data;
+      }
+    } catch (error) {
+      console.error("Failed to create task:", error);
+    }
+    return null;
+  };
+
+  const handleTaskUpdate = async (taskId: string, data: Partial<Task>) => {
+    try {
+      await fetch(`/api/tasks/${taskId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+    } catch (error) {
+      console.error("Failed to update task:", error);
     }
   };
 
@@ -116,7 +141,42 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg">
+              {/* View Mode Toggle */}
+              <div className="flex items-center bg-gray-100 rounded-lg p-1 mr-2">
+                <button
+                  onClick={() => setViewMode("board")}
+                  className={`p-2 rounded-md ${viewMode === "board" ? "bg-white shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
+                  title="Board View"
+                >
+                  <LayoutGrid className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setViewMode("sprint")}
+                  className={`p-2 rounded-md ${viewMode === "sprint" ? "bg-white shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
+                  title="Sprint View"
+                >
+                  <Calendar className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setViewMode("list")}
+                  className={`p-2 rounded-md ${viewMode === "list" ? "bg-white shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
+                  title="List View"
+                >
+                  <List className="w-4 h-4" />
+                </button>
+              </div>
+              <Link
+                href={`/projects/${id}/dashboard`}
+                className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg"
+                title="Dashboard"
+              >
+                <BarChart3 className="w-5 h-5" />
+              </Link>
+              <button 
+                onClick={() => setShowTeamPanel(true)}
+                className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg"
+                title="Team"
+              >
                 <Users className="w-5 h-5" />
               </button>
               <button className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg">
@@ -126,127 +186,110 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           </div>
         </div>
 
-        {/* Board Tabs */}
-        <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 border-t border-gray-100">
-          <div className="flex items-center gap-1 h-12 overflow-x-auto">
-            {project.boards.map((board) => (
-              <button
-                key={board.id}
-                onClick={() => setActiveBoard(board)}
-                className={`px-4 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-colors ${
-                  activeBoard?.id === board.id
-                    ? "bg-blue-100 text-blue-700"
-                    : "text-gray-600 hover:bg-gray-100"
-                }`}
-              >
-                {board.name}
+        {/* Board Tabs - only show in board view */}
+        {viewMode === "board" && (
+          <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 border-t border-gray-100">
+            <div className="flex items-center gap-1 h-12 overflow-x-auto">
+              {project.boards.map((board) => (
+                <button
+                  key={board.id}
+                  onClick={() => setActiveBoard(board)}
+                  className={`px-4 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-colors ${
+                    activeBoard?.id === board.id
+                      ? "bg-blue-100 text-blue-700"
+                      : "text-gray-600 hover:bg-gray-100"
+                  }`}
+                >
+                  {board.name}
+                </button>
+              ))}
+              <button className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg">
+                <Plus className="w-4 h-4" />
               </button>
-            ))}
-            <button className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg">
-              <Plus className="w-4 h-4" />
-            </button>
+            </div>
           </div>
-        </div>
+        )}
       </header>
 
-      {/* Board Content */}
-      {activeBoard && (
-        <div className="p-6 overflow-x-auto">
-          <div className="flex gap-4 min-w-max">
-            {activeBoard.columns.map((column) => (
-              <div
-                key={column.id}
-                className="w-80 bg-gray-100 rounded-xl p-4 flex-shrink-0"
-              >
-                {/* Column Header */}
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    {column.color && (
-                      <div
-                        className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: column.color }}
-                      />
-                    )}
-                    <h3 className="font-medium text-gray-900">{column.name}</h3>
-                    <span className="text-xs text-gray-500 bg-gray-200 px-2 py-0.5 rounded-full">
-                      {column.tasks.length}
-                    </span>
-                  </div>
-                  <button className="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded">
-                    <Plus className="w-4 h-4" />
-                  </button>
-                </div>
+      {/* Content */}
+      {viewMode === "board" && activeBoard && (
+        <KanbanBoard
+          board={{ ...activeBoard, project: { id: project.id, name: project.name, key: project.key } }}
+          onTaskMove={handleTaskMove}
+          onTaskCreate={handleTaskCreate}
+          onTaskUpdate={handleTaskUpdate}
+          onRefresh={fetchProject}
+        />
+      )}
 
-                {/* Tasks */}
-                <div className="space-y-3">
-                  {column.tasks.map((task) => (
-                    <Link
-                      key={task.id}
-                      href={`/projects/${project.id}/board?task=${task.id}`}
-                      className="block bg-white rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow border border-gray-200"
-                    >
-                      <div className="flex items-start justify-between gap-2 mb-2">
-                        <span className="text-xs font-mono text-gray-500">{task.key}</span>
-                        <PriorityBadge priority={task.priority} />
-                      </div>
-                      <h4 className="text-sm font-medium text-gray-900 mb-2">{task.title}</h4>
-                      <div className="flex items-center justify-between">
-                        <TypeBadge type={task.type} />
-                        {task.assignee && (
-                          <div className="w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center text-xs font-medium text-gray-600">
-                            {task.assignee.name?.charAt(0) || "?"}
-                          </div>
-                        )}
-                      </div>
-                    </Link>
-                  ))}
-                </div>
+      {viewMode === "sprint" && (
+        <SprintBoard
+          projectId={id}
+          onTaskClick={(taskId) => {
+            // Could open task modal here
+            console.log("Task clicked:", taskId);
+          }}
+        />
+      )}
 
-                {/* Add Task Button */}
-                <button className="w-full mt-3 py-2 text-sm text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded-lg transition-colors">
-                  + Add task
-                </button>
-              </div>
-            ))}
-
-            {/* Add Column */}
-            <button className="w-80 h-fit bg-gray-100/50 border-2 border-dashed border-gray-200 rounded-xl p-4 text-gray-400 hover:text-gray-600 hover:border-gray-300 transition-colors flex-shrink-0">
-              <Plus className="w-5 h-5 mx-auto mb-1" />
-              <span className="text-sm">Add Column</span>
-            </button>
+      {viewMode === "list" && (
+        <div className="p-6">
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <table className="w-full">
+              <thead className="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase">Key</th>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase">Title</th>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase">Status</th>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase">Priority</th>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase">Assignee</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200">
+                {project.boards.flatMap((board) =>
+                  board.columns.flatMap((column) =>
+                    column.tasks.map((task) => (
+                      <tr key={task.id} className="hover:bg-gray-50">
+                        <td className="px-4 py-3 text-sm font-mono text-gray-500">{task.key}</td>
+                        <td className="px-4 py-3 text-sm text-gray-900">{task.title}</td>
+                        <td className="px-4 py-3">
+                          <span className="text-xs px-2 py-1 rounded bg-gray-100 text-gray-700">
+                            {task.status.replace("_", " ")}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="text-xs px-2 py-1 rounded bg-yellow-100 text-yellow-700">
+                            {task.priority.toLowerCase()}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          {task.assignee ? (
+                            <div className="flex items-center gap-2">
+                              <div className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-xs font-medium text-white">
+                                {task.assignee.name?.charAt(0) || "?"}
+                              </div>
+                              <span className="text-sm text-gray-700">{task.assignee.name}</span>
+                            </div>
+                          ) : (
+                            <span className="text-sm text-gray-400">Unassigned</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
+
+      {/* Team Panel */}
+      <TeamPanel
+        projectId={id}
+        isOpen={showTeamPanel}
+        onClose={() => setShowTeamPanel(false)}
+      />
     </div>
-  );
-}
-
-function PriorityBadge({ priority }: { priority: string }) {
-  const colors: Record<string, string> = {
-    HIGHEST: "bg-red-100 text-red-700",
-    HIGH: "bg-orange-100 text-orange-700",
-    MEDIUM: "bg-yellow-100 text-yellow-700",
-    LOW: "bg-green-100 text-green-700",
-    LOWEST: "bg-gray-100 text-gray-700",
-  };
-  return (
-    <span className={`text-xs px-1.5 py-0.5 rounded ${colors[priority] || colors.MEDIUM}`}>
-      {priority.toLowerCase()}
-    </span>
-  );
-}
-
-function TypeBadge({ type }: { type: string }) {
-  const icons: Record<string, string> = {
-    EPIC: "⚡",
-    STORY: "📖",
-    TASK: "✓",
-    BUG: "🐛",
-    SUBTASK: "↳",
-  };
-  return (
-    <span className="text-xs text-gray-500">
-      {icons[type] || "✓"} {type.toLowerCase()}
-    </span>
   );
 }
