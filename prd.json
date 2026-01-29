@@ -357,8 +357,8 @@
         "Typecheck passes"
       ],
       "priority": 23,
-      "passes": false,
-      "notes": "Integrate into existing task and comment APIs"
+      "passes": true,
+      "notes": "createNotification and parseMentions helpers in packages/database/src/notification/. Task creation and update notify assignee (type: assigned). Comment creation notifies mentioned users (type: mentioned) and task reporter/assignee (type: commented). Self-actions excluded."
     },
     {
       "id": "US-024",

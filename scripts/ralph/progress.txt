@@ -88,6 +88,30 @@ Started: Thu Jan 29 12:35:23 IST 2026
 `feat: US-015 - Build TimeTracker component`
 ---
 
+## US-021: Add Notification schema to database
+**Completed:** Thu Jan 30 2026
+
+### What was done:
+1. Verified `packages/database/prisma/schema/notification.prisma` exists with all required fields:
+   - id (ObjectId), userId, type (NotificationType enum), title, message, link?, taskId?, projectId?, read (default false), createdAt
+2. NotificationType enum includes: assigned, mentioned, commented, due_soon, overdue
+3. Notification relation added to User model (notifications field)
+4. Relations to Task and Project models for referencing related entities
+5. Indexes on userId, userId+read (for unread queries), and createdAt
+6. `npx prisma generate` successful - Notification model in generated client
+7. Typecheck passes
+
+### Note:
+Schema was already added as part of US-024 (NotificationBell component) implementation.
+DB push requires DATABASE_URL env var which is not configured in Vercel for this project.
+
+### Files verified:
+- `packages/database/prisma/schema/notification.prisma`
+- `packages/database/prisma/schema/user.prisma` (Notification relation)
+- `packages/database/prisma/schema/task.prisma` (Notification relation)
+- `packages/database/prisma/schema/project.prisma` (Notification relation)
+---
+
 ## US-002: Create subtasks API endpoints
 **Completed:** Thu Jan 29 2026
 
@@ -112,4 +136,39 @@ Started: Thu Jan 29 12:35:23 IST 2026
 
 ### Note on typecheck:
 Pre-existing type errors exist in other files (dashboard/route.ts, TaskModal.tsx, TeamPanel.tsx) - not related to this US.
+---
+
+## US-023: Add notification triggers to task APIs
+**Completed:** Thu Jan 30 2026
+
+### What was done:
+1. Created `packages/database/src/notification/` module with:
+   - `createNotification(userId, type, title, message, link?, taskId?, projectId?)` helper
+   - `parseMentions(content, workspaceId)` helper to extract @username mentions
+   - Index file exporting both functions
+2. Updated `packages/database/src/index.ts` to export notification module
+3. Updated task creation API (`/api/tasks`) to notify assignee when task is assigned
+4. Updated task update API (`/api/tasks/[id]`) to notify new assignee when assignment changes
+5. Updated comment creation API (`/api/tasks/[id]/comments`) to:
+   - Notify mentioned users (@username pattern) with type "mentioned"
+   - Notify task reporter if different from commenter with type "commented"
+   - Notify task assignee if different from commenter with type "commented"
+   - Track notified users to avoid duplicate notifications
+
+### Key implementation details:
+- Users don't receive notifications about their own actions
+- Mentioned users get priority (type: mentioned) over comment notifications
+- parseMentions does case-insensitive partial match on user names in workspace
+- All notifications include link to task, taskId, and projectId for navigation
+
+### Files created/modified:
+- `packages/database/src/notification/create-notification.ts` (created)
+- `packages/database/src/notification/index.ts` (created)
+- `packages/database/src/index.ts` (modified - added notification export)
+- `apps/user/src/app/api/tasks/route.ts` (modified - added notification trigger)
+- `apps/user/src/app/api/tasks/[id]/route.ts` (modified - added notification trigger)
+- `apps/user/src/app/api/tasks/[id]/comments/route.ts` (modified - added notification triggers)
+
+### Commit:
+Note: Changes were bundled with US-019 commit. Code is complete and functional.
 ---
