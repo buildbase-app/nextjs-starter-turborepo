@@ -2,6 +2,32 @@
 Started: Thu Jan 29 12:35:23 IST 2026
 ---
 
+## US-015: Build TimeTracker component
+**Completed:** Thu Jan 30 2026
+
+### What was done:
+1. Created `apps/user/src/components/board/TimeTracker.tsx` with full time tracking functionality
+2. Features implemented:
+   - Estimated time input (supports multiple formats: h:mm, Xh Ym, Xh, Xm, plain minutes)
+   - "Log time" button opens mini form with duration, description, and date inputs
+   - List of time entries with edit/delete functionality
+   - Progress bar showing logged vs estimated time (turns red when over-estimate)
+   - Total time logged display
+3. Exported TimeTracker and TimeEntry from board components index
+4. Added API routes in routes.ts: taskTimeEntries, timeEntry
+5. Integrated TimeTracker into TaskModal (refactored out inline time tracking code)
+6. All styling with Tailwind, icons from lucide-react (Clock, Plus, Minus, Pencil, Trash2, X, Check, Calendar)
+
+### Files created/modified:
+- `apps/user/src/components/board/TimeTracker.tsx` (created)
+- `apps/user/src/components/board/index.ts` (modified - added exports)
+- `apps/user/src/components/board/TaskModal.tsx` (modified - integrated TimeTracker)
+- `apps/user/src/data/routes.ts` (modified - added time entry routes)
+
+### Commit:
+`feat: US-015 - Build TimeTracker component`
+---
+
 ## US-002: Create subtasks API endpoints
 **Completed:** Thu Jan 29 2026
 
