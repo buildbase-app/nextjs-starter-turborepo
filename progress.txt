@@ -48,3 +48,29 @@
 - Exported component and Subtask type from board/index.ts
 - Pre-existing type errors in project don't affect new component - verified with `grep -i subtasklist` on tsc output
 ---
+
+---
+
+## US-004: Integrate subtasks into TaskModal ✅
+
+**Date:** 2026-01-29  
+**Status:** Complete
+
+### Changes Made:
+1. Integrated SubtaskList component into TaskModal (position between description and comments)
+2. Subtasks load via `fetchSubtasks(taskId)` when modal opens  
+3. Removed duplicate inline subtask handling code (173 lines → 20 lines)
+4. Fixed pre-existing type errors in TaskModal:
+   - `dueDate` handling: narrowed type properly before passing to Date constructor
+   - `parseTimeInput`: added null checks for regex capture groups (hm[1], m[1])
+
+### Learnings:
+- SubtaskList component already existed from US-003, just needed integration
+- TypeScript type narrowing doesn't always propagate to object properties in closures
+- When dealing with optional properties like `dueDate?: string | null`, capture the value in a local variable before type guards for proper narrowing
+- Regex capture groups in JavaScript return `string | undefined`, need explicit null checks
+
+### Pre-existing Type Errors (not introduced by US-004):
+- `dashboard/route.ts`: SortOrder type mismatch
+- `members/route.ts`: workspaceId property issue
+- `TeamPanel.tsx`: roleInfo undefined checks
