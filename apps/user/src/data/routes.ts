@@ -16,6 +16,7 @@ export const Routes = {
    */
   dashboard: "/",
   profile: "/profile",
+  notifications: "/notifications",
 
   /**
    * Project management routes
@@ -37,6 +38,7 @@ export const Routes = {
     dashboard: "/api/dashboard",
     projects: "/api/projects",
     project: (id: string) => `/api/projects/${id}`,
+    projectStats: (id: string) => `/api/projects/${id}/stats`,
     projectLabels: (id: string) => `/api/projects/${id}/labels`,
     projectMembers: (id: string) => `/api/projects/${id}/members`,
     boards: (id: string) => `/api/boards/${id}`,
@@ -53,6 +55,9 @@ export const Routes = {
     subtasks: (id: string) => `/api/subtasks/${id}`,
     taskTimeEntries: (taskId: string) => `/api/tasks/${taskId}/time`,
     timeEntry: (id: string) => `/api/time/${id}`,
+    notifications: "/api/notifications",
+    notification: (id: string) => `/api/notifications/${id}`,
+    notificationsReadAll: "/api/notifications/read-all",
   },
 } as const;
 

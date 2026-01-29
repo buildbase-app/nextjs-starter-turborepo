@@ -138,6 +138,34 @@ DB push requires DATABASE_URL env var which is not configured in Vercel for this
 Pre-existing type errors exist in other files (dashboard/route.ts, TaskModal.tsx, TeamPanel.tsx) - not related to this US.
 ---
 
+## US-027: Create notifications page
+**Completed:** Thu Jan 30 2026
+
+### What was done:
+1. Created `apps/user/src/app/(dashboard)/notifications/page.tsx` - full notifications page
+   - Note: Used `(dashboard)` route group (not `(app)`) as that's the existing layout structure
+2. Features implemented:
+   - **Filter tabs**: All | Unread with badge showing unread count
+   - **Pagination**: Previous/Next buttons with page info and result count
+   - **Mark as read**: Individual notification mark-as-read button (green checkmark)
+   - **Delete**: Individual notification delete button (trash icon)
+   - **Mark all as read**: Button in header (only shows when unread > 0)
+   - **Notification icons**: Different icons per type (assigned, mentioned, commented, due_soon, overdue)
+   - **Relative time formatting**: "Just now", "Xm ago", "Xh ago", "Xd ago", "Mon D"
+   - **Click navigation**: Clicking notification navigates to linked project/task
+   - **Unread indicator**: Blue background tint for unread notifications
+   - **Loading state**: Spinner while fetching
+   - **Empty state**: Bell icon with contextual message
+3. Updated `routes.ts` with notifications page and API routes
+
+### Files created/modified:
+- `apps/user/src/app/(dashboard)/notifications/page.tsx` (created)
+- `apps/user/src/data/routes.ts` (modified - added notifications routes)
+
+### Commit:
+`feat: US-027 - Create notifications page`
+---
+
 ## US-023: Add notification triggers to task APIs
 **Completed:** Thu Jan 30 2026
 

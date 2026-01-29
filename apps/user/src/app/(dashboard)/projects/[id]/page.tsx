@@ -240,22 +240,55 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           </div>
         </div>
 
-        {/* Board Tabs */}
+        {/* Main Tab Navigation */}
+        <div className="mx-auto max-w-full border-t border-gray-100 px-4 sm:px-6 lg:px-8">
+          <div className="flex h-12 items-center gap-1">
+            <button
+              onClick={() => setViewMode("board")}
+              className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                viewMode === "board" ? "bg-blue-100 text-blue-700" : "text-gray-600 hover:bg-gray-100"
+              }`}
+            >
+              <LayoutGrid className="h-4 w-4" />
+              Board
+            </button>
+            <button
+              onClick={() => setViewMode("sprint")}
+              className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                viewMode === "sprint" ? "bg-blue-100 text-blue-700" : "text-gray-600 hover:bg-gray-100"
+              }`}
+            >
+              <Calendar className="h-4 w-4" />
+              Sprint
+            </button>
+            <button
+              onClick={() => setViewMode("dashboard")}
+              className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                viewMode === "dashboard" ? "bg-blue-100 text-blue-700" : "text-gray-600 hover:bg-gray-100"
+              }`}
+            >
+              <BarChart3 className="h-4 w-4" />
+              Dashboard
+            </button>
+          </div>
+        </div>
+
+        {/* Board Sub-tabs (when Board view is active) */}
         {viewMode === "board" && (
           <div className="mx-auto max-w-full border-t border-gray-100 px-4 sm:px-6 lg:px-8">
-            <div className="flex h-12 items-center gap-1 overflow-x-auto">
+            <div className="flex h-10 items-center gap-1 overflow-x-auto">
               {project.boards.map(board => (
                 <button
                   key={board.id}
                   onClick={() => setActiveBoard(board)}
-                  className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                    activeBoard?.id === board.id ? "bg-blue-100 text-blue-700" : "text-gray-600 hover:bg-gray-100"
+                  className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                    activeBoard?.id === board.id ? "bg-gray-200 text-gray-900" : "text-gray-500 hover:bg-gray-100"
                   }`}
                 >
                   {board.name}
                 </button>
               ))}
-              <button className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
+              <button className="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
                 <Plus className="h-4 w-4" />
               </button>
             </div>
@@ -289,54 +322,14 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
 
       {viewMode === "sprint" && <SprintBoard projectId={id} members={project.members.map(m => m.user)} />}
 
-      {viewMode === "list" && (
-        <div className="p-6">
-          <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-            <table className="w-full">
-              <thead className="border-b border-gray-200 bg-gray-50">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Key</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Title</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Status</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Priority</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Assignee</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {project.boards.flatMap(board =>
-                  board.columns.flatMap(column =>
-                    column.tasks.map(task => (
-                      <tr key={task.id} className="hover:bg-gray-50">
-                        <td className="px-4 py-3 font-mono text-sm text-gray-500">{task.key}</td>
-                        <td className="px-4 py-3 text-sm text-gray-900">{task.title}</td>
-                        <td className="px-4 py-3">
-                          <span className="rounded bg-gray-100 px-2 py-1 text-xs text-gray-700">
-                            {task.status.replace("_", " ")}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="rounded bg-yellow-100 px-2 py-1 text-xs text-yellow-700">
-                            {task.priority.toLowerCase()}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          {task.assignee ? (
-                            <div className="flex items-center gap-2">
-                              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-blue-400 to-purple-500 text-xs font-medium text-white">
-                                {(task.assignee.name || task.assignee.email).charAt(0).toUpperCase()}
-                              </div>
-                              <span className="text-sm text-gray-700">{task.assignee.name || task.assignee.email}</span>
-                            </div>
-                          ) : (
-                            <span className="text-sm text-gray-400">Unassigned</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))
-                  )
-                )}
-              </tbody>
-            </table>
+      {viewMode === "dashboard" && (
+        <div className="mx-auto max-w-7xl p-6">
+          <div className="space-y-6">
+            {/* Stats Cards */}
+            <ProjectDashboard projectId={id} className="mb-6" />
+
+            {/* Recent Activity Feed */}
+            <RecentActivityFeed activities={recentActivity} isLoading={dashboardLoading} projectId={id} />
           </div>
         </div>
       )}
