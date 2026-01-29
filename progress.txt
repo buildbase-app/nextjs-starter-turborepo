@@ -35,3 +35,16 @@
 - Keep `_subtaskProgress` independent of `_count` block for cleaner conditional rendering
 - Pre-existing type errors don't block commits - lint-staged only checks staged files
 ---
+
+## 2026-01-29 - US-003: Build SubtaskList component
+- Created standalone `SubtaskList.tsx` component in `apps/user/src/components/board/`
+- Subtask interface: `{ id, title, completed, position, taskId }` - matches database Subtask model
+- Note: TaskModal.tsx has a *different* Subtask interface with `key, status, assignee` - that's for hierarchical Task-as-subtask
+- Implemented optimistic updates for toggle/delete for snappy UX with rollback on failure
+- Input stays focused after adding subtask for rapid entry workflow
+- Progress shows "X/Y completed" with percentage and progress bar
+- Delete button visible on hover with Tailwind group-hover:opacity pattern
+- Added routes.ts entry: `subtasks: (id: string) => \`/api/subtasks/${id}\``
+- Exported component and Subtask type from board/index.ts
+- Pre-existing type errors in project don't affect new component - verified with `grep -i subtasklist` on tsc output
+---
