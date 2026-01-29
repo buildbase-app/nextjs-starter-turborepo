@@ -15,3 +15,12 @@
 - Features: Subtasks, Filters & Search, Activity Log, Time Tracking, Dashboard, Notifications
 - Set up Ralph in scripts/ralph/
 ---
+
+## 2026-01-29 - US-001: Add Subtask schema
+- Created `packages/database/prisma/schema/subtask.prisma` with id, taskId, title, completed, position, timestamps
+- Task model already has self-referential `subtasks` for hierarchical tasks, so named Subtask relation as `checklistItems`
+- `npx prisma generate` succeeded - Subtask type visible in generated client
+- `npx prisma db push` requires DATABASE_URL which is not in Vercel env config
+- Pre-existing typecheck errors in TaskModal.tsx and TeamPanel.tsx (unrelated to this change)
+- Use `yarn type-check` not `pnpm typecheck` (project uses yarn)
+---

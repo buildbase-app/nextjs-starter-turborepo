@@ -102,3 +102,4 @@ packages/*/yalc.lock
 # Note: prd.json and progress.txt ARE tracked - they're Ralph's memory
 ralph.sh
 TESTING_PLAN.md
+.env*.local
