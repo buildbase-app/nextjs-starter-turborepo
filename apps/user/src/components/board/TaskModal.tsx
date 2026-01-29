@@ -1,8 +1,31 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { X, Calendar, User, Flag, Tag, MessageSquare, Paperclip, Check, ChevronDown } from "lucide-react";
+import {
+  X,
+  Calendar,
+  User,
+  Flag,
+  Tag,
+  MessageSquare,
+  Paperclip,
+  Check,
+  ChevronDown,
+  Send,
+  Pencil,
+  Trash2,
+  MoreHorizontal,
+} from "lucide-react";
+import { Routes } from "@/data/routes";
 import type { Task, Member, Label } from "./types";
+
+interface Comment {
+  id: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+  author: { id: string; name: string | null; email: string; image: string | null };
+}
 
 interface TaskModalProps {
   task: Task | null;
@@ -12,6 +35,7 @@ interface TaskModalProps {
   projectKey: string;
   members?: Member[];
   labels?: Label[];
+  currentUserId?: string;
 }
 
 const priorities = ["HIGHEST", "HIGH", "MEDIUM", "LOW", "LOWEST"];
@@ -26,7 +50,16 @@ const priorityColors: Record<string, string> = {
   LOWEST: "bg-gray-400",
 };
 
-export function TaskModal({ task, isOpen, onClose, onSave, projectKey, members = [], labels = [] }: TaskModalProps) {
+export function TaskModal({
+  task,
+  isOpen,
+  onClose,
+  onSave,
+  projectKey,
+  members = [],
+  labels = [],
+  currentUserId,
+}: TaskModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState("MEDIUM");
@@ -39,8 +72,17 @@ export function TaskModal({ task, isOpen, onClose, onSave, projectKey, members =
   const [showAssigneePicker, setShowAssigneePicker] = useState(false);
   const [showLabelPicker, setShowLabelPicker] = useState(false);
 
+  // Comments state
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [newComment, setNewComment] = useState("");
+  const [isAddingComment, setIsAddingComment] = useState(false);
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingContent, setEditingContent] = useState("");
+  const [commentMenuId, setCommentMenuId] = useState<string | null>(null);
+
   const assigneeRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
+  const commentMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (task) {
@@ -52,6 +94,7 @@ export function TaskModal({ task, isOpen, onClose, onSave, projectKey, members =
       setAssigneeId(task.assignee?.id || null);
       setDueDate(task.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : "");
       setSelectedLabelIds(task.labelIds || []);
+      fetchComments(task.id);
     }
   }, [task]);
 
@@ -63,10 +106,81 @@ export function TaskModal({ task, isOpen, onClose, onSave, projectKey, members =
       if (labelRef.current && !labelRef.current.contains(e.target as Node)) {
         setShowLabelPicker(false);
       }
+      if (commentMenuRef.current && !commentMenuRef.current.contains(e.target as Node)) {
+        setCommentMenuId(null);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  const fetchComments = async (taskId: string) => {
+    try {
+      const res = await fetch(`${Routes.api.task(taskId)}/comments`);
+      const data = await res.json();
+      if (data.success) {
+        setComments(data.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch comments:", error);
+    }
+  };
+
+  const handleAddComment = async () => {
+    if (!newComment.trim() || !task) return;
+
+    setIsAddingComment(true);
+    try {
+      const res = await fetch(`${Routes.api.task(task.id)}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: newComment }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setComments(prev => [...prev, data.data]);
+        setNewComment("");
+      }
+    } catch (error) {
+      console.error("Failed to add comment:", error);
+    } finally {
+      setIsAddingComment(false);
+    }
+  };
+
+  const handleEditComment = async (commentId: string) => {
+    if (!editingContent.trim()) return;
+
+    try {
+      const res = await fetch(`/api/comments/${commentId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: editingContent }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setComments(prev => prev.map(c => (c.id === commentId ? data.data : c)));
+        setEditingCommentId(null);
+        setEditingContent("");
+      }
+    } catch (error) {
+      console.error("Failed to edit comment:", error);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    if (!confirm("Delete this comment?")) return;
+
+    try {
+      const res = await fetch(`/api/comments/${commentId}`, { method: "DELETE" });
+      const data = await res.json();
+      if (data.success) {
+        setComments(prev => prev.filter(c => c.id !== commentId));
+      }
+    } catch (error) {
+      console.error("Failed to delete comment:", error);
+    }
+  };
 
   if (!isOpen || !task) return null;
 
@@ -96,6 +210,21 @@ export function TaskModal({ task, isOpen, onClose, onSave, projectKey, members =
 
   const toggleLabel = (labelId: string) => {
     setSelectedLabelIds(prev => (prev.includes(labelId) ? prev.filter(id => id !== labelId) : [...prev, labelId]));
+  };
+
+  const formatDate = (dateStr: string) => {
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+
+    if (diffMins < 1) return "just now";
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return date.toLocaleDateString();
   };
 
   return (
@@ -140,19 +269,135 @@ export function TaskModal({ task, isOpen, onClose, onSave, projectKey, members =
                 <textarea
                   value={description}
                   onChange={e => setDescription(e.target.value)}
-                  rows={6}
+                  rows={4}
                   className="w-full resize-none rounded-lg border border-gray-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Add a description..."
                 />
               </div>
 
+              {/* Comments Section */}
               <div>
-                <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
+                <label className="mb-3 flex items-center gap-2 text-sm font-medium text-gray-700">
                   <MessageSquare className="h-4 w-4" />
-                  Comments
+                  Comments ({comments.length})
                 </label>
-                <div className="rounded-lg bg-gray-50 p-4 text-sm text-gray-500">
-                  No comments yet. Comments will appear here.
+
+                {/* Add Comment */}
+                <div className="mb-4 flex gap-2">
+                  <input
+                    type="text"
+                    value={newComment}
+                    onChange={e => setNewComment(e.target.value)}
+                    onKeyDown={e => e.key === "Enter" && !e.shiftKey && handleAddComment()}
+                    placeholder="Write a comment..."
+                    className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <button
+                    onClick={handleAddComment}
+                    disabled={isAddingComment || !newComment.trim()}
+                    className="rounded-lg bg-blue-600 px-3 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {/* Comments List */}
+                <div className="max-h-64 space-y-3 overflow-y-auto">
+                  {comments.length === 0 ? (
+                    <p className="py-4 text-center text-sm text-gray-500">No comments yet</p>
+                  ) : (
+                    comments.map(comment => (
+                      <div key={comment.id} className="group flex gap-3">
+                        <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-400 to-purple-500 text-xs font-medium text-white">
+                          {(comment.author.name || comment.author.email).charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium text-gray-900">
+                              {comment.author.name || comment.author.email}
+                            </span>
+                            <span className="text-xs text-gray-400">{formatDate(comment.createdAt)}</span>
+                            {comment.createdAt !== comment.updatedAt && (
+                              <span className="text-xs text-gray-400">(edited)</span>
+                            )}
+
+                            {/* Actions */}
+                            {currentUserId === comment.author.id && (
+                              <div ref={commentMenuRef} className="relative ml-auto opacity-0 group-hover:opacity-100">
+                                <button
+                                  onClick={() => setCommentMenuId(commentMenuId === comment.id ? null : comment.id)}
+                                  className="rounded p-1 text-gray-400 hover:text-gray-600"
+                                >
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </button>
+                                {commentMenuId === comment.id && (
+                                  <div className="absolute right-0 top-full z-10 mt-1 rounded-lg border border-gray-200 bg-white shadow-lg">
+                                    <button
+                                      onClick={() => {
+                                        setEditingCommentId(comment.id);
+                                        setEditingContent(comment.content);
+                                        setCommentMenuId(null);
+                                      }}
+                                      className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                                    >
+                                      <Pencil className="h-3 w-3" />
+                                      Edit
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        handleDeleteComment(comment.id);
+                                        setCommentMenuId(null);
+                                      }}
+                                      className="flex w-full items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                      Delete
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          {editingCommentId === comment.id ? (
+                            <div className="mt-1 flex gap-2">
+                              <input
+                                type="text"
+                                value={editingContent}
+                                onChange={e => setEditingContent(e.target.value)}
+                                onKeyDown={e => {
+                                  if (e.key === "Enter") handleEditComment(comment.id);
+                                  if (e.key === "Escape") {
+                                    setEditingCommentId(null);
+                                    setEditingContent("");
+                                  }
+                                }}
+                                className="flex-1 rounded border border-gray-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                autoFocus
+                              />
+                              <button
+                                onClick={() => handleEditComment(comment.id)}
+                                className="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700"
+                              >
+                                Save
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setEditingCommentId(null);
+                                  setEditingContent("");
+                                }}
+                                className="rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <p className="mt-1 text-sm text-gray-700">{comment.content}</p>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </div>

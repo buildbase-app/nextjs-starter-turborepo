@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Settings, Users, Plus, LayoutGrid, List } from "lucide-react";
 import { Routes } from "@/data/routes";
 import { KanbanBoard } from "@/components/board/KanbanBoard";
+import { useUser } from "@/store/hooks";
 import type { Board, Task } from "@/components/board/types";
 
 interface Project {
@@ -23,6 +24,7 @@ type ViewMode = "board" | "list";
 
 export default function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const user = useUser();
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeBoard, setActiveBoard] = useState<Board | null>(null);
@@ -191,6 +193,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           board={{ ...activeBoard, project: { id: project.id, name: project.name, key: project.key } }}
           members={project.members.map(m => m.user)}
           labels={project.labels}
+          currentUserId={user.id || undefined}
           onTaskMove={handleTaskMove}
           onTaskCreate={handleTaskCreate}
           onTaskUpdate={handleTaskUpdate}

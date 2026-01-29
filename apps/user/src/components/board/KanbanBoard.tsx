@@ -25,6 +25,7 @@ interface KanbanBoardProps {
   board: Board;
   members?: Member[];
   labels?: Label[];
+  currentUserId?: string;
   onTaskMove: (taskId: string, newColumnId: string, newOrder: number) => Promise<void>;
   onTaskCreate: (columnId: string, title: string) => Promise<Task | null>;
   onTaskUpdate: (taskId: string, data: Partial<Task>) => Promise<void>;
@@ -35,6 +36,7 @@ export function KanbanBoard({
   board,
   members = [],
   labels = [],
+  currentUserId,
   onTaskMove,
   onTaskCreate,
   onTaskUpdate,
@@ -270,6 +272,7 @@ export function KanbanBoard({
         projectKey={board.project?.key || ""}
         members={members}
         labels={labels}
+        currentUserId={currentUserId}
       />
     </>
   );

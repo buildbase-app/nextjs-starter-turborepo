@@ -42,6 +42,8 @@ export const Routes = {
     columns: (id: string) => `/api/columns/${id}`,
     tasks: "/api/tasks",
     task: (id: string) => `/api/tasks/${id}`,
+    taskComments: (taskId: string) => `/api/tasks/${taskId}/comments`,
+    comments: (id: string) => `/api/comments/${id}`,
     labels: (id: string) => `/api/labels/${id}`,
   },
 } as const;
