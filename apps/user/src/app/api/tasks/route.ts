@@ -67,13 +67,27 @@ export async function GET(request: NextRequest) {
         _count: {
           select: { comments: true, subtasks: true },
         },
+        subtasks: {
+          select: { id: true, status: true },
+        },
       },
       orderBy: { order: "asc" },
     });
 
+    // Add subtask progress to each task
+    const tasksWithProgress = tasks.map(task => {
+      const { subtasks, ...rest } = task;
+      const total = subtasks.length;
+      const completed = subtasks.filter(s => s.status === "DONE").length;
+      return {
+        ...rest,
+        _subtaskProgress: total > 0 ? { completed, total } : undefined,
+      };
+    });
+
     return NextResponse.json({
       success: true,
-      data: tasks,
+      data: tasksWithProgress,
     });
   } catch (error) {
     console.error("[Tasks API] GET Error:", error);

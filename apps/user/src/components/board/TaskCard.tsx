@@ -2,7 +2,7 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { MessageSquare, GitBranch, Calendar } from "lucide-react";
+import { MessageSquare, Calendar } from "lucide-react";
 import type { Task, Label } from "./types";
 
 interface TaskCardProps {
@@ -85,21 +85,19 @@ export function TaskCard({ task, labels = [], onClick, isOverlay }: TaskCardProp
           <span className="text-xs text-gray-500">
             {typeIcons[task.type] || "✓"} {task.type.toLowerCase()}
           </span>
-          {task._count && (
-            <>
-              {task._count.comments > 0 && (
-                <span className="flex items-center gap-0.5 text-xs text-gray-400">
-                  <MessageSquare className="h-3 w-3" />
-                  {task._count.comments}
-                </span>
-              )}
-              {task._count.subtasks > 0 && (
-                <span className="flex items-center gap-0.5 text-xs text-gray-400">
-                  <GitBranch className="h-3 w-3" />
-                  {task._count.subtasks}
-                </span>
-              )}
-            </>
+          {task._count?.comments && task._count.comments > 0 && (
+            <span className="flex items-center gap-0.5 text-xs text-gray-400">
+              <MessageSquare className="h-3 w-3" />
+              {task._count.comments}
+            </span>
+          )}
+          {task._subtaskProgress && task._subtaskProgress.total > 0 && (
+            <span
+              className={`flex items-center gap-0.5 text-xs ${task._subtaskProgress.completed === task._subtaskProgress.total ? "text-green-500" : "text-gray-400"}`}
+              title={`${task._subtaskProgress.completed} of ${task._subtaskProgress.total} subtasks completed`}
+            >
+              {task._subtaskProgress.completed}/{task._subtaskProgress.total} ✓
+            </span>
           )}
           {task.dueDate && (
             <span className={`flex items-center gap-0.5 text-xs ${isOverdue ? "text-red-500" : "text-gray-400"}`}>

@@ -19,6 +19,7 @@ export interface Task {
   estimatedTime?: number | null;
   loggedTime?: number | null;
   _count?: { comments: number; subtasks: number };
+  _subtaskProgress?: { completed: number; total: number };
 }
 
 export interface Column {
