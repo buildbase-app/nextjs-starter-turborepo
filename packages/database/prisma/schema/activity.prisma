@@ -1,0 +1,26 @@
+// Activity model - Audit log for task changes
+model Activity {
+  id        String       @id @default(auto()) @map("_id") @db.ObjectId
+  taskId    String       @db.ObjectId
+  task      Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId    String       @db.ObjectId
+  user      User         @relation(fields: [userId], references: [id])
+  action    ActivityType
+  field     String?      // Field that was changed (for updates)
+  oldValue  String?      // Previous value
+  newValue  String?      // New value
+  createdAt DateTime     @default(now())
+
+  @@index([taskId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("activities")
+}
+
+enum ActivityType {
+  CREATED
+  UPDATED
+  MOVED
+  COMMENTED
+  ASSIGNED
+}

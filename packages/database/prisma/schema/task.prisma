@@ -34,6 +34,7 @@ model Task {
   comments       Comment[]
   attachments    Attachment[]
   checklistItems Subtask[]
+  activities     Activity[]
 
   // Task metadata
   storyPoints Int?

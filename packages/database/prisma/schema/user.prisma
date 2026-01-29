@@ -18,6 +18,7 @@ model User {
   reportedTasks    Task[]       @relation("TaskReporter")
   comments         Comment[]
   attachments      Attachment[]
+  activities       Activity[]
 
   // Timestamps
   createdAt   DateTime  @default(now())
