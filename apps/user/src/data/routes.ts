@@ -51,6 +51,8 @@ export const Routes = {
     projectSprints: (projectId: string) => `/api/projects/${projectId}/sprints`,
     sprints: (id: string) => `/api/sprints/${id}`,
     subtasks: (id: string) => `/api/subtasks/${id}`,
+    taskTimeEntries: (taskId: string) => `/api/tasks/${taskId}/time`,
+    timeEntry: (id: string) => `/api/time/${id}`,
   },
 } as const;
 
