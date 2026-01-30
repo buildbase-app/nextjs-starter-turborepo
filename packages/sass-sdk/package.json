@@ -24,7 +24,7 @@
     "./hooks/useSDKAuth": "./dist/hooks/useSDKAuth.js"
   },
   "dependencies": {
-    "@buildbase/sdk": "^0.0.9",
+    "@buildbase/sdk": "0.0.13",
     "@cms/env": "*"
   },
   "peerDependencies": {
