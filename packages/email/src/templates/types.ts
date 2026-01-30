@@ -11,8 +11,10 @@ export type {
   TemplateVariable,
   ListEmailTemplatesOptions as ListTemplatesOptions,
   PaginatedEmailTemplates as PaginatedResult,
-  EmailTemplateCategory,
 } from "@cms/database";
+
+// Re-export Prisma's EmailTemplateCategory (from generated client via database)
+export type { EmailTemplateCategory } from "@cms/database";
 
 /**
  * Variable type in a template
