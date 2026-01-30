@@ -7,7 +7,8 @@ const nextConfig: NextConfig = {
   //   ignoreBuildErrors: true,
   // },
   // Externalize packages that don't work well with bundlers
-  serverExternalPackages: ["pino", "pino-pretty", "newrelic"],
+  // These have native modules or test files that break Turbopack
+  serverExternalPackages: ["pino", "pino-pretty", "newrelic", "@newrelic/security-agent", "thread-stream"],
   transpilePackages: [
     "@cms/ui",
     "@cms/magicui",
