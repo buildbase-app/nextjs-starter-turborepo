@@ -1,0 +1,47 @@
+{
+  "project": "CMS Monorepo Template",
+  "branchName": "ralph/template-setup",
+  "description": "Template Setup - Base monorepo configuration (completed)",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Initialize Turborepo structure",
+      "description": "As a developer, I need a properly configured Turborepo monorepo.",
+      "acceptanceCriteria": [
+        "Root package.json with workspaces configured",
+        "turbo.json with build/lint/typecheck pipelines",
+        "yarn check-types passes"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": "Base template already includes this configuration"
+    },
+    {
+      "id": "US-002",
+      "title": "Set up shared environment validation",
+      "description": "As a developer, I want type-safe environment variables across apps.",
+      "acceptanceCriteria": [
+        "packages/env with zod schema",
+        "Shared validation for all apps",
+        "yarn check-types passes"
+      ],
+      "priority": 2,
+      "passes": true,
+      "notes": "packages/env already configured with Zod schema"
+    },
+    {
+      "id": "US-003",
+      "title": "Configure Next.js apps",
+      "description": "As a developer, I need properly configured Next.js apps for admin and user portals.",
+      "acceptanceCriteria": [
+        "apps/admin with Next.js 15",
+        "apps/user with Next.js 15",
+        "Both apps build successfully",
+        "yarn check-types passes"
+      ],
+      "priority": 3,
+      "passes": true,
+      "notes": "Both apps configured and building"
+    }
+  ]
+}
