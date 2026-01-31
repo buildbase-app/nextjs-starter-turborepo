@@ -1,0 +1,9 @@
+# Runtime state (auto-generated)
+.last-branch
+
+# Archive past runs (can get large, keep locally only)
+archive/*
+!archive/.gitkeep
+
+# If you WANT to preserve archives in git, comment the above and uncomment:
+# archive/
