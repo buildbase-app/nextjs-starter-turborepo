@@ -1,0 +1,10 @@
+# Ralph Progress Log
+
+## Codebase Patterns
+<!-- Add reusable patterns here as you discover them -->
+- UI components are in packages/ui with barrel exports
+- Shared environment validation is in packages/env
+- Apps are in apps/ directory (admin, user)
+- Run `yarn typecheck` to check all packages
+
+---
