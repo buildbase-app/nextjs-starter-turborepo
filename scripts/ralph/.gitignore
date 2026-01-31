@@ -1,7 +1,9 @@
-# Track the branch state locally
+# Runtime state (auto-generated)
 .last-branch
 
-# Keep archive but ignore its contents (they can be large)
-# Uncomment if you want to preserve archives in git:
-# archive/*
-# !archive/.gitkeep
+# Archive past runs (can get large, keep locally only)
+archive/*
+!archive/.gitkeep
+
+# If you WANT to preserve archives in git, comment the above and uncomment:
+# archive/
