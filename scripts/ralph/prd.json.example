@@ -1,0 +1,49 @@
+{
+  "project": "CMS Monorepo",
+  "branchName": "ralph/example-feature",
+  "description": "Example Feature - Add a shared utility package",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Create utility package scaffold",
+      "description": "As a developer, I need a shared utility package so I can share common functions across apps.",
+      "acceptanceCriteria": [
+        "Create packages/utils directory with package.json",
+        "Add TypeScript configuration extending root tsconfig",
+        "Export empty index.ts",
+        "yarn check-types passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-002",
+      "title": "Add date formatting utility",
+      "description": "As a developer, I want a consistent date formatting function across apps.",
+      "acceptanceCriteria": [
+        "Add formatDate(date: Date, format?: string): string function",
+        "Support 'short', 'long', 'iso' format options",
+        "Export from packages/utils/index.ts",
+        "yarn check-types passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Add unit tests for date utility",
+      "description": "As a developer, I want tests to ensure date formatting is reliable.",
+      "acceptanceCriteria": [
+        "Add vitest configuration to packages/utils",
+        "Test all format options",
+        "Tests pass with yarn test",
+        "yarn check-types passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}
