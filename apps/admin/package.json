@@ -24,6 +24,7 @@
     "@cms/env": "*",
     "@cms/sass-sdk": "*",
     "@cms/dialog-manager": "*",
+    "@cms/email": "*",
     "@cms/logger": "*",
     "newrelic": "^12.0.0",
     "next": "16.0.10",
