@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "@cms/helpers/auth";
-import { duplicateAsset, getAssetById } from "@cms/database";
+import { getAssetById } from "@cms/database";
+import { duplicateAsset } from "@cms/database/asset/server";
 import { AssetsRepository } from "@cms/database/assets";
 
 /**
