@@ -35,7 +35,10 @@ const nextConfig: NextConfig = {
     "@cms/dialog-manager",
     "@cms/email",
     "@cms/logger",
+    "@cms/database",
   ],
+  // Required for Prisma in monorepo - tells Next.js where to find files in packages/
+  outputFileTracingRoot: resolve(__dirname, "../.."),
   turbopack: {
     root: resolve(__dirname, "../.."),
   },
