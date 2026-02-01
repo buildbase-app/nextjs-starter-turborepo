@@ -11,9 +11,21 @@
  */
 
 import { setupAppDialogs } from "@cms/dialog-manager/app-setup";
-// import { dialogRegistry } from "@cms/dialog-manager/registry";
 import type { DialogComponentMap } from "@cms/dialog-manager";
-// import { ADMIN_DIALOG_KEYS } from "./constants";
+
+// Media Library Dialogs
+import {
+  CreateFolderDialog,
+  EditFolderDialog,
+  MoveFolderDialog,
+  CreateTagDialog,
+  EditTagDialog,
+  AssignTagsDialog,
+  MoveAssetDialog,
+  MediaUploadDialog,
+  AssetPreviewDialog,
+  MEDIA_LIBRARY_DIALOG_KEYS,
+} from "@cms/dialog-manager/media-library";
 
 /**
  * Define your app's dialog component map type.
@@ -28,6 +40,16 @@ import type { DialogComponentMap } from "@cms/dialog-manager";
  * ```
  */
 export type AdminAppDialogs = {
+  // Media library dialogs
+  [MEDIA_LIBRARY_DIALOG_KEYS.CREATE_FOLDER]: typeof CreateFolderDialog;
+  [MEDIA_LIBRARY_DIALOG_KEYS.EDIT_FOLDER]: typeof EditFolderDialog;
+  [MEDIA_LIBRARY_DIALOG_KEYS.MOVE_FOLDER]: typeof MoveFolderDialog;
+  [MEDIA_LIBRARY_DIALOG_KEYS.CREATE_TAG]: typeof CreateTagDialog;
+  [MEDIA_LIBRARY_DIALOG_KEYS.EDIT_TAG]: typeof EditTagDialog;
+  [MEDIA_LIBRARY_DIALOG_KEYS.ASSIGN_TAGS]: typeof AssignTagsDialog;
+  [MEDIA_LIBRARY_DIALOG_KEYS.MOVE_ASSET]: typeof MoveAssetDialog;
+  [MEDIA_LIBRARY_DIALOG_KEYS.MEDIA_UPLOAD]: typeof MediaUploadDialog;
+  [MEDIA_LIBRARY_DIALOG_KEYS.ASSET_PREVIEW]: typeof AssetPreviewDialog;
   // Add your dialog keys here using ADMIN_DIALOG_KEYS constants
   // Example:
   // [ADMIN_DIALOG_KEYS.CREATE_USER]: typeof CreateUserDialog;
@@ -38,25 +60,31 @@ export type AdminAppDialogs = {
  * Setup dialogs for the admin app
  * This function should be called once when the app initializes
  */
+/**
+ * Setup dialogs for the admin app
+ * This function should be called once when the app initializes
+ */
 export function setupAdminDialogs() {
-  // Register frequently used dialogs (eager load)
-  // These dialogs are loaded immediately when the app starts
+  // Type assertion needed because dialog props have required callbacks
+  // that are provided when openDialog is called, not at registration time
+  const dialogs = {
+    // Media Library dialogs
+    [MEDIA_LIBRARY_DIALOG_KEYS.CREATE_FOLDER]: CreateFolderDialog,
+    [MEDIA_LIBRARY_DIALOG_KEYS.EDIT_FOLDER]: EditFolderDialog,
+    [MEDIA_LIBRARY_DIALOG_KEYS.MOVE_FOLDER]: MoveFolderDialog,
+    [MEDIA_LIBRARY_DIALOG_KEYS.CREATE_TAG]: CreateTagDialog,
+    [MEDIA_LIBRARY_DIALOG_KEYS.EDIT_TAG]: EditTagDialog,
+    [MEDIA_LIBRARY_DIALOG_KEYS.ASSIGN_TAGS]: AssignTagsDialog,
+    [MEDIA_LIBRARY_DIALOG_KEYS.MOVE_ASSET]: MoveAssetDialog,
+    [MEDIA_LIBRARY_DIALOG_KEYS.MEDIA_UPLOAD]: MediaUploadDialog,
+    [MEDIA_LIBRARY_DIALOG_KEYS.ASSET_PREVIEW]: AssetPreviewDialog,
+  } as unknown as DialogComponentMap;
+
   setupAppDialogs<AdminAppDialogs>({
-    dialogs: {
-      // Add your frequently used dialogs here using ADMIN_DIALOG_KEYS constants
-      // Example:
-      // [ADMIN_DIALOG_KEYS.CREATE_USER]: CreateUserDialog,
-      // [ADMIN_DIALOG_KEYS.EDIT_USER]: EditUserDialog,
-    },
+    dialogs,
     initializeCommon: true, // Initialize confirmation & alert dialogs
   });
-
-  // Register lazy-loaded dialogs (loaded on-demand)
-  // These dialogs are only loaded when first opened
-  // Use this for heavy or rarely-used dialogs
-  // Example:
-  // dialogRegistry.registerLazy(
-  //   "admin:bulk-operations",
-  //   createLazyDialogLoader(() => import("./components/BulkOperationsDialog"))
-  // );
 }
+
+// Re-export dialog keys for convenience
+export { MEDIA_LIBRARY_DIALOG_KEYS };

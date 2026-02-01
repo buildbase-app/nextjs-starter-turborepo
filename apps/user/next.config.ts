@@ -8,7 +8,18 @@ const nextConfig: NextConfig = {
   // },
   // Externalize packages that don't work well with bundlers
   // These have native modules or test files that break Turbopack
-  serverExternalPackages: ["pino", "pino-pretty", "newrelic", "@newrelic/security-agent", "thread-stream"],
+  serverExternalPackages: [
+    "pino",
+    "pino-pretty",
+    "newrelic",
+    "@newrelic/security-agent",
+    "thread-stream",
+    "@cms/storage",
+    "@google-cloud/storage",
+    "google-auth-library",
+    "@aws-sdk/client-s3",
+    "@aws-sdk/s3-request-presigner",
+  ],
   transpilePackages: [
     "@cms/ui",
     "@cms/magicui",
@@ -18,8 +29,13 @@ const nextConfig: NextConfig = {
     "@cms/helpers",
     "@cms/hooks-manager",
     "@cms/tanstack-query",
-    "@cms/sass-sdk",
+    "@cms/http-client",
+    "@cms/database",
     "@cms/env",
+    "@cms/sass-sdk",
+    "@cms/redux",
+    "@cms/dialog-manager",
+    "@cms/logger",
     "@cms/database",
   ],
   // Required for Prisma in monorepo - tells Next.js where to find files in packages/
