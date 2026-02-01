@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuth } from "@cms/helpers/auth";
 import { APP_ROLES } from "@cms/database/user";
-import { prisma } from "@cms/database";
-import { buildAssetFilter, type AssetFilterOptions } from "@cms/database/assets";
+import { listAssets } from "@cms/database";
 
 /**
  * GET /api/assets
@@ -15,113 +14,31 @@ async function handleGET(request: NextRequest) {
 
     // Pagination
     const page = parseInt(searchParams.get("$page") || "1", 10);
-    const limit = Math.min(parseInt(searchParams.get("$limit") || "20", 10), 100);
-    const skip = (page - 1) * limit;
+    const limit = parseInt(searchParams.get("$limit") || "20", 10);
 
-    // Build filters
-    const filters: AssetFilterOptions & { workspaceId?: string } = {};
-
-    // Workspace filter (optional - admin can see all or filter by workspace)
-    const workspaceId = searchParams.get("workspaceId");
-    if (workspaceId) {
-      filters.workspaceId = workspaceId;
-    }
-
-    // Folder filter
+    // Build filters (no workspaceId - admin sees all assets)
     const folderId = searchParams.get("folderId");
-    if (folderId !== null) {
-      filters.folderId = folderId === "null" ? null : folderId;
-    }
-
-    // Tag filter
     const tagIds = searchParams.get("tagIds");
-    if (tagIds) {
-      filters.tagIds = tagIds.split(",").filter(Boolean);
-    }
-
-    // Search
     const search = searchParams.get("search");
-    if (search) {
-      filters.search = search;
-    }
-
-    // Content type
     const contentType = searchParams.get("contentType");
-    if (contentType) {
-      filters.contentType = contentType.split(",").filter(Boolean);
-    }
-
-    // Public filter
     const isPublic = searchParams.get("isPublic");
-    if (isPublic !== null) {
-      filters.isPublic = isPublic === "true";
-    }
 
-    // Build where clause - for admin, we can query across all workspaces
-    const where = workspaceId ? buildAssetFilter(workspaceId, filters) : {};
-
-    // Query assets with pagination
-    const [assets, totalDocs] = await Promise.all([
-      prisma.asset.findMany({
-        where,
-        include: {
-          folder: {
-            select: { id: true, name: true },
-          },
-          assetTags: {
-            include: {
-              tag: {
-                select: { id: true, name: true, slug: true, color: true },
-              },
-            },
-          },
-          user: {
-            select: { id: true, name: true, email: true },
-          },
-          workspace: {
-            select: { id: true, name: true },
-          },
-        },
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
-      }),
-      prisma.asset.count({ where }),
-    ]);
-
-    // Transform response
-    const docs = assets.map(asset => ({
-      id: asset.id,
-      name: asset.filename,
-      filename: asset.filename,
-      url: asset.url,
-      path: asset.path,
-      size: asset.size,
-      contentType: asset.contentType,
-      isPublic: asset.isPublic,
-      metadata: asset.metadata,
-      folder: asset.folder,
-      tags: asset.assetTags.map(at => at.tag),
-      user: asset.user,
-      workspace: asset.workspace,
-      createdAt: asset.createdAt.toISOString(),
-      updatedAt: asset.updatedAt.toISOString(),
-    }));
-
-    const totalPages = Math.ceil(totalDocs / limit);
-
-    return NextResponse.json({
-      docs,
-      totalDocs,
-      limit,
+    // List assets using service
+    const result = await listAssets({
+      folderId: folderId !== null ? (folderId === "null" ? null : folderId) : undefined,
+      tagIds: tagIds ? tagIds.split(",").filter(Boolean) : undefined,
+      search: search || undefined,
+      contentType: contentType ? contentType.split(",").filter(Boolean) : undefined,
+      isPublic: isPublic !== null ? isPublic === "true" : undefined,
       page,
-      totalPages,
-      hasNextPage: page < totalPages,
-      hasPrevPage: page > 1,
+      limit,
     });
+
+    return NextResponse.json(result);
   } catch (error) {
     console.error("[API] Failed to list assets:", error);
-    return NextResponse.json({ error: "Failed to fetch assets" }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Failed to fetch assets";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
