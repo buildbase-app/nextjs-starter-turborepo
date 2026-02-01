@@ -22,6 +22,7 @@
     "@cms/http-client": "*",
     "@cms/database": "*",
     "@cms/env": "*",
+    "@cms/storage": "*",
     "@cms/sass-sdk": "*",
     "@cms/redux": "*",
     "@cms/dialog-manager": "*",
