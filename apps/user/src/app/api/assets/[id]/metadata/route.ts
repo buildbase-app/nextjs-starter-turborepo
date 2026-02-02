@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withAuth } from "@cms/helpers/auth";
-import { APP_ROLES } from "@cms/database/user";
+import { withPermissionCheck } from "@cms/helpers/auth";
+import { WORKSPACE_ROLES } from "@cms/database/user";
 import { updateAsset, getAssetById } from "@cms/database";
 import { AssetsRepository } from "@cms/database/assets";
 
@@ -82,4 +82,5 @@ async function handlePATCH(
   }
 }
 
-export const PATCH = withAuth(handlePATCH, [APP_ROLES.USER]);
+// PATCH: Allow admins and editors to update asset metadata
+export const PATCH = withPermissionCheck(handlePATCH, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);

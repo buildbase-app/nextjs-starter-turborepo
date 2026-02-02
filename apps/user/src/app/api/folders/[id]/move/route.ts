@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withAuth } from "@cms/helpers/auth";
-import { APP_ROLES } from "@cms/database/user";
+import { withPermissionCheck } from "@cms/helpers/auth";
+import { WORKSPACE_ROLES } from "@cms/database/user";
 import { updateFolder, verifyFolderOwnership } from "@cms/database";
 
 interface RouteParams {
@@ -72,4 +72,5 @@ async function handlePOST(request: NextRequest, { params }: RouteParams): Promis
   }
 }
 
-export const POST = withAuth(handlePOST, [APP_ROLES.USER]);
+// POST: Allow admins and editors to move folders
+export const POST = withPermissionCheck(handlePOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);
