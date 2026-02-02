@@ -23,11 +23,12 @@
  * ```
  */
 
-import { useState, useCallback } from "react";
-import { MediaLibraryProvider } from "../context";
+import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { MediaLibraryProvider, useMediaLibrary } from "../context";
 import { AssetsQuerySync } from "./AssetsQuerySync";
 import { AssetsPageContent } from "./AssetsPageContent";
 import { createMediaLibraryHooks } from "../hooks/use-media-library-queries";
+import { useMediaLibraryDialogs } from "../hooks/use-media-library-dialogs";
 import type { IAsset, IMediaLibraryApi } from "../types";
 import { useDialogManager, COMMON_DIALOG_KEYS, type ConfirmationDialogProps } from "@cms/dialog-manager";
 
@@ -49,8 +50,8 @@ export interface AssetsPageProps {
 // ============================================================================
 
 export function AssetsPage({ api, initialFolderId = null, className }: AssetsPageProps) {
-  // Create hooks using the shared factory
-  const hooks = createMediaLibraryHooks(api);
+  // Create hooks using the shared factory - memoize to prevent recreation on every render
+  const hooks = useMemo(() => createMediaLibraryHooks(api), [api]);
 
   // Fetch data
   const folderTreeQuery = hooks.useFolderTree();
@@ -74,47 +75,66 @@ export function AssetsPage({ api, initialFolderId = null, className }: AssetsPag
   // Mutations for provider handlers
   const deleteAssetMutation = hooks.useDeleteAsset();
   const togglePrivacyMutation = hooks.useToggleAssetPrivacy();
-  const moveAssetToFolderMutation = hooks.useMoveAssetToFolder();
-  const assignTagsMutation = hooks.useAssignTagsToAsset();
+  const duplicateAssetMutation = hooks.useDuplicateAsset();
 
   const { openDialog } = useDialogManager();
 
-  // Asset action handlers for provider
+  // Create refs to store dialog handlers (set by AssetActionConnector inside provider)
+  const dialogHandlersRef = useRef<{
+    openPreview?: (asset: IAsset) => void;
+    openMoveAsset?: (asset: IAsset) => void;
+    openAssignTags?: (asset: IAsset) => void;
+    handleDeleteAsset?: (asset: IAsset) => void;
+    handleTogglePrivacy?: (asset: IAsset) => Promise<void>;
+  }>({});
+
+  // Asset action handlers for provider - use refs to call dialog handlers
   const handleDeleteAsset = useCallback(
     (asset: IAsset) => {
-      openDialog(COMMON_DIALOG_KEYS.CONFIRMATION, {
-        variant: "delete",
-        entity: "asset",
-        itemName: asset.filename || asset.name,
-        actionPayload: asset,
-        confirmButtonProps: {
-          onAction: async () => {
-            try {
-              await deleteAssetMutation.mutateAsync({ assetId: asset.id });
-              return { success: true, message: "Asset deleted successfully" };
-            } catch (error) {
-              return { success: false, message: "Failed to delete asset" };
-            }
+      if (dialogHandlersRef.current.handleDeleteAsset) {
+        dialogHandlersRef.current.handleDeleteAsset(asset);
+      } else {
+        // Fallback to direct dialog
+        openDialog(COMMON_DIALOG_KEYS.CONFIRMATION, {
+          variant: "delete",
+          entity: "asset",
+          itemName: asset.filename || asset.name,
+          actionPayload: asset,
+          confirmButtonProps: {
+            onAction: async () => {
+              try {
+                await deleteAssetMutation.mutateAsync({ assetId: asset.id });
+                return { success: true, message: "Asset deleted successfully" };
+              } catch (error) {
+                return { success: false, message: "Failed to delete asset" };
+              }
+            },
           },
-        },
-      } as Omit<ConfirmationDialogProps, "open" | "onOpenChange">);
+        } as Omit<ConfirmationDialogProps, "open" | "onOpenChange">);
+      }
     },
     [openDialog, deleteAssetMutation]
   );
 
   const handleTogglePrivacy = useCallback(
     async (asset: IAsset) => {
-      await togglePrivacyMutation.mutateAsync({
-        assetId: asset.id,
-        makePublic: !asset.isPublic,
-      });
+      if (dialogHandlersRef.current.handleTogglePrivacy) {
+        await dialogHandlersRef.current.handleTogglePrivacy(asset);
+      } else {
+        // Fallback
+        await togglePrivacyMutation.mutateAsync({
+          assetId: asset.id,
+          makePublic: !asset.isPublic,
+        });
+      }
     },
     [togglePrivacyMutation]
   );
 
   const handlePreviewAsset = useCallback((asset: IAsset) => {
-    // Preview is handled by AssetsPageContent component
-    // This is just a placeholder for the provider
+    if (dialogHandlersRef.current.openPreview) {
+      dialogHandlersRef.current.openPreview(asset);
+    }
   }, []);
 
   const handleDownloadAsset = useCallback((asset: IAsset) => {
@@ -122,14 +142,34 @@ export function AssetsPage({ api, initialFolderId = null, className }: AssetsPag
   }, []);
 
   const handleMoveAsset = useCallback((asset: IAsset) => {
-    // Move is handled by AssetsPageContent component
-    // This is just a placeholder for the provider
+    if (dialogHandlersRef.current.openMoveAsset) {
+      dialogHandlersRef.current.openMoveAsset(asset);
+    }
   }, []);
 
   const handleAssignTags = useCallback((asset: IAsset) => {
-    // Assign tags is handled by AssetsPageContent component
-    // This is just a placeholder for the provider
+    if (dialogHandlersRef.current.openAssignTags) {
+      dialogHandlersRef.current.openAssignTags(asset);
+    }
   }, []);
+
+  const handleEditAsset = useCallback((asset: IAsset) => {
+    // Edit metadata dialog - need to check if this exists
+    // For now, we'll use a placeholder
+    console.log("Edit metadata not yet implemented", asset);
+  }, []);
+
+  const handleDuplicateAsset = useCallback(
+    async (asset: IAsset) => {
+      try {
+        await duplicateAssetMutation.mutateAsync(asset.id);
+      } catch (error) {
+        console.error("Failed to duplicate asset:", error);
+        throw error;
+      }
+    },
+    [duplicateAssetMutation]
+  );
 
   return (
     <MediaLibraryProvider
@@ -149,12 +189,87 @@ export function AssetsPage({ api, initialFolderId = null, className }: AssetsPag
       onDownloadAsset={handleDownloadAsset}
       onMoveAsset={handleMoveAsset}
       onAssignTags={handleAssignTags}
+      onEditAsset={handleEditAsset}
+      onDuplicateAsset={handleDuplicateAsset}
       initialFolderId={initialFolderId}
     >
       <AssetsQuerySync setQueryParams={setQueryParams} />
+      <AssetActionConnector hooks={hooks} dialogHandlersRef={dialogHandlersRef} />
       <AssetsPageContentWrapper hooks={hooks} className={className} />
     </MediaLibraryProvider>
   );
+}
+
+// ============================================================================
+// Internal: AssetActionConnector
+// Connects asset actions from context to dialog handlers
+// This component must be inside MediaLibraryProvider to use useMediaLibrary
+// ============================================================================
+
+interface AssetActionConnectorProps {
+  hooks: ReturnType<typeof createMediaLibraryHooks>;
+  dialogHandlersRef: React.MutableRefObject<{
+    openPreview?: (asset: IAsset) => void;
+    openMoveAsset?: (asset: IAsset) => void;
+    openAssignTags?: (asset: IAsset) => void;
+    handleDeleteAsset?: (asset: IAsset) => void;
+    handleTogglePrivacy?: (asset: IAsset) => Promise<void>;
+  }>;
+}
+
+function AssetActionConnector({ hooks, dialogHandlersRef }: AssetActionConnectorProps) {
+  // Get all mutations needed for dialogs
+  const createFolder = hooks.useCreateFolder();
+  const updateFolder = hooks.useUpdateFolder();
+  const deleteFolder = hooks.useDeleteFolder();
+  const moveFolder = hooks.useMoveFolder();
+  const deleteAsset = hooks.useDeleteAsset();
+  const togglePrivacy = hooks.useToggleAssetPrivacy();
+  const moveAssetToFolder = hooks.useMoveAssetToFolder();
+  const assignTags = hooks.useAssignTagsToAsset();
+  const uploadAsset = hooks.useUploadAsset();
+  const createTag = hooks.useCreateTag();
+  const updateTag = hooks.useUpdateTag();
+  const deleteTag = hooks.useDeleteTag();
+  const bulkDeleteAssets = hooks.useBulkDeleteAssets();
+  const bulkMoveAssets = hooks.useBulkMoveAssets();
+  const bulkAssignTags = hooks.useBulkAssignTags();
+  const folderTreeQuery = hooks.useFolderTree();
+  const tagsQuery = hooks.useTags();
+
+  // Get dialog handlers - this is inside the provider so useMediaLibrary works
+  const dialogHandlers = useMediaLibraryDialogs({
+    createFolder,
+    updateFolder,
+    deleteFolder,
+    moveFolder,
+    deleteAsset,
+    togglePrivacy,
+    moveAssetToFolder,
+    assignTags,
+    uploadAsset,
+    createTag,
+    updateTag,
+    deleteTag,
+    bulkDeleteAssets,
+    bulkMoveAssets,
+    bulkAssignTags,
+    folderTreeQuery,
+    tagsQuery,
+  });
+
+  // Store dialog handlers in ref so parent component can use them
+  useEffect(() => {
+    dialogHandlersRef.current = {
+      openPreview: dialogHandlers.openPreview,
+      openMoveAsset: dialogHandlers.openMoveAsset,
+      openAssignTags: dialogHandlers.openAssignTags,
+      handleDeleteAsset: dialogHandlers.handleDeleteAsset,
+      handleTogglePrivacy: dialogHandlers.handleTogglePrivacy,
+    };
+  }, [dialogHandlers, dialogHandlersRef]);
+
+  return null; // This component doesn't render anything
 }
 
 // ============================================================================
