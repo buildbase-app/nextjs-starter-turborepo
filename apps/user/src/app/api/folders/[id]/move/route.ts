@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "@cms/helpers/auth";
+import { withAuth } from "@cms/helpers/auth";
+import { APP_ROLES } from "@cms/database/user";
 import { updateFolder, verifyFolderOwnership } from "@cms/database";
 
 interface RouteParams {
@@ -9,14 +10,14 @@ interface RouteParams {
 /**
  * POST /api/folders/[id]/move - Move folder to a different parent
  */
-export async function POST(request: NextRequest, { params }: RouteParams): Promise<NextResponse> {
+async function handlePOST(request: NextRequest, { params }: RouteParams): Promise<NextResponse> {
   try {
-    const session = await getServerSession();
-    if (!session?.user) {
-      return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+    const authenticatedUser = (request as any).authenticatedUser as { workspaceId?: string } | undefined;
+    if (!authenticatedUser?.workspaceId) {
+      return NextResponse.json({ success: false, message: "No workspace selected" }, { status: 400 });
     }
 
-    const { workspaceId } = session.user;
+    const { workspaceId } = authenticatedUser;
     if (!workspaceId) {
       return NextResponse.json({ success: false, message: "No workspace selected" }, { status: 400 });
     }
@@ -70,3 +71,5 @@ export async function POST(request: NextRequest, { params }: RouteParams): Promi
     return NextResponse.json({ success: false, message }, { status });
   }
 }
+
+export const POST = withAuth(handlePOST, [APP_ROLES.USER]);
