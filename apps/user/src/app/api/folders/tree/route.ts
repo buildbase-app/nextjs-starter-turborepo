@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withAuth } from "@cms/helpers/auth";
-import { APP_ROLES } from "@cms/database/user";
+import { withPermissionCheck } from "@cms/helpers/auth";
+import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getFolderTree } from "@cms/database";
 
 /**
@@ -34,4 +34,9 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export const GET = withAuth(handleGET, [APP_ROLES.USER]);
+// GET: Allow all workspace members to view folder tree
+export const GET = withPermissionCheck(handleGET, [
+  WORKSPACE_ROLES.ADMIN,
+  WORKSPACE_ROLES.EDITOR,
+  WORKSPACE_ROLES.VIEWER,
+]);

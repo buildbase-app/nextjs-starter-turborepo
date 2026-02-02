@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withAuth } from "@cms/helpers/auth";
-import { APP_ROLES } from "@cms/database/user";
+import { withPermissionCheck } from "@cms/helpers/auth";
+import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getStorage } from "@cms/storage";
 import { AssetsRepository } from "@cms/database/assets";
 import { env } from "@cms/env";
@@ -104,4 +104,5 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export const POST = withAuth(handlePOST, [APP_ROLES.USER]);
+// POST: Allow admins and editors to complete asset uploads
+export const POST = withPermissionCheck(handlePOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);
