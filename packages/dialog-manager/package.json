@@ -55,7 +55,6 @@
   },
   "dependencies": {
     "@cms/ui": "*",
-    "@cms/components": "*",
     "@radix-ui/react-dialog": "^1.1.1",
     "@radix-ui/react-alert-dialog": "^1.1.0",
     "lucide-react": "^0.469.0"
