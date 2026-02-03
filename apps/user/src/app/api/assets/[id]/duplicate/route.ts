@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "@cms/helpers/auth";
+import { withPermissionCheck } from "@cms/helpers/auth";
+import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getAssetById } from "@cms/database";
 import { duplicateAsset } from "@cms/database/asset/server";
 import { AssetsRepository } from "@cms/database/assets";
@@ -7,17 +8,17 @@ import { AssetsRepository } from "@cms/database/assets";
 /**
  * POST /api/assets/[id]/duplicate - Duplicate an asset
  */
-export async function POST(
+async function handlePOST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ): Promise<NextResponse> {
   try {
-    const session = await getServerSession();
-    if (!session?.user) {
-      return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+    const authenticatedUser = (request as any).authenticatedUser as { workspaceId?: string } | undefined;
+    if (!authenticatedUser?.workspaceId) {
+      return NextResponse.json({ success: false, message: "No workspace selected" }, { status: 400 });
     }
 
-    const { workspaceId } = session.user;
+    const { workspaceId } = authenticatedUser;
     if (!workspaceId) {
       return NextResponse.json({ success: false, message: "No workspace selected" }, { status: 400 });
     }
@@ -34,7 +35,7 @@ export async function POST(
     const newAssetId = await duplicateAsset(id, workspaceId);
 
     // Get the duplicated asset with details
-    const duplicatedAsset = await getAssetById(newAssetId);
+    const duplicatedAsset = await getAssetById(newAssetId, workspaceId);
 
     return NextResponse.json({
       success: true,
@@ -63,3 +64,6 @@ export async function POST(
     return NextResponse.json({ success: false, message }, { status: 500 });
   }
 }
+
+// POST: Allow admins and editors to duplicate assets
+export const POST = withPermissionCheck(handlePOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);
