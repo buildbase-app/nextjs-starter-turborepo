@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "@cms/helpers/auth";
+import { withPermissionCheck } from "@cms/helpers/auth";
+import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getStorage } from "@cms/storage";
 import { AssetsRepository } from "@cms/database/assets";
 import { randomUUID } from "crypto";
@@ -7,14 +8,19 @@ import { randomUUID } from "crypto";
 /**
  * POST /api/assets/upload - Get signed URL for upload
  */
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function handlePOST(request: NextRequest): Promise<NextResponse> {
   try {
-    const session = await getServerSession();
-    if (!session?.user) {
-      return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+    const authenticatedUser = (request as any).authenticatedUser as
+      | { workspaceId?: string; userId?: string }
+      | undefined;
+    if (!authenticatedUser?.workspaceId) {
+      return NextResponse.json({ success: false, message: "No workspace selected" }, { status: 400 });
+    }
+    if (!authenticatedUser?.userId) {
+      return NextResponse.json({ success: false, message: "User ID not found" }, { status: 400 });
     }
 
-    const { workspaceId, userId } = session.user;
+    const { workspaceId, userId } = authenticatedUser;
     if (!workspaceId) {
       return NextResponse.json({ success: false, message: "No workspace selected" }, { status: 400 });
     }
@@ -58,3 +64,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ success: false, message: "Failed to get upload URL" }, { status: 500 });
   }
 }
+
+// POST: Allow admins and editors to upload assets
+export const POST = withPermissionCheck(handlePOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);
