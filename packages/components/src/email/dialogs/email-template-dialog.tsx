@@ -2,10 +2,9 @@
 
 import React, { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@cms/ui/dialog";
-import { EmailTemplateForm } from "@cms/components";
+import { EmailTemplateForm } from "../email-template-form";
 import { EmailTemplateType } from "@cms/database";
-import { useDialogManager, COMMON_DIALOG_KEYS } from "../index";
-import type { DialogOrSheetBaseProps } from "../base-props";
+import { useDialogManager, COMMON_DIALOG_KEYS, type DialogOrSheetBaseProps } from "@cms/dialog-manager";
 
 /**
  * Props for the EmailTemplateDialog
