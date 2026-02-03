@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@cms/ui/components/ui/sheet";
-import { UnlayerEditor } from "@cms/components";
-import type { DialogOrSheetBaseProps } from "../base-props";
+import { UnlayerEditor } from "../unlayer-editor";
+import type { DialogOrSheetBaseProps } from "@cms/dialog-manager";
 
 /**
  * Props for the EmailTemplateDesignEditorDialog

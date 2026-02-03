@@ -2,12 +2,12 @@
 
 import React from "react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@cms/ui/components/ui/sheet";
-import { UnlayerEditor } from "@cms/components";
+import { UnlayerEditor } from "../unlayer-editor";
 import { Button } from "@cms/ui/components/ui/button";
 import { Textarea } from "@cms/ui/textarea";
 import { Label } from "@cms/ui/components/ui/label";
 import { EmailTemplateType } from "@cms/database";
-import type { DialogOrSheetBaseProps } from "../base-props";
+import type { DialogOrSheetBaseProps } from "@cms/dialog-manager";
 
 /**
  * Props for the EmailTemplateEditorSheet
