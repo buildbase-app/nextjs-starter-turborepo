@@ -1,5 +1,5 @@
 import { prisma } from "@cms/database";
-import type { User } from "@prisma/client";
+import type { User } from "@cms/database";
 
 export const getUserById = async (id: string): Promise<User | null> => {
   return prisma.user.findUnique({
