@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@cms/cache": "*",
+    "@cms/env": "*",
     "@upstash/qstash": "^2.7.0"
   },
   "devDependencies": {
