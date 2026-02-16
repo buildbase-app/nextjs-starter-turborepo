@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
-import { isProduction } from "@cms/env";
+import { isProduction, env } from "@cms/env";
 import type { AuthenticatedUser } from "./auth-middleware";
-import { env } from "@cms/env";
 
 /**
  * Cookie name for authentication token
@@ -10,7 +9,7 @@ import { env } from "@cms/env";
  */
 const getCookieName = (): string => {
   const baseName = "cms-auth-token";
-  const nodeEnv = process.env.VERCEL_ENV || env.NODE_ENV || "development";
+  const nodeEnv = env.VERCEL_ENV || env.NODE_ENV || "development";
 
   return `${nodeEnv}-${baseName}`;
 };
