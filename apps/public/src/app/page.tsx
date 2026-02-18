@@ -13,6 +13,7 @@ import PageWithHeaderFooter from "@/components/layout/PageWithHeaderFooter";
 import { SalesNotifications } from "@/components/marketing/SalesNotifications";
 import Testimonials from "@/components/testimonial/Testimonials";
 import { PageWrapper } from "@cms/ui/components/ui/page-wrapper";
+import { MotionWrapper } from "@cms/ui/components/ui/motion-wrapper";
 
 export async function generateMetadata() {
   return generateSEOMetadata({
@@ -27,12 +28,39 @@ export default function Home() {
     <PageWithHeaderFooter>
       <PageWrapper paddingBlock="none">
         <Hero showCta={true} showBookDemo={true} showUsers={true} />
-        <Features />
-        <ExplainerVideo />
-        <FAQ faqs={DUMMY_FAQS} />
-        <Testimonials />
-        <Newsletter />
-        <ClickToActionBox />
+
+        <div className="section-divider mx-auto my-16 w-full max-w-4xl" />
+
+        <MotionWrapper preset="slideUp" duration={0.6} delay={0.1} animateOnMount={false} viewportOnce>
+          <Features />
+        </MotionWrapper>
+
+        <div className="section-divider mx-auto my-16 w-full max-w-4xl" />
+
+        <MotionWrapper preset="fadeIn" duration={0.7} delay={0.1} animateOnMount={false} viewportOnce>
+          <ExplainerVideo />
+        </MotionWrapper>
+
+        <div className="section-divider mx-auto my-16 w-full max-w-4xl" />
+
+        <MotionWrapper preset="slideUp" duration={0.6} delay={0.1} animateOnMount={false} viewportOnce>
+          <FAQ faqs={DUMMY_FAQS} />
+        </MotionWrapper>
+
+        <div className="section-divider mx-auto my-16 w-full max-w-4xl" />
+
+        <MotionWrapper preset="slideUp" duration={0.6} delay={0.15} animateOnMount={false} viewportOnce>
+          <Testimonials />
+        </MotionWrapper>
+
+        <MotionWrapper preset="scale" duration={0.5} delay={0.1} animateOnMount={false} viewportOnce>
+          <Newsletter />
+        </MotionWrapper>
+
+        <MotionWrapper preset="slideUp" duration={0.5} delay={0.1} animateOnMount={false} viewportOnce>
+          <ClickToActionBox />
+        </MotionWrapper>
+
         <SalesNotifications />
       </PageWrapper>
     </PageWithHeaderFooter>

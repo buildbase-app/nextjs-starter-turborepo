@@ -1,0 +1,154 @@
+/* Docs App - Enhanced UI/UX Styles */
+
+/* Smooth scrolling and font rendering */
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Smooth page content transitions */
+article {
+  animation: fadeInUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Smoother sidebar transitions */
+nav a {
+  transition: color 0.2s ease, background-color 0.2s ease, padding-left 0.2s ease;
+}
+
+nav a:hover {
+  padding-left: 2px;
+}
+
+/* Enhanced code blocks with smooth copy button */
+pre {
+  position: relative;
+  transition: box-shadow 0.3s ease;
+  border-radius: 0.75rem !important;
+}
+
+pre:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Smooth heading anchor links */
+h1, h2, h3, h4, h5, h6 {
+  scroll-margin-top: 5rem;
+}
+
+h2, h3 {
+  transition: color 0.2s ease;
+}
+
+/* Enhanced link hover effects */
+article a:not([class]) {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s ease, color 0.2s ease;
+}
+
+article a:not([class]):hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Table of contents active indicator */
+.nextra-toc a {
+  transition: color 0.2s ease, opacity 0.2s ease;
+  position: relative;
+}
+
+/* Smooth card/callout hover */
+.nextra-callout {
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.nextra-callout:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+/* Reading progress bar */
+.docs-reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  z-index: 100;
+  background: transparent;
+}
+
+.docs-reading-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, hsl(217, 91%, 60%), hsl(271, 91%, 65%));
+  transition: width 0.1s linear;
+  border-radius: 0 1px 1px 0;
+}
+
+/* Custom scrollbar for sidebar */
+nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+nav::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.3);
+  border-radius: 2px;
+}
+
+nav::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.5);
+}
+
+/* Image zoom on hover in docs */
+article img {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  border-radius: 0.5rem;
+}
+
+article img:hover {
+  transform: scale(1.01);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* Tabs smooth transition */
+[role="tabpanel"] {
+  animation: fadeIn 0.25s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Selection color */
+::selection {
+  background: rgba(99, 102, 241, 0.15);
+}

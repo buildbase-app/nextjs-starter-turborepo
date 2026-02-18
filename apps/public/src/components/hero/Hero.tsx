@@ -45,31 +45,33 @@ const containerVariants = {
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.1,
-      delayChildren: 0.2,
+      staggerChildren: 0.12,
+      delayChildren: 0.1,
     },
   },
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 30, filter: "blur(4px)" },
   visible: {
     opacity: 1,
     y: 0,
+    filter: "blur(0px)",
     transition: {
-      duration: 0.5,
+      duration: 0.7,
       ease: [0.22, 1, 0.36, 1],
     },
   },
 };
 
 const imageVariants = {
-  hidden: { opacity: 0, scale: 0.95 },
+  hidden: { opacity: 0, scale: 0.9, y: 20 },
   visible: {
     opacity: 1,
     scale: 1,
+    y: 0,
     transition: {
-      duration: 0.6,
+      duration: 0.8,
       ease: [0.22, 1, 0.36, 1],
     },
   },
@@ -91,14 +93,22 @@ export const Hero = ({ showUsers = true, showCta = true, showBookDemo = true }: 
   };
 
   return (
-    <motion.div
-      className="mx-auto flex max-w-7xl flex-col items-center gap-12 lg:flex-row lg:gap-16"
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-    >
-      {/* Left Content - Text & CTAs */}
-      <div className="flex w-full flex-1 flex-col items-center text-center lg:items-start lg:text-left">
+    <div className="relative overflow-hidden">
+      {/* Animated gradient orbs background */}
+      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+        <div className="gradient-orb gradient-orb-1 left-[-10%] top-[-20%] h-[500px] w-[500px] bg-brand-400/20 dark:bg-brand-400/10" />
+        <div className="gradient-orb gradient-orb-2 right-[-5%] top-[10%] h-[400px] w-[400px] bg-pink-400/15 dark:bg-pink-400/10" />
+        <div className="gradient-orb gradient-orb-3 bottom-[-10%] left-[20%] h-[350px] w-[350px] bg-violet-400/15 dark:bg-violet-400/10" />
+      </div>
+
+      <motion.div
+        className="mx-auto flex max-w-7xl flex-col items-center gap-12 lg:flex-row lg:gap-16"
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+      >
+        {/* Left Content - Text & CTAs */}
+        <div className="flex w-full flex-1 flex-col items-center text-center lg:items-start lg:text-left">
         {/* Headline */}
         <motion.div variants={itemVariants} className="w-full">
           <h1 className="mb-6 text-4xl font-extrabold leading-[1.1] tracking-tight md:text-5xl lg:text-6xl">
@@ -194,11 +204,13 @@ export const Hero = ({ showUsers = true, showCta = true, showBookDemo = true }: 
       {/* Right Content - Hero Image */}
       <motion.div
         variants={imageVariants}
-        className="relative flex w-full flex-shrink-0 items-center justify-center lg:w-[45%] xl:w-[40%]"
+        className="group relative flex w-full flex-shrink-0 items-center justify-center lg:w-[45%] xl:w-[40%]"
       >
         <div className="relative aspect-square w-full max-w-[500px]">
+          {/* Glow ring behind image */}
+          <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-brand-500/20 via-pink-500/20 to-violet-500/20 opacity-0 blur-xl transition-opacity duration-700 group-hover:opacity-100" />
           {/* Image container with subtle border */}
-          <div className="border-border/50 bg-card/50 relative h-full w-full overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-sm">
+          <div className="border-border/50 bg-card/50 relative h-full w-full overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-sm transition-transform duration-500 hover:scale-[1.02]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="https://placehold.co/500x500"
@@ -213,5 +225,6 @@ export const Hero = ({ showUsers = true, showCta = true, showBookDemo = true }: 
         </div>
       </motion.div>
     </motion.div>
+    </div>
   );
 };

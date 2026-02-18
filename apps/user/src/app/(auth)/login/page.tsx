@@ -105,9 +105,9 @@ const LoginPage = () => {
   if (isLoading || isVerifying || (isAuthenticated && verifiedAuth === null)) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="text-muted-foreground flex items-center gap-2 text-sm">
-          <div className="border-primary h-4 w-4 animate-spin rounded-full border-b-2"></div>
-          Loading...
+        <div className="text-muted-foreground flex flex-col items-center gap-3 text-sm animate-in fade-in duration-500">
+          <div className="border-primary/30 border-t-primary h-6 w-6 animate-spin rounded-full border-2"></div>
+          <span className="animate-pulse">Loading...</span>
         </div>
       </div>
     );
@@ -120,8 +120,17 @@ const LoginPage = () => {
 
   // Show login form - either not authenticated, or server said we're not authenticated
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-2xl">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden p-4">
+      {/* Background gradient orbs */}
+      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+        <div className="gradient-orb gradient-orb-1 left-[10%] top-[15%] h-[350px] w-[350px] bg-brand-400/10" />
+        <div className="gradient-orb gradient-orb-2 right-[10%] bottom-[15%] h-[300px] w-[300px] bg-violet-400/10" />
+      </div>
+
+      <div
+        className="w-full max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-700"
+        style={{ animationFillMode: "both" }}
+      >
         <NotLoggedIn onLoginClick={handleLoginClick} />
       </div>
     </div>

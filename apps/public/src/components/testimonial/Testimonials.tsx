@@ -57,6 +57,7 @@ const Testimonials = () => {
   const [api, setApi] = React.useState<CarouselApi>();
   const [current, setCurrent] = React.useState(0);
   const [count, setCount] = React.useState(0);
+  const [isPaused, setIsPaused] = React.useState(false);
 
   React.useEffect(() => {
     if (!api) {
@@ -70,6 +71,21 @@ const Testimonials = () => {
       setCurrent(api.selectedScrollSnap() + 1);
     });
   }, [api]);
+
+  // Auto-play carousel every 5 seconds, pause on hover/focus
+  React.useEffect(() => {
+    if (!api || isPaused) return;
+
+    const interval = setInterval(() => {
+      if (api.canScrollNext()) {
+        api.scrollNext();
+      } else {
+        api.scrollTo(0);
+      }
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [api, isPaused]);
 
   const scrollTo = React.useCallback(
     (index: number) => {
@@ -99,7 +115,13 @@ const Testimonials = () => {
       />
 
       {/* Carousel Container */}
-      <div className="relative w-full max-w-3xl mx-auto">
+      <div
+        className="relative w-full max-w-3xl mx-auto"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onFocus={() => setIsPaused(true)}
+        onBlur={() => setIsPaused(false)}
+      >
         <Carousel
           setApi={setApi}
           className="w-full"
@@ -113,7 +135,7 @@ const Testimonials = () => {
                 key={index}
                 className="pl-2 md:pl-4 basis-full cursor-grab"
               >
-                <Card className="border-2 hover:border-brand-200 dark:hover:border-brand-800 transition-colors duration-300 shadow-lg hover:shadow-xl">
+                <Card className="border-2 hover:border-brand-200 dark:hover:border-brand-800 transition-all duration-500 shadow-lg hover:shadow-xl hover:-translate-y-1">
                   <CardContent className="p-8">
                     <TestimonialItem
                       text={testimonial.text}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { Routes } from "@/data/routes";
 
@@ -14,25 +14,66 @@ import { RainbowButton } from "@cms/magicui/components/rainbow-button";
 import HeaderNavigationMenu from "./HeaderNavigationMenu";
 import HeaderSideMenubar from "./HeaderSideMenubar";
 import { ThemeToggle } from "@cms/ui/components/ui/theme-toggle";
+import { cn } from "@cms/ui/lib/utils";
 
 const Header = () => {
   const { isLogged, isLoginLoading, isLoadingCta, onGetStartedClick } = useGetStarted();
   const [isMenuOpen, setMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const lastScrollYRef = useRef(0);
   const isProductLive = isProductLaunched();
+
+  const handleScroll = useCallback(() => {
+    const currentScrollY = window.scrollY;
+    const scrollThreshold = 50;
+
+    setIsScrolled(currentScrollY > 10);
+
+    if (currentScrollY > scrollThreshold) {
+      setIsVisible(currentScrollY < lastScrollYRef.current || currentScrollY < 100);
+    } else {
+      setIsVisible(true);
+    }
+
+    lastScrollYRef.current = currentScrollY;
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [handleScroll]);
 
   return (
     <div
-      className="header w-full flex justify-center mb-10 sticky top-0 z-[11]"
+      className={cn(
+        "header w-full flex justify-center sticky top-0 z-[11] mb-10",
+        "transition-all duration-300 ease-out",
+        isVisible ? "translate-y-0" : "-translate-y-full",
+      )}
       id="header"
       key="header"
     >
-      <div className="max-w-[1280px] w-full flex items-center justify-between bg-primary-foreground px-6 py-4 rounded gap-3">
+      <div
+        className={cn(
+          "max-w-[1280px] w-full flex items-center justify-between px-6 rounded gap-3",
+          "glass-header transition-all duration-300 ease-out",
+          isScrolled
+            ? "glass-header-scrolled py-3"
+            : "py-4",
+        )}
+      >
         {/* Logo and Brand */}
         <div className="flex items-center min-w-[133px] shrink-0">
-          <div className="w-8 h-8 mr-2 overflow-hidden">
+          <div
+            className={cn(
+              "mr-2 overflow-hidden transition-all duration-300",
+              isScrolled ? "w-7 h-7" : "w-8 h-8",
+            )}
+          >
             <Logo />
           </div>
-          <Link href={Routes.root} className="font-extrabold">
+          <Link href={Routes.root} className="font-extrabold transition-colors duration-200 hover:text-brand-600">
             {SiteConfig.name}
           </Link>
         </div>

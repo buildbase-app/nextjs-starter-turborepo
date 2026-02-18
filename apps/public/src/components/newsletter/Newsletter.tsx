@@ -77,8 +77,11 @@ const NewsletterComponent = () => {
 
   return (
     <section className="mb-40 mt-20 flex flex-col items-center">
-      <div className="from-brand-100 to-brand-300 w-full max-w-4xl rounded-lg bg-gradient-to-r p-8 text-center md:p-12">
-        <div className="mx-auto w-full max-w-2xl space-y-8">
+      <div className="group relative from-brand-100 via-brand-200 to-brand-300 w-full max-w-4xl rounded-2xl bg-gradient-to-br p-8 text-center md:p-12 overflow-hidden transition-shadow duration-500 hover:shadow-xl">
+        {/* Subtle animated background pattern */}
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.3),transparent_50%)]" />
+
+        <div className="relative mx-auto w-full max-w-2xl space-y-8">
           <h2 className="text-2xl font-bold text-gray-900 md:text-3xl">Stay Updated with Our Newsletter</h2>
           <p className="text-gray-700">
             Get the latest insights, tutorials, and updates delivered directly to your inbox. Join thousands of
@@ -88,7 +91,7 @@ const NewsletterComponent = () => {
             <Input
               type="email"
               placeholder="john@doe.com"
-              className="flex max-w-80 flex-1 rounded-md px-4 py-2 dark:bg-white dark:text-black"
+              className="flex max-w-80 flex-1 rounded-md px-4 py-2 dark:bg-white dark:text-black transition-shadow duration-300 focus:shadow-lg focus:shadow-brand-500/20"
               value={email}
               disabled={isLoading}
               onChange={e => setEmail(e.target.value)}

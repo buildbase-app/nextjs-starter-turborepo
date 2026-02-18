@@ -77,7 +77,8 @@ export const Footer = () => {
   return (
     <div className="mt-10 w-full space-y-10 px-6 md:space-y-16 lg:mt-16 lg:space-y-20">
       <footer className="mb-10 flex w-full flex-col items-center *:justify-center">
-        <div className="border-border mb-20 flex w-full max-w-[1280px] items-center justify-center border-t pt-8">
+        <div className="section-divider mb-8 w-full max-w-[1280px]" />
+        <div className="mb-20 flex w-full max-w-[1280px] items-center justify-center">
           <div className="flex w-full flex-col justify-between gap-6 md:flex-row">
             {/* Left Section */}
             <div className="flex flex-col items-start">
@@ -110,7 +111,7 @@ export const Footer = () => {
                           <Link
                             key={label}
                             href={href}
-                            className="hover:underline"
+                            className="transition-all duration-200 hover:text-brand-600 hover:translate-x-0.5 inline-block"
                             {...(external && {
                               target: "_blank",
                               rel: "noopener noreferrer",
@@ -133,7 +134,7 @@ export const Footer = () => {
                       href={url!}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="hover:text-foreground"
+                      className="text-muted-foreground hover:text-foreground transition-all duration-300 hover:scale-110 hover:-translate-y-0.5 inline-block"
                       title={`Visit our ${name} page`}
                     >
                       <Icon className="h-5 w-5" />
