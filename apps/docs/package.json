@@ -13,7 +13,6 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@cms/components": "*",
     "next": "16.0.10",
     "nextra": "^4.0.0",
     "nextra-theme-docs": "^4.0.0",
