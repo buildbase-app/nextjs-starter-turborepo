@@ -1,0 +1,18 @@
+model RegisteredDomain {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  domain String @unique
+
+  isDefault Boolean @default(false)
+  isBlocked Boolean @default(false)
+
+  reservedKeys       String[] // domain-specific reserved keys
+  blockedKeys        String[] // blacklisted keys for this domain
+  premiumKeys        String[] // premium keys requiring upgrade
+  allowedKeyPrefixes String[] // allowed key prefixes for this domain
+  blockedExtensions  String[] // file extensions to block (e.g., ".php", ".exe")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("registered_domains")
+}

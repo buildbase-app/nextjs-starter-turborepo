@@ -29,6 +29,7 @@ export interface CreateLinkInput {
   externalId?: string;
   tenantId?: string;
   ref?: string;
+  trackConversion?: boolean;
   folderId?: string;
   tagIds?: string[];
   workspaceId: string;
@@ -62,6 +63,10 @@ export interface UpdateLinkInput {
   tenantId?: string | null;
   ref?: string | null;
   linkRetentionCleanupDisabledAt?: Date | null;
+  trackConversion?: boolean;
+  ios?: string | null;
+  android?: string | null;
+  geo?: Record<string, string> | null;
   archived?: boolean;
   folderId?: string | null;
   tagIds?: string[];
@@ -74,6 +79,9 @@ export interface ListLinksOptions {
   search?: string;
   archived?: boolean;
   domain?: string;
+  userId?: string;
+  tenantId?: string;
+  externalIds?: string[];
   sortBy?: "createdAt" | "clicks" | "lastClicked" | "updatedAt";
   sortOrder?: "asc" | "desc";
   page?: number;
@@ -127,6 +135,10 @@ export interface LinkWithDetails {
   folderId: string | null;
   clicks: number;
   lastClicked: string | null;
+  leads: number;
+  sales: number;
+  saleAmount: number;
+  trackConversion: boolean;
   folder: { id: string; name: string } | null;
   tags: Array<{ id: string; name: string; slug: string; color: string | null }>;
   createdAt: string;

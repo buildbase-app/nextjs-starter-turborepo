@@ -128,6 +128,7 @@ export async function createLink(data: CreateLinkInput): Promise<Link> {
         ios: data.ios || null,
         android: data.android || null,
         geo: data.geo || undefined,
+        trackConversion: data.trackConversion ?? false,
         testVariants: data.testVariants || undefined,
         testStartedAt: data.testVariants ? new Date() : null,
         folderId: data.folderId || null,

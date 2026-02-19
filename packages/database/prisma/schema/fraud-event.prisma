@@ -1,0 +1,20 @@
+model FraudEvent {
+  id          String @id @default(auto()) @map("_id") @db.ObjectId
+  linkId      String @db.ObjectId
+  workspaceId String @db.ObjectId
+
+  type      String // "bot", "ip_blocklist", "referrer_spam", "rate_limit", "suspicious_pattern"
+  ip        String?
+  userAgent String?
+  referer   String?
+  country   String?
+  reason    String
+  metadata  Json?
+
+  timestamp DateTime @default(now())
+
+  @@index([linkId])
+  @@index([workspaceId])
+  @@index([workspaceId, timestamp])
+  @@map("fraud_events")
+}

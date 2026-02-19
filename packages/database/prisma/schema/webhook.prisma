@@ -6,6 +6,8 @@ model Webhook {
   triggers            String[] // e.g., ["link.created", "link.updated", "link.deleted", "lead.created", "sale.created"]
   consecutiveFailures Int      @default(0)
   disabledAt          DateTime?
+  lastFailedAt        DateTime?
+  receiver            String?   // "qstash", "direct", "integration"
 
   workspaceId String    @db.ObjectId
   workspace   Workspace @relation(fields: [workspaceId], references: [id])

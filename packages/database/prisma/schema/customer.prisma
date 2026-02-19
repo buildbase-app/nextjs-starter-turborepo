@@ -4,6 +4,14 @@ model Customer {
   name       String?
   email      String?
   avatar     String?
+  linkId     String? @db.ObjectId
+  clickId    String?
+  country    String?
+
+  // Conversion stats
+  leads      Int   @default(0)
+  sales      Int   @default(0)
+  saleAmount Float @default(0)
 
   workspaceId String    @db.ObjectId
   workspace   Workspace @relation(fields: [workspaceId], references: [id])

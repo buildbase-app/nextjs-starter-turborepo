@@ -46,6 +46,10 @@ function transformLink(link: any): LinkWithDetails {
     folderId: link.folderId ?? null,
     clicks: link.clicks,
     lastClicked: link.lastClicked ? link.lastClicked.toISOString() : null,
+    leads: link.leads ?? 0,
+    sales: link.sales ?? 0,
+    saleAmount: link.saleAmount ?? 0,
+    trackConversion: link.trackConversion ?? false,
     folder: link.folder,
     tags: link.linkTagAssignments
       .map((lta: { tag: { id: string; name: string; slug: string; color: string | null } | null }) => lta.tag)

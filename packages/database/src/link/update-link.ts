@@ -84,6 +84,10 @@ export async function updateLink(id: string, workspaceId: string, data: UpdateLi
   if (data.ref !== undefined) updateData.ref = data.ref;
   if (data.linkRetentionCleanupDisabledAt !== undefined)
     updateData.linkRetentionCleanupDisabledAt = data.linkRetentionCleanupDisabledAt;
+  if (data.trackConversion !== undefined) updateData.trackConversion = data.trackConversion;
+  if (data.ios !== undefined) updateData.ios = data.ios;
+  if (data.android !== undefined) updateData.android = data.android;
+  if (data.geo !== undefined) updateData.geo = data.geo;
   if (data.archived !== undefined) updateData.archived = data.archived;
 
   // Validate folder if provided

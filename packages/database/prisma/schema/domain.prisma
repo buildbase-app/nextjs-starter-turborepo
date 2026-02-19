@@ -12,6 +12,7 @@ model Domain {
   linkRetentionDays       Int?
   appleAppSiteAssociation Json?
   assetLinks              Json?
+  deepviewData            Json? // deep view configuration for mobile apps
   archived       Boolean  @default(false)
   lastChecked DateTime?
 
