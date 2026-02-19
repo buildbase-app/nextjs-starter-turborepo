@@ -38,6 +38,8 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
       | "updatedAt"
       | undefined;
     const sortOrder = (searchParams.get("sortOrder") || undefined) as "asc" | "desc" | undefined;
+    const userId = searchParams.get("userId") || undefined;
+    const tenantId = searchParams.get("tenantId") || undefined;
 
     // List links using service
     const result = await listLinks({
@@ -49,6 +51,8 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
       search,
       archived,
       domain,
+      userId,
+      tenantId,
       sortBy,
       sortOrder,
     });

@@ -54,16 +54,22 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
     const headers = [
       "timestamp",
       "linkId",
+      "clickId",
       "country",
       "region",
       "city",
       "device",
       "browser",
+      "browserVersion",
       "os",
+      "osVersion",
+      "deviceVendor",
+      "deviceModel",
       "referer",
       "refererUrl",
       "trigger",
       "variantUrl",
+      "vercelRegion",
     ];
     const csvLines = [headers.join(",")];
 
