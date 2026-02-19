@@ -45,21 +45,32 @@ interface CachedLink {
 
 export async function resolveLink(request: NextRequest, key: string): Promise<NextResponse> {
   const domain = request.headers.get("host")?.split(":")[0] || "mtiny.link";
-  const normalizedKey = key.toLowerCase();
 
   // 0. Validate domain is known (default domain bypasses check for zero overhead)
   const redisClient = getRedis();
   const DEFAULT_DOMAIN = "mtiny.link";
   let domainNotFoundUrl: string | null = null;
+  let domainCaseSensitive = false;
+
+  interface CachedDomainInfo {
+    valid: boolean;
+    caseSensitive: boolean;
+    notFoundUrl: string | null;
+  }
 
   if (domain !== DEFAULT_DOMAIN) {
     let domainValid = false;
-    const domainCacheKey = `domain:valid:${domain}`;
+    const domainCacheKey = `domain:info:${domain}`;
 
     // Check Redis cache first
     if (redisClient) {
       try {
-        domainValid = (await redisClient.get<string>(domainCacheKey)) === "1";
+        const cached = await redisClient.get<CachedDomainInfo>(domainCacheKey);
+        if (cached && cached.valid) {
+          domainValid = true;
+          domainCaseSensitive = cached.caseSensitive;
+          domainNotFoundUrl = cached.notFoundUrl;
+        }
       } catch {
         // Redis failure is non-fatal
       }
@@ -74,15 +85,24 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
           return NextResponse.redirect(new URL("/", request.url), { status: 302 });
         }
         domainNotFoundUrl = domainRecord.notFoundUrl ?? null;
-        // Cache valid domain in Redis (TTL: 5 minutes)
+        domainCaseSensitive = domainRecord.caseSensitive ?? false;
+        // Cache valid domain info in Redis (TTL: 5 minutes)
         if (redisClient) {
-          redisClient.set(domainCacheKey, "1", { ex: 300 }).catch(() => {});
+          const domainInfo: CachedDomainInfo = {
+            valid: true,
+            caseSensitive: domainCaseSensitive,
+            notFoundUrl: domainNotFoundUrl,
+          };
+          redisClient.set(domainCacheKey, domainInfo, { ex: 300 }).catch(() => {});
         }
       } catch {
         // If DB check fails, still try to resolve the link (graceful degradation)
       }
     }
   }
+
+  // Normalize key based on domain case sensitivity setting
+  const normalizedKey = domainCaseSensitive ? key : key.toLowerCase();
 
   // 1. Try Redis cache first
   let linkData: CachedLink | null = null;
