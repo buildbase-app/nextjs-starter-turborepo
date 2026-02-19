@@ -6,6 +6,7 @@ import { prisma } from "../index";
 import type { Link } from "@prisma/client";
 import type { UpdateLinkInput } from "./types";
 import { KEY_PATTERN, MAX_KEY_LENGTH, MAX_TAGS_PER_LINK } from "./constants";
+import { hashPassword } from "@cms/shortlink";
 
 /**
  * Update an existing link
@@ -56,7 +57,9 @@ export async function updateLink(id: string, workspaceId: string, data: UpdateLi
   if (data.utmContent !== undefined) updateData.utmContent = data.utmContent;
   if (data.expiresAt !== undefined) updateData.expiresAt = data.expiresAt;
   if (data.expiredUrl !== undefined) updateData.expiredUrl = data.expiredUrl;
-  if (data.password !== undefined) updateData.password = data.password;
+  if (data.password !== undefined) {
+    updateData.password = data.password !== null ? await hashPassword(data.password) : null;
+  }
   if (data.archived !== undefined) updateData.archived = data.archived;
 
   // Validate folder if provided
@@ -91,7 +94,7 @@ export async function updateLink(id: string, workspaceId: string, data: UpdateLi
     }
 
     // Update link and tags in a transaction
-    return prisma.$transaction(async (tx) => {
+    return prisma.$transaction(async tx => {
       // Delete existing tag assignments
       await tx.linkTagAssignment.deleteMany({
         where: { linkId: id },
@@ -100,7 +103,7 @@ export async function updateLink(id: string, workspaceId: string, data: UpdateLi
       // Create new tag assignments
       if (uniqueTagIds.length > 0) {
         await Promise.all(
-          uniqueTagIds.map((tagId) =>
+          uniqueTagIds.map(tagId =>
             tx.linkTagAssignment.create({
               data: { linkId: id, tagId },
             })

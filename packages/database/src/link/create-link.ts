@@ -7,6 +7,7 @@ import type { Link } from "@prisma/client";
 import type { CreateLinkInput } from "./types";
 import { DEFAULT_KEY_LENGTH, KEY_PATTERN, MAX_KEY_LENGTH, MAX_TAGS_PER_LINK } from "./constants";
 import { isDomainValidForWorkspace } from "../domain/get-domain";
+import { hashPassword } from "@cms/shortlink";
 
 /**
  * Generate a random alphanumeric key of given length
@@ -110,7 +111,7 @@ export async function createLink(data: CreateLinkInput): Promise<Link> {
         utmContent: data.utmContent || null,
         expiresAt: data.expiresAt || null,
         expiredUrl: data.expiredUrl || null,
-        password: data.password || null,
+        password: data.password ? await hashPassword(data.password) : null,
         ios: data.ios || null,
         android: data.android || null,
         geo: data.geo || undefined,

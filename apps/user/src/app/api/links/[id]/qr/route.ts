@@ -10,6 +10,13 @@ interface RouteParams {
 
 /**
  * GET /api/links/[id]/qr - Generate QR code for a link
+ *
+ * Query params:
+ *  - size: 64-4096 (default 1024)
+ *  - fgColor: hex color (default #000000)
+ *  - bgColor: hex color (default #ffffff)
+ *  - level: L|M|Q|H (default Q)
+ *  - format: json|svg|png (default json)
  */
 async function handleGET(request: NextRequest, { params }: RouteParams): Promise<NextResponse> {
   try {
@@ -35,6 +42,7 @@ async function handleGET(request: NextRequest, { params }: RouteParams): Promise
     const fgColor = searchParams.get("fgColor") || "#000000";
     const bgColor = searchParams.get("bgColor") || "#ffffff";
     const level = searchParams.get("level") || "Q";
+    const format = searchParams.get("format") || "json";
 
     const validLevels = ["L", "M", "Q", "H"];
     if (!validLevels.includes(level)) {
@@ -45,21 +53,38 @@ async function handleGET(request: NextRequest, { params }: RouteParams): Promise
     }
 
     if (size < 64 || size > 4096) {
-      return NextResponse.json(
-        { success: false, message: "Size must be between 64 and 4096" },
-        { status: 400 }
-      );
+      return NextResponse.json({ success: false, message: "Size must be between 64 and 4096" }, { status: 400 });
     }
 
     const qrUrl = `${link.shortLink}?qr=1`;
+    const qrProps = { value: qrUrl, size, fgColor, bgColor, level };
 
-    const svgDataUri = await getQRAsSVGDataUri({
-      value: qrUrl,
-      size,
-      fgColor,
-      bgColor,
-      level,
-    });
+    // SVG binary download
+    if (format === "svg") {
+      const { getQRAsSVGString } = await import("@cms/qr/svg-string");
+      const svgString = getQRAsSVGString(qrProps);
+      return new NextResponse(svgString, {
+        headers: {
+          "Content-Type": "image/svg+xml",
+          "Content-Disposition": `attachment; filename="${link.key}-qr.svg"`,
+        },
+      });
+    }
+
+    // PNG binary download
+    if (format === "png") {
+      const { getQRAsPng } = await import("@cms/qr/server");
+      const pngBuffer = getQRAsPng(qrProps);
+      return new NextResponse(pngBuffer, {
+        headers: {
+          "Content-Type": "image/png",
+          "Content-Disposition": `attachment; filename="${link.key}-qr.png"`,
+        },
+      });
+    }
+
+    // Default: JSON with SVG data URI
+    const svgDataUri = await getQRAsSVGDataUri(qrProps);
 
     return NextResponse.json({
       success: true,

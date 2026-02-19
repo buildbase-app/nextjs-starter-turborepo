@@ -86,6 +86,9 @@ export interface LinkWithDetails {
   expiresAt: string | null;
   expiredUrl: string | null;
   password: string | null;
+  ios: string | null;
+  android: string | null;
+  geo: Record<string, string> | null;
   folderId: string | null;
   clicks: number;
   lastClicked: string | null;

@@ -8,12 +8,17 @@
     ".": "./src/index.ts",
     "./svg": "./src/qr-svg.tsx",
     "./canvas": "./src/qr-canvas.tsx",
-    "./codegen": "./src/codegen.ts"
+    "./codegen": "./src/codegen.ts",
+    "./svg-string": "./src/get-qr-as-svg-string.ts",
+    "./server": "./src/get-qr-as-png.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
   },
   "peerDependencies": {
     "react": "^19",

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getLinkByDomainKey } from "@cms/database";
-import { detectBot, detectQr, buildTargetUrl } from "@cms/shortlink";
+import { getLinkByDomainKey, ROOT_LINK_KEY } from "@cms/database";
+import { detectBot, detectQr, detectDevice, buildTargetUrl } from "@cms/shortlink";
 import { recordClickEvent } from "./record-click";
 
 // Simple in-memory + Redis cache approach
@@ -31,6 +31,10 @@ interface CachedLink {
   utmContent: string | null;
   expiresAt: string | null;
   expiredUrl: string | null;
+  password: string | null;
+  ios: string | null;
+  android: string | null;
+  geo: Record<string, string> | null;
   archived: boolean;
   workspaceId: string;
 }
@@ -42,6 +46,8 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   // 0. Validate domain is known (default domain bypasses check for zero overhead)
   const redisClient = getRedis();
   const DEFAULT_DOMAIN = "mtiny.link";
+  let domainNotFoundUrl: string | null = null;
+
   if (domain !== DEFAULT_DOMAIN) {
     let domainValid = false;
     const domainCacheKey = `domain:valid:${domain}`;
@@ -63,6 +69,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         if (!domainRecord || !domainRecord.verified) {
           return NextResponse.redirect(new URL("/", request.url), { status: 302 });
         }
+        domainNotFoundUrl = domainRecord.notFoundUrl ?? null;
         // Cache valid domain in Redis (TTL: 5 minutes)
         if (redisClient) {
           redisClient.set(domainCacheKey, "1", { ex: 300 }).catch(() => {});
@@ -90,6 +97,13 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     try {
       const link = await getLinkByDomainKey(domain, normalizedKey);
       if (!link) {
+        // For _root key: use domain's notFoundUrl or show default page (avoid redirect loop)
+        if (normalizedKey === ROOT_LINK_KEY) {
+          if (domainNotFoundUrl) {
+            return NextResponse.redirect(domainNotFoundUrl, { status: 302 });
+          }
+          return NextResponse.next();
+        }
         return NextResponse.redirect(new URL("/", request.url), { status: 302 });
       }
 
@@ -104,7 +118,11 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         utmTerm: link.utmTerm,
         utmContent: link.utmContent,
         expiresAt: link.expiresAt,
-        expiredUrl: (link as unknown as { expiredUrl: string | null }).expiredUrl ?? null,
+        expiredUrl: link.expiredUrl ?? null,
+        password: link.password ?? null,
+        ios: link.ios ?? null,
+        android: link.android ?? null,
+        geo: link.geo ?? null,
         archived: link.archived,
         workspaceId: (link as unknown as { workspaceId: string }).workspaceId,
       };
@@ -131,8 +149,36 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     return NextResponse.redirect(new URL("/", request.url), { status: 302 });
   }
 
-  // 5. Build target URL with UTM params
-  const targetUrl = buildTargetUrl(linkData.url, {
+  // 5. Check if password-protected
+  if (linkData.password) {
+    const passwordUrl = new URL("/password", request.url);
+    passwordUrl.searchParams.set("domain", linkData.domain);
+    passwordUrl.searchParams.set("key", linkData.key);
+    return NextResponse.redirect(passwordUrl.toString(), { status: 302 });
+  }
+
+  // 6. Resolve target URL with geo/device targeting (priority: geo > device > default)
+  let resolvedUrl = linkData.url;
+
+  if (linkData.geo && typeof linkData.geo === "object") {
+    const country = request.headers.get("x-vercel-ip-country");
+    if (country && linkData.geo[country]) {
+      resolvedUrl = linkData.geo[country]!;
+    }
+  }
+
+  if (resolvedUrl === linkData.url) {
+    const ua = request.headers.get("user-agent") || "";
+    const device = detectDevice(ua);
+    if (device === "ios" && linkData.ios) {
+      resolvedUrl = linkData.ios;
+    } else if (device === "android" && linkData.android) {
+      resolvedUrl = linkData.android;
+    }
+  }
+
+  // 7. Build target URL with UTM params
+  const targetUrl = buildTargetUrl(resolvedUrl, {
     source: linkData.utmSource,
     medium: linkData.utmMedium,
     campaign: linkData.utmCampaign,
@@ -140,7 +186,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     content: linkData.utmContent,
   });
 
-  // 6. Record click (non-blocking)
+  // 8. Record click (non-blocking)
   const userAgent = request.headers.get("user-agent") || "";
   const isBot = detectBot(userAgent);
   const isQr = detectQr(request.url);
@@ -154,6 +200,6 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     }).catch(() => {}); // Fire-and-forget
   }
 
-  // 7. Redirect to target URL
+  // 9. Redirect to target URL
   return NextResponse.redirect(targetUrl, { status: 302 });
 }
