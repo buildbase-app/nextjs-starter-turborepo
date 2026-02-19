@@ -44,6 +44,7 @@ interface CachedLink {
   testVariants: TestVariant[] | null;
   testStartedAt: string | null;
   testCompletedAt: string | null;
+  rewrite: boolean;
   archived: boolean;
   workspaceId: string;
 }
@@ -170,6 +171,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         testVariants: (link.testVariants as TestVariant[]) ?? null,
         testStartedAt: link.testStartedAt ?? null,
         testCompletedAt: link.testCompletedAt ?? null,
+        rewrite: link.rewrite ?? false,
         archived: link.archived,
         workspaceId: (link as unknown as { workspaceId: string }).workspaceId,
       };
@@ -287,7 +289,14 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     }).catch(() => {}); // Fire-and-forget
   }
 
-  // 9. Redirect to target URL (301 for root links, 302 for short links)
+  // 9. URL cloaking: serve destination in an iframe so the browser URL stays unchanged
+  if (linkData.rewrite) {
+    const cloakedUrl = new URL("/cloaked", request.url);
+    cloakedUrl.searchParams.set("url", targetUrl);
+    return NextResponse.rewrite(cloakedUrl);
+  }
+
+  // 10. Redirect to target URL (301 for root links, 302 for short links)
   const redirectStatus = normalizedKey === ROOT_LINK_KEY ? 301 : 302;
   return NextResponse.redirect(targetUrl, { status: redirectStatus });
 }

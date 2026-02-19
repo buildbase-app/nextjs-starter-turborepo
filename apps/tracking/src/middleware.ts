@@ -13,7 +13,8 @@ export async function middleware(request: NextRequest) {
     pathname === "/favicon.ico" ||
     pathname === "/password" ||
     pathname === "/inspect" ||
-    pathname === "/stats"
+    pathname === "/stats" ||
+    pathname === "/cloaked"
   ) {
     return NextResponse.next();
   }
