@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveLink } from "./lib/resolve-link";
+import { resolveWellKnown } from "./lib/resolve-well-known";
 
 const ROOT_LINK_KEY = "_root";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Handle .well-known paths for deep linking
+  if (pathname.startsWith("/.well-known/")) {
+    const wellKnownPath = pathname.replace("/.well-known/", "");
+    return resolveWellKnown(request, wellKnownPath);
+  }
 
   // Skip internal paths and pages served by the app
   if (
