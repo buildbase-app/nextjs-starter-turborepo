@@ -145,6 +145,25 @@ export interface ITimeseriesPoint {
   clicks: number;
 }
 
+export interface ILinkComment {
+  id: string;
+  content: string;
+  userId: string;
+  userName?: string;
+  userImage?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ILinkComment {
+  id: string;
+  content: string;
+  userId: string;
+  userName?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export class ShortLinkService extends ApiController {
   protected urlPath = "/links";
 
@@ -326,6 +345,70 @@ export class ShortLinkService extends ApiController {
   }): Promise<IBulkOperationResult> {
     const response = await this.post("/links/bulk", {}, {}, params);
     return response.data.data;
+  }
+
+  // ============================================================================
+  // Link Comments
+  // ============================================================================
+
+  async getLinkComments(linkId: string): Promise<ILinkComment[]> {
+    const response = await this.get(`/links/${linkId}/comments`, {}, {});
+    return response.data.data;
+  }
+
+  async createLinkComment(linkId: string, content: string): Promise<ILinkComment> {
+    const response = await this.post(`/links/${linkId}/comments`, {}, {}, { content });
+    return response.data.data;
+  }
+
+  // ============================================================================
+  // Export
+  // ============================================================================
+
+  async exportLinks(params?: ILinkListParams): Promise<Blob> {
+    const query: Record<string, string> = {};
+    if (params?.search) query.search = params.search;
+    if (params?.domain) query.domain = params.domain;
+    if (params?.tagIds?.length) query.tagIds = params.tagIds.join(",");
+    if (params?.archived !== undefined) query.archived = String(params.archived);
+    if (params?.folderId !== undefined) query.folderId = params.folderId === null ? "null" : params.folderId;
+
+    const response = await this.get("/links/export", query);
+    return response.data;
+  }
+
+  // ============================================================================
+  // Analytics
+  // ============================================================================
+
+  // ============================================================================
+  // Link Comments
+  // ============================================================================
+
+  async getLinkComments(linkId: string): Promise<ILinkComment[]> {
+    const response = await this.get(`/links/${linkId}/comments`, {}, {});
+    return response.data.data;
+  }
+
+  async createLinkComment(linkId: string, content: string): Promise<ILinkComment> {
+    const response = await this.post(`/links/${linkId}/comments`, {}, {}, { content });
+    return response.data.data;
+  }
+
+  // ============================================================================
+  // Export
+  // ============================================================================
+
+  async exportLinks(params?: ILinkListParams): Promise<Blob> {
+    const query: Record<string, string> = {};
+    if (params?.search) query.search = params.search;
+    if (params?.domain) query.domain = params.domain;
+    if (params?.tagIds?.length) query.tagIds = params.tagIds.join(",");
+    if (params?.archived !== undefined) query.archived = String(params.archived);
+    if (params?.folderId !== undefined) query.folderId = params.folderId === null ? "null" : params.folderId!;
+
+    const response = await this.get("/links/export", query, {});
+    return response.data;
   }
 
   // ============================================================================
