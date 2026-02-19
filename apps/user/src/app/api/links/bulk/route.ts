@@ -4,6 +4,8 @@ import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getLinkById, updateLink, deleteLink } from "@cms/database";
 import { bulkOperationSchema } from "@/lib/validations/link";
 import { invalidateLinkCache } from "@/lib/cache/link-cache";
+import { applyRateLimit } from "@cms/api-helpers/middleware/rate-limit-helper";
+import { RATE_LIMIT_CONFIGS } from "@cms/cache/factory";
 
 /**
  * POST /api/links/bulk - Bulk operations on links
@@ -192,7 +194,6 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       },
     });
   } catch (error) {
-    console.error("Error in bulk operation:", error);
     const message = error instanceof Error ? error.message : "Failed to perform bulk operation";
     const status =
       error instanceof Error &&
@@ -203,5 +204,7 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-// POST: Allow admins and editors to perform bulk operations
-export const POST = withPermissionCheck(handlePOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);
+// POST: Allow admins and editors to perform bulk operations (rate-limited)
+const rateLimitedPOST = (request: NextRequest, ...args: any[]) =>
+  applyRateLimit(request, handlePOST, { config: RATE_LIMIT_CONFIGS.STRICT }, ...args);
+export const POST = withPermissionCheck(rateLimitedPOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);

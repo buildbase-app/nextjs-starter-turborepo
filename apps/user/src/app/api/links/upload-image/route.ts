@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
+import { applyRateLimit } from "@cms/api-helpers/middleware/rate-limit-helper";
+import { RATE_LIMIT_CONFIGS } from "@cms/cache/factory";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"];
@@ -77,4 +79,6 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export const POST = withPermissionCheck(handlePOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);
+const rateLimitedPOST = (request: NextRequest, ...args: any[]) =>
+  applyRateLimit(request, handlePOST, { config: RATE_LIMIT_CONFIGS.STRICT }, ...args);
+export const POST = withPermissionCheck(rateLimitedPOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);

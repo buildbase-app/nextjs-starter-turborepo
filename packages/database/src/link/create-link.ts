@@ -8,23 +8,14 @@ import type { CreateLinkInput } from "./types";
 import { DEFAULT_KEY_LENGTH, KEY_PATTERN, MAX_KEY_LENGTH, MAX_TAGS_PER_LINK, RESERVED_KEYS } from "./constants";
 import { isDomainValidForWorkspace } from "../domain/get-domain";
 import { isKeyAllowed } from "../registered-domain/key-validation";
-import { hashPassword } from "@cms/shortlink";
-
-/**
- * Generate a random alphanumeric key of given length
- */
-function generateRandomKey(length: number = DEFAULT_KEY_LENGTH): string {
-  return Math.random()
-    .toString(36)
-    .substring(2, 2 + length);
-}
+import { hashPassword, generateKey } from "@cms/shortlink";
 
 /**
  * Create a new short link
  */
 export async function createLink(data: CreateLinkInput): Promise<Link> {
   // Generate or validate key
-  let key = data.key?.trim() || generateRandomKey();
+  let key = data.key?.trim() || generateKey(DEFAULT_KEY_LENGTH);
 
   // Validate key format
   if (key.length > MAX_KEY_LENGTH) {
@@ -74,7 +65,7 @@ export async function createLink(data: CreateLinkInput): Promise<Link> {
         where: { domain_key: { domain: data.domain, key } },
       });
       if (!existing) break;
-      key = generateRandomKey();
+      key = generateKey(DEFAULT_KEY_LENGTH);
       attempts++;
     }
     if (attempts >= maxAttempts) {

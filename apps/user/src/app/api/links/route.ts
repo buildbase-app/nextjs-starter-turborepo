@@ -3,6 +3,8 @@ import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { listLinks, createLink } from "@cms/database";
 import { createLinkSchema } from "@/lib/validations/link";
+import { applyRateLimit } from "@cms/api-helpers/middleware/rate-limit-helper";
+import { RATE_LIMIT_CONFIGS } from "@cms/cache/factory";
 
 /**
  * GET /api/links - List links
@@ -153,5 +155,7 @@ export const GET = withPermissionCheck(handleGET, [
   WORKSPACE_ROLES.VIEWER,
 ]);
 
-// POST: Allow admins and editors to create links
-export const POST = withPermissionCheck(handlePOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);
+// POST: Allow admins and editors to create links (rate-limited)
+const rateLimitedPOST = (request: NextRequest, ...args: any[]) =>
+  applyRateLimit(request, handlePOST, { config: RATE_LIMIT_CONFIGS.API }, ...args);
+export const POST = withPermissionCheck(rateLimitedPOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);
