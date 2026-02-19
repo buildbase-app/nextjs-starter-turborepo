@@ -70,9 +70,7 @@
     "VERCEL_ENV",
     "VERCEL_AUTH_TOKEN",
     "VERCEL_PROJECT_ID",
-    "VERCEL_TEAM_ID",
-
-    "NEXT_PUBLIC_TRACKING_APP_URL"
+    "VERCEL_TEAM_ID"
   ],
   "globalDependencies": [],
   "tasks": {
