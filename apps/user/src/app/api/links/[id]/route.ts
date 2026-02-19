@@ -83,6 +83,11 @@ async function handlePATCH(request: NextRequest, { params }: RouteParams): Promi
       expiresAt: expiresAtStr ? new Date(expiresAtStr) : expiresAtStr === null ? null : undefined,
     });
 
+    // Dispatch webhook
+    import("@/lib/webhooks/dispatch").then(({ dispatchWebhook }) => {
+      dispatchWebhook("link.updated", workspaceId, { link }).catch(() => {});
+    });
+
     // Invalidate cache for old key
     invalidateLinkCache(existingLink.domain, existingLink.key).catch(() => {});
     // If key changed, invalidate new key too
@@ -126,6 +131,13 @@ async function handleDELETE(request: NextRequest, { params }: RouteParams): Prom
 
     // Delete link using service
     await deleteLink(id, workspaceId);
+
+    // Dispatch webhook
+    import("@/lib/webhooks/dispatch").then(({ dispatchWebhook }) => {
+      dispatchWebhook("link.deleted", workspaceId, { id, domain: existingLink.domain, key: existingLink.key }).catch(
+        () => {}
+      );
+    });
 
     // Invalidate cache
     invalidateLinkCache(existingLink.domain, existingLink.key).catch(() => {});

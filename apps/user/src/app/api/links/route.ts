@@ -107,6 +107,11 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       userId,
     });
 
+    // Dispatch webhook
+    import("@/lib/webhooks/dispatch").then(({ dispatchWebhook }) => {
+      dispatchWebhook("link.created", workspaceId, { link }).catch(() => {});
+    });
+
     return NextResponse.json({
       success: true,
       data: link,
