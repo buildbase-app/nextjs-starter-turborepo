@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLinkByDomainKey, ROOT_LINK_KEY } from "@cms/database";
-import { detectBot, detectQr, detectDevice, buildTargetUrl, selectVariant, generateIdentityHash } from "@cms/shortlink";
+import {
+  detectBot,
+  detectQr,
+  detectDevice,
+  buildTargetUrl,
+  selectVariant,
+  generateIdentityHash,
+  isCustomScheme,
+} from "@cms/shortlink";
 import type { TestVariant } from "@cms/shortlink";
 import { recordClickEvent } from "./record-click";
 import { LRUCache } from "lru-cache";
@@ -267,7 +275,23 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     }
   }
 
-  // 7. Build target URL with UTM params
+  // 7. Custom URI scheme: skip UTM params and redirect directly
+  if (isCustomScheme(resolvedUrl)) {
+    // Record click first (non-blocking)
+    const isQr = detectQr(request.url);
+    if (!isBot) {
+      recordClickEvent({
+        linkId: linkData.id,
+        workspaceId: linkData.workspaceId,
+        request,
+        trigger: isQr ? "qr" : "link",
+        variantUrl,
+      }).catch(() => {});
+    }
+    return NextResponse.redirect(resolvedUrl, { status: 302 });
+  }
+
+  // 8. Build target URL with UTM params
   const targetUrl = buildTargetUrl(resolvedUrl, {
     source: linkData.utmSource,
     medium: linkData.utmMedium,
@@ -276,7 +300,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     content: linkData.utmContent,
   });
 
-  // 8. Record click (non-blocking)
+  // 9. Record click (non-blocking)
   const isQr = detectQr(request.url);
 
   if (!isBot) {
@@ -289,14 +313,14 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     }).catch(() => {}); // Fire-and-forget
   }
 
-  // 9. URL cloaking: serve destination in an iframe so the browser URL stays unchanged
+  // 10. URL cloaking: serve destination in an iframe so the browser URL stays unchanged
   if (linkData.rewrite) {
     const cloakedUrl = new URL("/cloaked", request.url);
     cloakedUrl.searchParams.set("url", targetUrl);
     return NextResponse.rewrite(cloakedUrl);
   }
 
-  // 10. Redirect to target URL (301 for root links, 302 for short links)
+  // 11. Redirect to target URL (301 for root links, 302 for short links)
   const redirectStatus = normalizedKey === ROOT_LINK_KEY ? 301 : 302;
   return NextResponse.redirect(targetUrl, { status: redirectStatus });
 }
