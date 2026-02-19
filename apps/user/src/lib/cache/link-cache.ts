@@ -1,48 +1,32 @@
-import { Redis } from "@upstash/redis";
-
-let redis: Redis | null = null;
-
-function getRedis(): Redis | null {
-  if (redis) return redis;
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  redis = new Redis({ url, token });
-  return redis;
-}
+import { defaultCacheService } from "@cms/cache/factory";
 
 /**
- * Invalidate a single link's Redis cache.
+ * Invalidate a single link's cache.
  * Fire-and-forget — cache invalidation failure is non-fatal.
  */
 export async function invalidateLinkCache(domain: string, key: string): Promise<void> {
-  const redisClient = getRedis();
-  if (!redisClient) return;
-
   const normalizedKey = key.toLowerCase();
   const cacheKey = `link:${domain}:${normalizedKey}`;
   try {
-    await redisClient.del(cacheKey);
+    await defaultCacheService.delete(cacheKey);
   } catch {
     // Cache invalidation failure is non-fatal
   }
 }
 
 /**
- * Invalidate multiple links' Redis cache using pipeline.
+ * Invalidate multiple links' cache using batch delete.
  * Fire-and-forget — cache invalidation failure is non-fatal.
  */
 export async function invalidateLinkCacheMany(links: ReadonlyArray<{ domain: string; key: string }>): Promise<void> {
-  const redisClient = getRedis();
-  if (!redisClient || links.length === 0) return;
+  if (links.length === 0) return;
 
   try {
-    const pipeline = redisClient.pipeline();
-    for (const link of links) {
+    const keys = links.map(link => {
       const normalizedKey = link.key.toLowerCase();
-      pipeline.del(`link:${link.domain}:${normalizedKey}`);
-    }
-    await pipeline.exec();
+      return `link:${link.domain}:${normalizedKey}`;
+    });
+    await defaultCacheService.deleteMany(keys);
   } catch {
     // Cache invalidation failure is non-fatal
   }

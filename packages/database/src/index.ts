@@ -77,3 +77,12 @@ export * from "./utm-template";
 
 // Export webhook service functions
 export * from "./webhook";
+
+// Export fraud event service functions
+export * from "./fraud-event";
+
+// Export activity log service functions
+export * from "./activity-log";
+
+// Export registered domain service functions
+export * from "./registered-domain";

@@ -8,26 +8,12 @@ import {
   selectVariant,
   generateIdentityHash,
   isCustomScheme,
+  detectFraud,
+  escapeHtml,
 } from "@cms/shortlink";
 import type { TestVariant } from "@cms/shortlink";
 import { recordClickEvent } from "./record-click";
-import { LRUCache } from "lru-cache";
-
-// Simple in-memory LRU + Redis cache approach
-// Note: We use @upstash/redis directly here for fine-grained control
-
-import { Redis } from "@upstash/redis";
-
-let redis: Redis | null = null;
-
-function getRedis(): Redis | null {
-  if (redis) return redis;
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  redis = new Redis({ url, token });
-  return redis;
-}
+import { defaultCacheService } from "@cms/cache/factory";
 
 interface CachedLink {
   id: string;
@@ -60,16 +46,10 @@ interface CachedLink {
   workspaceId: string;
 }
 
-const linkLruCache = new LRUCache<string, CachedLink>({
-  max: 5000,
-  ttl: 3000, // 3 seconds
-});
-
 export async function resolveLink(request: NextRequest, key: string): Promise<NextResponse> {
   const domain = request.headers.get("host")?.split(":")[0] || "mtiny.link";
 
   // 0. Validate domain is known (default domain bypasses check for zero overhead)
-  const redisClient = getRedis();
   const DEFAULT_DOMAIN = "mtiny.link";
   let domainNotFoundUrl: string | null = null;
   let domainCaseSensitive = false;
@@ -86,19 +66,17 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     let domainValid = false;
     const domainCacheKey = `domain:info:${domain}`;
 
-    // Check Redis cache first
-    if (redisClient) {
-      try {
-        const cached = await redisClient.get<CachedDomainInfo>(domainCacheKey);
-        if (cached && cached.valid) {
-          domainValid = true;
-          domainCaseSensitive = cached.caseSensitive;
-          domainNotFoundUrl = cached.notFoundUrl;
-          domainBanned = cached.banned ?? false;
-        }
-      } catch {
-        // Redis failure is non-fatal
+    // Check cache first
+    try {
+      const result = await defaultCacheService.get<CachedDomainInfo>(domainCacheKey);
+      if (result.data && result.data.valid) {
+        domainValid = true;
+        domainCaseSensitive = result.data.caseSensitive;
+        domainNotFoundUrl = result.data.notFoundUrl;
+        domainBanned = result.data.banned ?? false;
       }
+    } catch {
+      // Cache failure is non-fatal
     }
 
     // If not cached, check DB
@@ -111,18 +89,15 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         }
         domainNotFoundUrl = domainRecord.notFoundUrl ?? null;
         domainCaseSensitive = domainRecord.caseSensitive ?? false;
-        // Workspace banned check placeholder — would require additional query via domainRecord.workspaceId
         domainBanned = false;
-        // Cache valid domain info in Redis (TTL: 5 minutes)
-        if (redisClient) {
-          const domainInfo: CachedDomainInfo = {
-            valid: true,
-            caseSensitive: domainCaseSensitive,
-            notFoundUrl: domainNotFoundUrl,
-            banned: domainBanned,
-          };
-          redisClient.set(domainCacheKey, domainInfo, { ex: 300 }).catch(() => {});
-        }
+        // Cache valid domain info (TTL: 5 minutes)
+        const domainInfo: CachedDomainInfo = {
+          valid: true,
+          caseSensitive: domainCaseSensitive,
+          notFoundUrl: domainNotFoundUrl,
+          banned: domainBanned,
+        };
+        defaultCacheService.set(domainCacheKey, domainInfo, { ttl: 300 }).catch(() => {});
       } catch {
         // If DB check fails, still try to resolve the link (graceful degradation)
       }
@@ -137,22 +112,15 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   // Normalize key based on domain case sensitivity setting
   const normalizedKey = domainCaseSensitive ? key : key.toLowerCase();
 
-  // 1. Try LRU in-memory cache, then Redis cache
+  // 1. Try cache (CacheService has built-in LRU fallback)
   let linkData: CachedLink | null = null;
   const cacheKey = `link:${domain}:${normalizedKey}`;
 
-  const lruHit = linkLruCache.get(cacheKey);
-  if (lruHit) {
-    linkData = lruHit;
-  } else if (redisClient) {
-    try {
-      linkData = await redisClient.get<CachedLink>(cacheKey);
-      if (linkData) {
-        linkLruCache.set(cacheKey, linkData);
-      }
-    } catch {
-      // Redis failure is non-fatal, fall through to DB
-    }
+  try {
+    const result = await defaultCacheService.get<CachedLink>(cacheKey);
+    linkData = result.data;
+  } catch {
+    // Cache failure is non-fatal, fall through to DB
   }
 
   // 2. If not cached, query MongoDB
@@ -201,11 +169,8 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         workspaceId: (link as unknown as { workspaceId: string }).workspaceId,
       };
 
-      // Cache in LRU (in-memory) and Redis
-      linkLruCache.set(cacheKey, linkData);
-      if (redisClient) {
-        redisClient.set(cacheKey, linkData, { ex: 3600 }).catch(() => {});
-      }
+      // Cache in CacheService (1 hour TTL)
+      defaultCacheService.set(cacheKey, linkData, { ttl: 3600 }).catch(() => {});
     } catch {
       return NextResponse.redirect(new URL("/", request.url), { status: 302 });
     }
@@ -229,13 +194,35 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     return NextResponse.redirect(new URL("/", request.url), { status: 302 });
   }
 
-  // 4.5. OG proxy: serve HTML with meta tags to bots
+  // 4.5. Check dub-no-track header and HEAD request
+  const skipTracking = request.headers.get("dub-no-track") === "1" || request.method === "HEAD";
+
+  // 4.6. OG proxy: serve HTML with meta tags to bots
   const userAgent = request.headers.get("user-agent") || "";
   const isBot = detectBot(userAgent);
 
+  // 4.7. Fraud detection
+  if (!isBot && !skipTracking) {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const referer = request.headers.get("referer") || "(direct)";
+    const fraudResult = detectFraud({ ip, userAgent, referer });
+    if (fraudResult.isFraud) {
+      // Log fraud event (non-blocking) — import dynamically to avoid circular deps
+      import("@cms/database").then(({ createFraudEvent }) => {
+        createFraudEvent({
+          linkId: linkData!.id,
+          workspaceId: linkData!.workspaceId,
+          type: fraudResult.type || "suspicious_pattern",
+          ip,
+          userAgent,
+          referer,
+          reason: fraudResult.reason || "Fraud detected",
+        }).catch(() => {});
+      });
+    }
+  }
+
   if (linkData.proxy && isBot) {
-    const escapeHtml = (s: string) =>
-      s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const title = escapeHtml(linkData.title || "");
     const description = escapeHtml(linkData.description || "");
     const html = [
@@ -305,7 +292,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   if (isCustomScheme(resolvedUrl)) {
     // Record click first (non-blocking)
     const isQr = detectQr(request.url);
-    if (!isBot) {
+    if (!isBot && !skipTracking) {
       recordClickEvent({
         linkId: linkData.id,
         workspaceId: linkData.workspaceId,
@@ -327,10 +314,10 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     content: linkData.utmContent,
   });
 
-  // 9. Record click (non-blocking)
+  // 9. Record click (non-blocking) — skip for bots, HEAD requests, and dub-no-track
   const isQr = detectQr(request.url);
 
-  if (!isBot) {
+  if (!isBot && !skipTracking) {
     recordClickEvent({
       linkId: linkData.id,
       workspaceId: linkData.workspaceId,
@@ -354,5 +341,6 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   if (!linkData.doIndex) {
     response.headers.set("X-Robots-Tag", "noindex");
   }
+  response.headers.set("X-Content-Type-Options", "nosniff");
   return response;
 }

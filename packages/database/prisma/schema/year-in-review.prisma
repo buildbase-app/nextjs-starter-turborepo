@@ -1,0 +1,31 @@
+model YearInReview {
+  id          String @id @default(auto()) @map("_id") @db.ObjectId
+  workspaceId String @db.ObjectId
+  year        Int
+
+  // Summary stats
+  totalClicks     Int     @default(0)
+  totalLinks      Int     @default(0)
+  totalLeads      Int     @default(0)
+  totalSales      Int     @default(0)
+  totalSaleAmount Float   @default(0)
+
+  // Top performers
+  topLinks    Json? // [{ linkId, clicks, url, key }]
+  topCountries Json? // [{ country, clicks }]
+  topReferrers Json? // [{ referer, clicks }]
+  topDevices   Json? // [{ device, clicks }]
+  topBrowsers  Json? // [{ browser, clicks }]
+
+  // Growth
+  clickGrowthPercent Float? // year-over-year growth
+  linkGrowthPercent  Float?
+
+  // Timestamps
+  generatedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@unique([workspaceId, year])
+  @@index([workspaceId])
+  @@map("year_in_reviews")
+}

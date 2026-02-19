@@ -35,6 +35,20 @@ model ClickEvent {
   // Bot detection
   isBot Boolean @default(false)
 
+  // Extended geo data
+  continent String?
+  latitude  Float?
+  longitude Float?
+
+  // Extended device data
+  browserVersion String?
+  osVersion      String?
+  deviceVendor   String?
+  deviceModel    String?
+
+  // Server metadata
+  vercelRegion String?
+
   // Workspace (denormalized for query performance)
   workspaceId String @db.ObjectId
 

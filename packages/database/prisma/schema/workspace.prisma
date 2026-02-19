@@ -36,6 +36,12 @@ model Workspace {
   // Default domain
   defaultDomain String?
 
+  // Feature flags
+  featureFlags Json? // { "abTesting": true, "conversions": true, "webhooks": true, etc. }
+
+  // Activity logs
+  activityLogs ActivityLog[]
+
   // Domain relationships
   domains Domain[]
 

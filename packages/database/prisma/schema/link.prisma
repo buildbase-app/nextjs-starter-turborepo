@@ -49,6 +49,14 @@ model Link {
   clicks      Int       @default(0)
   lastClicked DateTime?
 
+  // Conversion counters (denormalized)
+  leads      Int   @default(0)
+  sales      Int   @default(0)
+  saleAmount Float @default(0)
+
+  // Conversion tracking flag
+  trackConversion Boolean @default(false)
+
   // Relationships
   workspaceId String    @db.ObjectId
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -73,6 +81,8 @@ model Link {
   saleEvents SaleEvent[]
 
   webhooks LinkWebhook[]
+
+  dashboard Dashboard?
 
   // Timestamps
   createdAt DateTime @default(now())

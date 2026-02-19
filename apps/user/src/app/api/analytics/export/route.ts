@@ -2,26 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getClickExportData } from "@cms/database";
-import type { ClickStatsFilters } from "@cms/database";
-
-function parseDate(value: string | null): Date | undefined {
-  if (!value) return undefined;
-  const date = new Date(value);
-  if (isNaN(date.getTime())) return undefined;
-  return date;
-}
-
-function parseTrigger(value: string | null): "link" | "qr" | undefined {
-  if (value === "link" || value === "qr") return value;
-  return undefined;
-}
-
-function escapeCSVField(field: string): string {
-  if (field.includes(",") || field.includes('"') || field.includes("\n")) {
-    return `"${field.replace(/"/g, '""')}"`;
-  }
-  return field;
-}
+import { escapeCSVField } from "@cms/shortlink";
+import { buildClickStatsFilters } from "@/lib/helpers/analytics-params";
 
 async function handleGET(request: NextRequest): Promise<NextResponse> {
   try {
@@ -33,37 +15,29 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
     const { workspaceId } = authenticatedUser;
     const { searchParams } = new URL(request.url);
 
-    const filters: ClickStatsFilters = {
-      workspaceId,
-      linkId: searchParams.get("linkId") || undefined,
-      dateFrom: parseDate(searchParams.get("dateFrom")),
-      dateTo: parseDate(searchParams.get("dateTo")),
-      country: searchParams.get("country") || undefined,
-      city: searchParams.get("city") || undefined,
-      region: searchParams.get("region") || undefined,
-      device: searchParams.get("device") || undefined,
-      browser: searchParams.get("browser") || undefined,
-      os: searchParams.get("os") || undefined,
-      referer: searchParams.get("referer") || undefined,
-      refererUrl: searchParams.get("refererUrl") || undefined,
-      trigger: parseTrigger(searchParams.get("trigger")),
-    };
+    const filters = buildClickStatsFilters(workspaceId, searchParams);
 
     const rows = await getClickExportData(filters);
 
     const headers = [
       "timestamp",
       "linkId",
+      "clickId",
       "country",
       "region",
       "city",
       "device",
       "browser",
+      "browserVersion",
       "os",
+      "osVersion",
+      "deviceVendor",
+      "deviceModel",
       "referer",
       "refererUrl",
       "trigger",
       "variantUrl",
+      "vercelRegion",
     ];
     const csvLines = [headers.join(",")];
 

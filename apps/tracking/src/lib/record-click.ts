@@ -1,18 +1,7 @@
 import { NextRequest, userAgent } from "next/server";
 import { recordClick } from "@cms/database";
 import { generateIdentityHash } from "@cms/shortlink";
-import { Redis } from "@upstash/redis";
-
-let redis: Redis | null = null;
-
-function getRedis(): Redis | null {
-  if (redis) return redis;
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  redis = new Redis({ url, token });
-  return redis;
-}
+import { defaultCacheService } from "@cms/cache/factory";
 
 interface RecordClickParams {
   linkId: string;
@@ -34,17 +23,13 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
   // Generate identity hash for dedup
   const identityHash = await generateIdentityHash(ip, uaString);
 
-  // Check Redis dedup (1 hour window per link + identity)
-  const redisClient = getRedis();
-  if (redisClient) {
-    const dedupKey = `click:dedup:${linkId}:${identityHash}`;
-    try {
-      const exists = await redisClient.get(dedupKey);
-      if (exists) return; // Already clicked within dedup window
-      await redisClient.set(dedupKey, "1", { ex: 3600 });
-    } catch {
-      // Redis failure is non-fatal, proceed with recording
-    }
+  // Check dedup (1 hour window per link + identity) using CacheService.setnx
+  const dedupKey = `click:dedup:${linkId}:${identityHash}`;
+  try {
+    const isNew = await defaultCacheService.setnx(dedupKey, "1", { ttl: 3600 });
+    if (!isNew) return; // Already clicked within dedup window
+  } catch {
+    // Cache failure is non-fatal, proceed with recording
   }
 
   // Extract geo data from Vercel/CDN headers
@@ -66,6 +51,13 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
     }
   }
 
+  // Extract extended device data
+  const browserVersion = ua.browser.version || undefined;
+  const osVersion = ua.os.version || undefined;
+  const deviceVendor = ua.device.vendor || undefined;
+  const deviceModel = ua.device.model || undefined;
+  const vercelRegion = request.headers.get("x-vercel-id")?.split("::")[0] || undefined;
+
   // Record click event in MongoDB
   await recordClick({
     linkId,
@@ -78,6 +70,11 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
     device: ua.device.type || "Desktop",
     browser: ua.browser.name || "Unknown",
     os: ua.os.name || "Unknown",
+    browserVersion,
+    osVersion,
+    deviceVendor,
+    deviceModel,
+    vercelRegion,
     referer: refererHost,
     refererUrl,
     trigger,
@@ -85,9 +82,22 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
     isBot: false,
   });
 
-  // Increment click counter in Redis
-  if (redisClient) {
-    const counterKey = `link:clicks:${linkId}`;
-    redisClient.incr(counterKey).catch(() => {});
+  // Increment click counter in cache
+  const counterKey = `link:clicks:${linkId}`;
+  defaultCacheService.incr(counterKey).catch(() => {});
+
+  // Dispatch link.clicked webhook via internal endpoint (non-blocking)
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.USER_APP_URL;
+  const internalSecret = process.env.INTERNAL_API_SECRET;
+  if (appUrl && internalSecret) {
+    fetch(`${appUrl}/api/internal/webhook-trigger`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-internal-secret": internalSecret },
+      body: JSON.stringify({
+        trigger: "link.clicked",
+        workspaceId,
+        payload: { linkId, clickId: params.clickId, trigger, country, city, device: ua.device.type || "Desktop" },
+      }),
+    }).catch(() => {});
   }
 }

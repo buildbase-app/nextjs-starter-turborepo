@@ -1,0 +1,23 @@
+model Dashboard {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  linkId String @unique @db.ObjectId
+  link   Link   @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  showClicks     Boolean @default(true)
+  showCountry    Boolean @default(true)
+  showCity       Boolean @default(false)
+  showDevice     Boolean @default(true)
+  showBrowser    Boolean @default(true)
+  showOs         Boolean @default(true)
+  showReferer    Boolean @default(true)
+  showTimeseries Boolean @default(true)
+
+  userId      String @db.ObjectId
+  workspaceId String @db.ObjectId
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([workspaceId])
+  @@map("dashboards")
+}

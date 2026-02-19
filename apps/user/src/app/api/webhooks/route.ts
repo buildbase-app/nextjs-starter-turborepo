@@ -3,6 +3,9 @@ import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { listWebhooks, createWebhook } from "@cms/database";
 import crypto from "crypto";
+import { applyRateLimit } from "@cms/api-helpers/middleware/rate-limit-helper";
+import { RATE_LIMIT_CONFIGS } from "@cms/cache/factory";
+import { createWebhookSchema } from "@/lib/validations/webhook";
 
 async function handleGET(request: NextRequest): Promise<NextResponse> {
   try {
@@ -27,19 +30,22 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     }
 
     const body = await request.json();
-    const { name, url, triggers } = body;
+    const parsed = createWebhookSchema.safeParse(body);
 
-    if (!name || !url || !triggers || !Array.isArray(triggers) || triggers.length === 0) {
-      return NextResponse.json({ success: false, message: "name, url, and triggers are required" }, { status: 400 });
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, message: parsed.error.errors[0]?.message || "Invalid input" },
+        { status: 400 }
+      );
     }
 
     const secret = crypto.randomBytes(32).toString("hex");
 
     const data = await createWebhook({
-      name,
-      url,
+      name: parsed.data.name,
+      url: parsed.data.url,
       secret,
-      triggers,
+      triggers: parsed.data.triggers as string[],
       workspaceId: authenticatedUser.workspaceId,
     });
 
@@ -51,4 +57,6 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
 }
 
 export const GET = withPermissionCheck(handleGET, [WORKSPACE_ROLES.ADMIN]);
-export const POST = withPermissionCheck(handlePOST, [WORKSPACE_ROLES.ADMIN]);
+const rateLimitedPOST = (request: NextRequest, ...args: any[]) =>
+  applyRateLimit(request, handlePOST, { config: RATE_LIMIT_CONFIGS.STRICT }, ...args);
+export const POST = withPermissionCheck(rateLimitedPOST, [WORKSPACE_ROLES.ADMIN]);

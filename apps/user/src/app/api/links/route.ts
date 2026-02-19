@@ -3,6 +3,8 @@ import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { listLinks, createLink } from "@cms/database";
 import { createLinkSchema } from "@/lib/validations/link";
+import { applyRateLimit } from "@cms/api-helpers/middleware/rate-limit-helper";
+import { RATE_LIMIT_CONFIGS } from "@cms/cache/factory";
 
 /**
  * GET /api/links - List links
@@ -38,6 +40,8 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
       | "updatedAt"
       | undefined;
     const sortOrder = (searchParams.get("sortOrder") || undefined) as "asc" | "desc" | undefined;
+    const userId = searchParams.get("userId") || undefined;
+    const tenantId = searchParams.get("tenantId") || undefined;
 
     // List links using service
     const result = await listLinks({
@@ -49,6 +53,8 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
       search,
       archived,
       domain,
+      userId,
+      tenantId,
       sortBy,
       sortOrder,
     });
@@ -58,7 +64,6 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
       data: result,
     });
   } catch (error) {
-    console.error("Error listing links:", error);
     const message = error instanceof Error ? error.message : "Failed to list links";
     return NextResponse.json({ success: false, message }, { status: 500 });
   }
@@ -112,12 +117,28 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       dispatchWebhook("link.created", workspaceId, { link }).catch(() => {});
     });
 
+    // Schedule A/B test completion if test variants are set (default: 14 days)
+    if (parsed.data.testVariants && parsed.data.testVariants.length > 0) {
+      import("@cms/qstash/factory").then(({ defaultQStashClient }) => {
+        const appUrl = process.env.NEXT_PUBLIC_APP_URL || "";
+        const internalSecret = process.env.INTERNAL_API_SECRET || "";
+        defaultQStashClient
+          .publishJSON({
+            url: `${appUrl}/api/cron/ab-test-completion`,
+            body: { linkId: link.id },
+            headers: { "x-internal-secret": internalSecret },
+            retries: 3,
+            delay: 14 * 24 * 60 * 60, // 14 days in seconds
+          })
+          .catch(() => {});
+      });
+    }
+
     return NextResponse.json({
       success: true,
       data: link,
     });
   } catch (error) {
-    console.error("Error creating link:", error);
     const message = error instanceof Error ? error.message : "Failed to create link";
     const status =
       error instanceof Error && (error.message.includes("already exists") || error.message.includes("duplicate"))
@@ -134,5 +155,7 @@ export const GET = withPermissionCheck(handleGET, [
   WORKSPACE_ROLES.VIEWER,
 ]);
 
-// POST: Allow admins and editors to create links
-export const POST = withPermissionCheck(handlePOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);
+// POST: Allow admins and editors to create links (rate-limited)
+const rateLimitedPOST = (request: NextRequest, ...args: any[]) =>
+  applyRateLimit(request, handlePOST, { config: RATE_LIMIT_CONFIGS.API }, ...args);
+export const POST = withPermissionCheck(rateLimitedPOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);

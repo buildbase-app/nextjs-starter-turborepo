@@ -58,6 +58,18 @@ export async function listLinks(options: ListLinksOptions): Promise<PaginatedLin
     where.domain = domain;
   }
 
+  if (options.userId) {
+    where.userId = options.userId;
+  }
+
+  if (options.tenantId) {
+    where.tenantId = options.tenantId;
+  }
+
+  if (options.externalIds && options.externalIds.length > 0) {
+    where.externalId = { in: options.externalIds };
+  }
+
   // Build orderBy clause
   const orderBy: Record<string, "asc" | "desc"> = {};
   switch (sortBy) {
@@ -137,6 +149,10 @@ export async function listLinks(options: ListLinksOptions): Promise<PaginatedLin
     folderId: link.folderId ?? null,
     clicks: link.clicks,
     lastClicked: link.lastClicked ? link.lastClicked.toISOString() : null,
+    leads: link.leads ?? 0,
+    sales: link.sales ?? 0,
+    saleAmount: link.saleAmount ?? 0,
+    trackConversion: link.trackConversion ?? false,
     folder: link.folder,
     tags: link.linkTagAssignments
       .map((lta: { tag: { id: string; name: string; slug: string; color: string | null } | null }) => lta.tag)

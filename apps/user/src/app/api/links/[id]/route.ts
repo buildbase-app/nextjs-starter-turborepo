@@ -38,7 +38,6 @@ async function handleGET(request: NextRequest, { params }: RouteParams): Promise
       data: link,
     });
   } catch (error) {
-    console.error("Error getting link:", error);
     return NextResponse.json({ success: false, message: "Failed to get link" }, { status: 500 });
   }
 }
@@ -100,7 +99,6 @@ async function handlePATCH(request: NextRequest, { params }: RouteParams): Promi
       data: link,
     });
   } catch (error) {
-    console.error("Error updating link:", error);
     const message = error instanceof Error ? error.message : "Failed to update link";
     return NextResponse.json({ success: false, message }, { status: 500 });
   }
@@ -147,7 +145,6 @@ async function handleDELETE(request: NextRequest, { params }: RouteParams): Prom
       message: "Link deleted successfully",
     });
   } catch (error) {
-    console.error("Error deleting link:", error);
     return NextResponse.json({ success: false, message: "Failed to delete link" }, { status: 500 });
   }
 }

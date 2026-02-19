@@ -2,14 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { listLinksForExport } from "@cms/database";
-
-function escapeCSVField(field: string): string {
-  const str = String(field);
-  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
+import { escapeCSVField } from "@cms/shortlink";
 
 async function handleGET(request: NextRequest): Promise<NextResponse> {
   try {

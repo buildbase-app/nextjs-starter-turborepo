@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getClickCount, getClicksByGroup, getClickTimeseries } from "@cms/database";
-import type { ClickStatsFilters } from "@cms/database";
+import { buildClickStatsFilters } from "@/lib/helpers/analytics-params";
 
 type AnalyticsType =
   | "count"
@@ -34,45 +34,6 @@ const VALID_TYPES = new Set<AnalyticsType>([
   "top-links",
   "variants",
 ]);
-
-/**
- * Parse a date string safely, returning undefined if invalid
- */
-function parseDate(value: string | null): Date | undefined {
-  if (!value) return undefined;
-  const date = new Date(value);
-  if (isNaN(date.getTime())) return undefined;
-  return date;
-}
-
-/**
- * Parse trigger filter, validating against allowed values
- */
-function parseTrigger(value: string | null): "link" | "qr" | undefined {
-  if (value === "link" || value === "qr") return value;
-  return undefined;
-}
-
-/**
- * Build click stats filters from URL search params
- */
-function buildFilters(workspaceId: string, searchParams: URLSearchParams): ClickStatsFilters {
-  return {
-    workspaceId,
-    linkId: searchParams.get("linkId") || undefined,
-    dateFrom: parseDate(searchParams.get("dateFrom")),
-    dateTo: parseDate(searchParams.get("dateTo")),
-    country: searchParams.get("country") || undefined,
-    city: searchParams.get("city") || undefined,
-    region: searchParams.get("region") || undefined,
-    device: searchParams.get("device") || undefined,
-    browser: searchParams.get("browser") || undefined,
-    os: searchParams.get("os") || undefined,
-    referer: searchParams.get("referer") || undefined,
-    refererUrl: searchParams.get("refererUrl") || undefined,
-    trigger: parseTrigger(searchParams.get("trigger")),
-  };
-}
 
 /**
  * Map analytics type to groupBy field for getClicksByGroup
@@ -130,7 +91,7 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ success: false, message: "Invalid analytics type" }, { status: 400 });
     }
 
-    const filters = buildFilters(workspaceId, searchParams);
+    const filters = buildClickStatsFilters(workspaceId, searchParams);
     let data: unknown;
 
     if (type === "count") {
