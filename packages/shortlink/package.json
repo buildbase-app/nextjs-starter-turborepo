@@ -10,7 +10,8 @@
     "./utm-builder": "./src/utm-builder.ts",
     "./bot-detector": "./src/bot-detector.ts",
     "./qr-detector": "./src/qr-detector.ts",
-    "./identity-hash": "./src/identity-hash.ts"
+    "./identity-hash": "./src/identity-hash.ts",
+    "./device-detector": "./src/device-detector.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit",

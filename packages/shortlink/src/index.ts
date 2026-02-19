@@ -4,4 +4,5 @@ export { buildTargetUrl } from "./utm-builder";
 export { detectBot } from "./bot-detector";
 export { detectQr } from "./qr-detector";
 export { generateIdentityHash } from "./identity-hash";
+export { detectDevice } from "./device-detector";
 export type { UTMParams } from "./utm-builder";
