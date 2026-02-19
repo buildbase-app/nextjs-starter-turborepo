@@ -35,6 +35,11 @@ const menuItemsConfig = [
         url: Routes.links,
         iconName: "Link",
       },
+      {
+        title: "Domains",
+        url: Routes.domains,
+        iconName: "Globe",
+      },
     ],
   },
   {

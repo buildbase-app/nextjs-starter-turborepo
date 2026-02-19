@@ -26,6 +26,7 @@ export const Routes = {
   profile: "/profile",
   assets: "/assets",
   links: "/links",
+  domains: "/settings/domains",
 
   /**
    * API routes

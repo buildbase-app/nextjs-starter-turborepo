@@ -1,15 +1,18 @@
 "use client";
 
-import { Building2, LayoutDashboard, Users, User } from "lucide-react";
+import { Building2, Globe, Image, LayoutDashboard, Link, Users, User } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ConditionalDashboardLayout } from "./conditional-dashboard-layout";
 import type { DashboardLayoutProps } from "./types";
 
 // Icon mapping - maps icon names to actual icon components
 const iconMap: Record<string, LucideIcon> = {
-  LayoutDashboard,
-  Users,
   Building2,
+  Globe,
+  Image,
+  LayoutDashboard,
+  Link,
+  Users,
   User,
 };
 
