@@ -2,6 +2,21 @@ import { prisma } from "@cms/database";
 import crypto from "crypto";
 import { defaultQStashClient } from "@cms/qstash/factory";
 
+/**
+ * Valid webhook trigger events
+ */
+export const WEBHOOK_TRIGGERS = [
+  "link.created",
+  "link.updated",
+  "link.deleted",
+  "link.clicked",
+  "lead.created",
+  "sale.created",
+  "customer.created",
+] as const;
+
+export type WebhookTrigger = (typeof WEBHOOK_TRIGGERS)[number];
+
 export async function dispatchWebhook(
   trigger: string,
   workspaceId: string,
@@ -12,6 +27,8 @@ export async function dispatchWebhook(
       workspaceId,
       triggers: { has: trigger },
       disabledAt: null,
+      // Filter by receiver type if set (null means receives all)
+      OR: [{ receiver: null }, { receiver: "" }, { receiver: trigger.split(".")[0] }],
     },
   });
 

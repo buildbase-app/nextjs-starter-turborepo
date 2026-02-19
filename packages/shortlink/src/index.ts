@@ -10,3 +10,5 @@ export { selectVariant } from "./variant-selector";
 export type { UTMParams } from "./utm-builder";
 export type { TestVariant } from "./variant-selector";
 export { isBlockedIP, isReferrerSpam, isSuspiciousUserAgent, detectFraud } from "./bot-detection";
+export { convertToCents, convertFromCents, getSupportedCurrencies, isSupportedCurrency } from "./currency";
+export { truncateText, truncateUrl, slugify, capitalize } from "./text-utils";
