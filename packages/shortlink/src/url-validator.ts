@@ -64,6 +64,9 @@ export function isCustomScheme(url: string): boolean {
     return false;
   }
 
-  const scheme = schemeMatch[1].toLowerCase();
+  const scheme = schemeMatch[1]?.toLowerCase();
+  if (!scheme) {
+    return false;
+  }
   return scheme !== "http" && scheme !== "https";
 }

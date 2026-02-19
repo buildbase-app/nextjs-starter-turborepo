@@ -11,7 +11,7 @@ export async function createSaleEvent(data: CreateSaleEventInput) {
       eventName: data.eventName ?? "sale",
       amount: data.amount,
       currency: data.currency ?? "usd",
-      metadata: data.metadata ?? undefined,
+      metadata: (data.metadata as import("@prisma/client").Prisma.InputJsonValue) ?? undefined,
     },
   });
 }

@@ -9,7 +9,7 @@ export async function createLeadEvent(data: CreateLeadEventInput) {
       customerId: data.customerId,
       workspaceId: data.workspaceId,
       eventName: data.eventName ?? "lead",
-      metadata: data.metadata ?? undefined,
+      metadata: (data.metadata as import("@prisma/client").Prisma.InputJsonValue) ?? undefined,
     },
   });
 }

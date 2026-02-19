@@ -119,7 +119,7 @@ export async function getClickTimeseries(filters: ClickStatsFilters): Promise<Ti
   const result = await prisma.$runCommandRaw({
     aggregate: "click_events",
     pipeline: [
-      { $match: matchStage },
+      { $match: matchStage as Record<string, unknown> as import("@prisma/client").Prisma.InputJsonValue },
       {
         $group: {
           _id: { $dateToString: { format: "%Y-%m-%d", date: "$timestamp" } },
