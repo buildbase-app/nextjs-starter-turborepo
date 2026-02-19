@@ -119,6 +119,7 @@ export async function listLinks(options: ListLinksOptions): Promise<PaginatedLin
     expiredUrl: link.expiredUrl ?? null,
     password: link.password ?? null,
     proxy: link.proxy ?? false,
+    publicStats: link.publicStats ?? false,
     ios: link.ios ?? null,
     android: link.android ?? null,
     geo: (link.geo as Record<string, string>) ?? null,

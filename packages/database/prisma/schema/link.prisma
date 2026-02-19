@@ -23,7 +23,8 @@ model Link {
   expiresAt DateTime?
   expiredUrl String? // redirect URL when expired
   password   String? // password protection (hashed)
-  proxy     Boolean  @default(false) // serve OG meta tags to bots instead of redirecting
+  proxy       Boolean  @default(false) // serve OG meta tags to bots instead of redirecting
+  publicStats Boolean  @default(false) // allow unauthenticated access to link analytics
 
   // Device targeting (store as JSON for forward compatibility)
   ios     String? // custom URL for iOS

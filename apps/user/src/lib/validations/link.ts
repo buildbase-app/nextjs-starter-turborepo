@@ -21,6 +21,7 @@ export const createLinkSchema = z.object({
   expiredUrl: z.string().url().optional(),
   password: z.string().min(1).max(100).optional(),
   proxy: z.boolean().optional(),
+  publicStats: z.boolean().optional(),
   folderId: z.string().optional().nullable(),
   tagIds: z.array(z.string()).max(20).optional(),
 });
