@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withCronCheck } from "@cms/api-helpers/middleware/with-cron-check";
 import { prisma } from "@cms/database";
-import { Redis } from "@upstash/redis";
+import { defaultCacheService } from "@cms/cache/factory";
 
-const SCAN_BATCH_SIZE = 100;
 const KEY_PREFIX = "link:clicks:";
 
 interface CounterUpdate {
@@ -12,27 +11,21 @@ interface CounterUpdate {
 }
 
 /**
- * Scan Redis for all link click counter keys and collect them
+ * Scan cache for all link click counter keys and collect them
  */
-async function scanClickCounters(redis: Redis): Promise<CounterUpdate[]> {
+async function scanClickCounters(): Promise<CounterUpdate[]> {
   const updates: CounterUpdate[] = [];
-  let cursor = 0;
+  const keys = await defaultCacheService.keys(`${KEY_PREFIX}*`);
 
-  do {
-    const [nextCursor, keys] = await redis.scan(cursor, {
-      match: `${KEY_PREFIX}*`,
-      count: SCAN_BATCH_SIZE,
-    });
-    cursor = Number(nextCursor);
-
-    for (const key of keys) {
-      const linkId = key.replace(KEY_PREFIX, "");
-      const clicks = await redis.getdel<number>(key);
-      if (clicks && clicks > 0) {
-        updates.push({ linkId, clicks });
-      }
+  for (const key of keys) {
+    const linkId = key.replace(KEY_PREFIX, "");
+    const result = await defaultCacheService.get<number>(key);
+    const clicks = result.data;
+    if (clicks && clicks > 0) {
+      await defaultCacheService.delete(key);
+      updates.push({ linkId, clicks });
     }
-  } while (cursor !== 0);
+  }
 
   return updates;
 }
@@ -64,22 +57,13 @@ async function syncCountersToDatabase(updates: CounterUpdate[]): Promise<number>
 /**
  * GET /api/cron/sync-click-counters
  *
- * Cron job that syncs click counters from Redis to MongoDB.
- * Scans for `link:clicks:*` keys, atomically reads and deletes each counter,
+ * Cron job that syncs click counters from cache to MongoDB.
+ * Scans for `link:clicks:*` keys, reads and deletes each counter,
  * then batch-updates the Link model's clicks and lastClicked fields.
  */
 async function handler(_request: NextRequest): Promise<NextResponse> {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-
-  if (!url || !token) {
-    return NextResponse.json({ success: false, message: "Redis not configured" }, { status: 500 });
-  }
-
-  const redis = new Redis({ url, token });
-
   try {
-    const updates = await scanClickCounters(redis);
+    const updates = await scanClickCounters();
 
     if (updates.length === 0) {
       return NextResponse.json({

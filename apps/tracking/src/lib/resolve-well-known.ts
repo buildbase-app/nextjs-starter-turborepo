@@ -1,16 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Redis } from "@upstash/redis";
-
-let redis: Redis | null = null;
-
-function getRedis(): Redis | null {
-  if (redis) return redis;
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  redis = new Redis({ url, token });
-  return redis;
-}
+import { defaultCacheService } from "@cms/cache/factory";
 
 interface CachedDomainDeepLink {
   appleAppSiteAssociation: unknown | null;
@@ -20,17 +9,15 @@ interface CachedDomainDeepLink {
 export async function resolveWellKnown(request: NextRequest, path: string): Promise<NextResponse> {
   const domain = request.headers.get("host")?.split(":")[0] || "";
 
-  // Try Redis cache first
-  const redisClient = getRedis();
+  // Try cache first
   const cacheKey = `domain:deeplink:${domain}`;
   let deepLinkData: CachedDomainDeepLink | null = null;
 
-  if (redisClient) {
-    try {
-      deepLinkData = await redisClient.get<CachedDomainDeepLink>(cacheKey);
-    } catch {
-      // Redis failure is non-fatal
-    }
+  try {
+    const result = await defaultCacheService.get<CachedDomainDeepLink>(cacheKey);
+    deepLinkData = result.data;
+  } catch {
+    // Cache failure is non-fatal
   }
 
   // If not cached, fetch from DB
@@ -48,9 +35,7 @@ export async function resolveWellKnown(request: NextRequest, path: string): Prom
       };
 
       // Cache for 5 minutes
-      if (redisClient) {
-        redisClient.set(cacheKey, deepLinkData, { ex: 300 }).catch(() => {});
-      }
+      defaultCacheService.set(cacheKey, deepLinkData, { ttl: 300 }).catch(() => {});
     } catch {
       return NextResponse.json({ error: "Failed to resolve domain" }, { status: 500 });
     }

@@ -21,6 +21,7 @@
     "@cms/hooks-manager": "*",
     "@cms/tanstack-query": "*",
     "@cms/http-client": "*",
+    "@cms/cache": "*",
     "@cms/database": "*",
     "@cms/env": "*",
     "@cms/storage": "*",

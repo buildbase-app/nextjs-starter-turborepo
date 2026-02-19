@@ -1,18 +1,7 @@
 import { NextRequest, userAgent } from "next/server";
 import { recordClick } from "@cms/database";
 import { generateIdentityHash } from "@cms/shortlink";
-import { Redis } from "@upstash/redis";
-
-let redis: Redis | null = null;
-
-function getRedis(): Redis | null {
-  if (redis) return redis;
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  redis = new Redis({ url, token });
-  return redis;
-}
+import { defaultCacheService } from "@cms/cache/factory";
 
 interface RecordClickParams {
   linkId: string;
@@ -34,17 +23,13 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
   // Generate identity hash for dedup
   const identityHash = await generateIdentityHash(ip, uaString);
 
-  // Check Redis dedup (1 hour window per link + identity)
-  const redisClient = getRedis();
-  if (redisClient) {
-    const dedupKey = `click:dedup:${linkId}:${identityHash}`;
-    try {
-      const exists = await redisClient.get(dedupKey);
-      if (exists) return; // Already clicked within dedup window
-      await redisClient.set(dedupKey, "1", { ex: 3600 });
-    } catch {
-      // Redis failure is non-fatal, proceed with recording
-    }
+  // Check dedup (1 hour window per link + identity) using CacheService.setnx
+  const dedupKey = `click:dedup:${linkId}:${identityHash}`;
+  try {
+    const isNew = await defaultCacheService.setnx(dedupKey, "1", { ttl: 3600 });
+    if (!isNew) return; // Already clicked within dedup window
+  } catch {
+    // Cache failure is non-fatal, proceed with recording
   }
 
   // Extract geo data from Vercel/CDN headers
@@ -85,9 +70,7 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
     isBot: false,
   });
 
-  // Increment click counter in Redis
-  if (redisClient) {
-    const counterKey = `link:clicks:${linkId}`;
-    redisClient.incr(counterKey).catch(() => {});
-  }
+  // Increment click counter in cache
+  const counterKey = `link:clicks:${linkId}`;
+  defaultCacheService.incr(counterKey).catch(() => {});
 }
