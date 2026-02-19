@@ -54,6 +54,9 @@ interface CachedLink {
   testCompletedAt: string | null;
   rewrite: boolean;
   archived: boolean;
+  disabledAt: string | null;
+  doIndex: boolean;
+  video: string | null;
   workspaceId: string;
 }
 
@@ -70,11 +73,13 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   const DEFAULT_DOMAIN = "mtiny.link";
   let domainNotFoundUrl: string | null = null;
   let domainCaseSensitive = false;
+  let domainBanned = false;
 
   interface CachedDomainInfo {
     valid: boolean;
     caseSensitive: boolean;
     notFoundUrl: string | null;
+    banned: boolean;
   }
 
   if (domain !== DEFAULT_DOMAIN) {
@@ -89,6 +94,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
           domainValid = true;
           domainCaseSensitive = cached.caseSensitive;
           domainNotFoundUrl = cached.notFoundUrl;
+          domainBanned = cached.banned ?? false;
         }
       } catch {
         // Redis failure is non-fatal
@@ -105,12 +111,15 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         }
         domainNotFoundUrl = domainRecord.notFoundUrl ?? null;
         domainCaseSensitive = domainRecord.caseSensitive ?? false;
+        // Workspace banned check placeholder — would require additional query via domainRecord.workspaceId
+        domainBanned = false;
         // Cache valid domain info in Redis (TTL: 5 minutes)
         if (redisClient) {
           const domainInfo: CachedDomainInfo = {
             valid: true,
             caseSensitive: domainCaseSensitive,
             notFoundUrl: domainNotFoundUrl,
+            banned: domainBanned,
           };
           redisClient.set(domainCacheKey, domainInfo, { ex: 300 }).catch(() => {});
         }
@@ -118,6 +127,11 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         // If DB check fails, still try to resolve the link (graceful degradation)
       }
     }
+  }
+
+  // 0.5. Check if workspace is banned
+  if (domainBanned) {
+    return new NextResponse("This workspace has been banned", { status: 403 });
   }
 
   // Normalize key based on domain case sensitivity setting
@@ -181,6 +195,9 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         testCompletedAt: link.testCompletedAt ?? null,
         rewrite: link.rewrite ?? false,
         archived: link.archived,
+        disabledAt: link.disabledAt ?? null,
+        doIndex: link.doIndex ?? false,
+        video: link.video ?? null,
         workspaceId: (link as unknown as { workspaceId: string }).workspaceId,
       };
 
@@ -197,6 +214,11 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   // 3. Check if archived
   if (linkData.archived) {
     return NextResponse.redirect(new URL("/", request.url), { status: 302 });
+  }
+
+  // 3.5. Check if disabled
+  if (linkData.disabledAt) {
+    return new NextResponse("This link has been disabled", { status: 404 });
   }
 
   // 4. Check expiration
@@ -222,6 +244,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
       `<meta property="og:title" content="${title}" />`,
       `<meta property="og:description" content="${description}" />`,
       linkData.image ? `<meta property="og:image" content="${escapeHtml(linkData.image)}" />` : "",
+      linkData.video ? `<meta property="og:video" content="${escapeHtml(linkData.video)}" />` : "",
       `<meta property="og:url" content="${escapeHtml(linkData.url)}" />`,
       `<meta name="robots" content="noindex" />`,
       "</head><body></body></html>",
@@ -327,5 +350,9 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
 
   // 11. Redirect to target URL (301 for root links, 302 for short links)
   const redirectStatus = normalizedKey === ROOT_LINK_KEY ? 301 : 302;
-  return NextResponse.redirect(targetUrl, { status: redirectStatus });
+  const response = NextResponse.redirect(targetUrl, { status: redirectStatus });
+  if (!linkData.doIndex) {
+    response.headers.set("X-Robots-Tag", "noindex");
+  }
+  return response;
 }

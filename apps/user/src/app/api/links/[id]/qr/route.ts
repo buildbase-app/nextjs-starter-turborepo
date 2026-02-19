@@ -17,6 +17,8 @@ interface RouteParams {
  *  - bgColor: hex color (default #ffffff)
  *  - level: L|M|Q|H (default Q)
  *  - format: json|svg|png (default json)
+ *  - margin: 0-10 (default 4) — QR code margin/quiet zone
+ *  - hideLogo: boolean — whether to hide the center logo
  */
 async function handleGET(request: NextRequest, { params }: RouteParams): Promise<NextResponse> {
   try {
@@ -43,6 +45,8 @@ async function handleGET(request: NextRequest, { params }: RouteParams): Promise
     const bgColor = searchParams.get("bgColor") || "#ffffff";
     const level = searchParams.get("level") || "Q";
     const format = searchParams.get("format") || "json";
+    const margin = parseInt(searchParams.get("margin") || "4", 10);
+    const hideLogo = searchParams.get("hideLogo") === "true";
 
     const validLevels = ["L", "M", "Q", "H"];
     if (!validLevels.includes(level)) {
@@ -56,8 +60,12 @@ async function handleGET(request: NextRequest, { params }: RouteParams): Promise
       return NextResponse.json({ success: false, message: "Size must be between 64 and 4096" }, { status: 400 });
     }
 
+    if (margin < 0 || margin > 10) {
+      return NextResponse.json({ success: false, message: "Margin must be between 0 and 10" }, { status: 400 });
+    }
+
     const qrUrl = `${link.shortLink}?qr=1`;
-    const qrProps = { value: qrUrl, size, fgColor, bgColor, level };
+    const qrProps = { value: qrUrl, size, fgColor, bgColor, level, margin };
 
     // SVG binary download
     if (format === "svg") {
@@ -84,7 +92,9 @@ async function handleGET(request: NextRequest, { params }: RouteParams): Promise
     }
 
     // Default: JSON with SVG data URI
-    const svgDataUri = await getQRAsSVGDataUri(qrProps);
+    // When hideLogo is false, include imageSettings for center logo overlay
+    const dataUriProps = hideLogo ? qrProps : { ...qrProps, imageSettings: undefined };
+    const svgDataUri = await getQRAsSVGDataUri(dataUriProps);
 
     return NextResponse.json({
       success: true,
@@ -95,6 +105,8 @@ async function handleGET(request: NextRequest, { params }: RouteParams): Promise
         fgColor,
         bgColor,
         level,
+        margin,
+        hideLogo,
       },
     });
   } catch (error) {

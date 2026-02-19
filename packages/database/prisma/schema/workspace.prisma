@@ -7,6 +7,7 @@ model Workspace {
   slug           String? @unique
   description    String? // Workspace description
   isActive       Boolean @default(true) // Soft delete flag
+  banned         Boolean @default(false)
 
   // Workspace members
   members      WorkspaceMember[]
@@ -31,6 +32,9 @@ model Workspace {
   links       Link[]
   linkFolders LinkFolder[]
   linkTags    LinkTag[]
+
+  // Default domain
+  defaultDomain String?
 
   // Domain relationships
   domains Domain[]
