@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
-import { upsertCustomer, createSaleEvent } from "@cms/database";
+import { upsertCustomer, createSaleEvent, prisma } from "@cms/database";
 
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
   try {
@@ -31,6 +31,8 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       );
     }
 
+    const saleAmount = Math.round(amount);
+
     const customer = await upsertCustomer({
       externalId: externalCustomerId,
       name: customerName,
@@ -45,9 +47,26 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       customerId: customer.id,
       workspaceId: authenticatedUser.workspaceId,
       eventName,
-      amount: Math.round(amount),
+      amount: saleAmount,
       currency,
       metadata,
+    });
+
+    // Increment sale counters on Link and Customer
+    await Promise.allSettled([
+      prisma.link.update({
+        where: { id: linkId },
+        data: { sales: { increment: 1 }, saleAmount: { increment: saleAmount } },
+      }),
+      prisma.customer.update({
+        where: { id: customer.id },
+        data: { sales: { increment: 1 }, saleAmount: { increment: saleAmount } },
+      }),
+    ]);
+
+    // Dispatch webhook for sale.created
+    import("@/lib/webhooks/dispatch").then(({ dispatchWebhook }) => {
+      dispatchWebhook("sale.created", authenticatedUser.workspaceId!, { sale, customer }).catch(() => {});
     });
 
     return NextResponse.json({ success: true, data: sale });

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
-import { upsertCustomer, createLeadEvent } from "@cms/database";
+import { upsertCustomer, createLeadEvent, prisma } from "@cms/database";
+import { defaultCacheService } from "@cms/cache/factory";
 
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
   try {
@@ -26,6 +27,19 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ success: false, message: "linkId and customerId are required" }, { status: 400 });
     }
 
+    // Lead deduplication: prevent duplicate leads from same click + customer
+    if (clickId) {
+      const dedupKey = `lead:dedup:${linkId}:${externalCustomerId}:${clickId}`;
+      try {
+        const isNew = await defaultCacheService.setnx(dedupKey, "1", { ttl: 604800 }); // 7-day TTL
+        if (!isNew) {
+          return NextResponse.json({ success: false, message: "Duplicate lead event" }, { status: 409 });
+        }
+      } catch {
+        // Cache failure is non-fatal, proceed
+      }
+    }
+
     const customer = await upsertCustomer({
       externalId: externalCustomerId,
       name: customerName,
@@ -41,6 +55,23 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       workspaceId: authenticatedUser.workspaceId,
       eventName,
       metadata,
+    });
+
+    // Increment lead counters on Link and Customer
+    await Promise.allSettled([
+      prisma.link.update({
+        where: { id: linkId },
+        data: { leads: { increment: 1 } },
+      }),
+      prisma.customer.update({
+        where: { id: customer.id },
+        data: { leads: { increment: 1 }, linkId, clickId },
+      }),
+    ]);
+
+    // Dispatch webhook for lead.created
+    import("@/lib/webhooks/dispatch").then(({ dispatchWebhook }) => {
+      dispatchWebhook("lead.created", authenticatedUser.workspaceId!, { lead, customer }).catch(() => {});
     });
 
     return NextResponse.json({ success: true, data: lead });
