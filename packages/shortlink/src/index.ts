@@ -9,3 +9,4 @@ export { hashPassword, verifyPassword } from "./password-hash";
 export { selectVariant } from "./variant-selector";
 export type { UTMParams } from "./utm-builder";
 export type { TestVariant } from "./variant-selector";
+export { isBlockedIP, isReferrerSpam, isSuspiciousUserAgent, detectFraud } from "./bot-detection";
