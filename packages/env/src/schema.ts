@@ -121,6 +121,9 @@ export const env = createEnv({
 
     // Google Analytics
     NEXT_PUBLIC_GOOGLE_ANALYTICS_ID: z.string().optional(),
+
+    // Tracking App URL (for short link resolution)
+    NEXT_PUBLIC_TRACKING_APP_URL: z.string().url().optional(),
   },
 
   /**
@@ -212,6 +215,9 @@ export const env = createEnv({
 
     // Vercel Environment
     VERCEL_ENV: process.env.VERCEL_ENV,
+
+    // Tracking App URL
+    NEXT_PUBLIC_TRACKING_APP_URL: process.env.NEXT_PUBLIC_TRACKING_APP_URL,
   },
 
   /**

@@ -1,0 +1,28 @@
+{
+  "name": "@cms/shortlink",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./key-generator": "./src/key-generator.ts",
+    "./url-validator": "./src/url-validator.ts",
+    "./utm-builder": "./src/utm-builder.ts",
+    "./bot-detector": "./src/bot-detector.ts",
+    "./qr-detector": "./src/qr-detector.ts",
+    "./identity-hash": "./src/identity-hash.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "nanoid": "^5.1.5"
+  },
+  "devDependencies": {
+    "@cms/typescript-config": "*",
+    "typescript": "5.9.2",
+    "vitest": "^3.2.4"
+  }
+}

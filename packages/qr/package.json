@@ -1,0 +1,28 @@
+{
+  "name": "@cms/qr",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./svg": "./src/qr-svg.tsx",
+    "./canvas": "./src/qr-canvas.tsx",
+    "./codegen": "./src/codegen.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@cms/typescript-config": "*",
+    "@types/react": "^19.1.0",
+    "typescript": "5.9.2",
+    "vitest": "^3.2.4"
+  }
+}
