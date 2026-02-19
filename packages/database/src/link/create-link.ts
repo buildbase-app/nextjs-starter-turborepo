@@ -7,6 +7,7 @@ import type { Link } from "@prisma/client";
 import type { CreateLinkInput } from "./types";
 import { DEFAULT_KEY_LENGTH, KEY_PATTERN, MAX_KEY_LENGTH, MAX_TAGS_PER_LINK, RESERVED_KEYS } from "./constants";
 import { isDomainValidForWorkspace } from "../domain/get-domain";
+import { isKeyAllowed } from "../registered-domain/key-validation";
 import { hashPassword } from "@cms/shortlink";
 
 /**
@@ -34,9 +35,26 @@ export async function createLink(data: CreateLinkInput): Promise<Link> {
     throw new Error("Key must contain only alphanumeric characters, hyphens, and underscores");
   }
 
-  // Check reserved keys
+  // Check reserved keys (global)
   if (RESERVED_KEYS.has(key.toLowerCase())) {
     throw new Error("This key is reserved and cannot be used");
+  }
+
+  // Check domain-specific key restrictions (blocked keys, extensions, prefixes, etc.)
+  const keyCheck = await isKeyAllowed(data.domain, key);
+  if (!keyCheck.allowed) {
+    throw new Error(keyCheck.reason || "This key is not allowed");
+  }
+
+  // Enforce externalId uniqueness within workspace if provided
+  if (data.externalId) {
+    const existingByExternalId = await prisma.link.findFirst({
+      where: { externalId: data.externalId, workspaceId: data.workspaceId },
+      select: { id: true },
+    });
+    if (existingByExternalId) {
+      throw new Error(`A link with externalId "${data.externalId}" already exists in this workspace`);
+    }
   }
 
   // Ensure key uniqueness for domain+key
