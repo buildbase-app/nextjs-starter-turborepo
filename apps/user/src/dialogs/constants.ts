@@ -12,7 +12,12 @@ import { MEDIA_LIBRARY_DIALOG_KEYS } from "@cms/dialog-manager/media-library";
  * User app specific dialog keys.
  */
 export const USER_DIALOG_KEYS = {
-  // Add app-specific dialog keys here as needed
+  CREATE_LINK: "create-link",
+  EDIT_LINK: "edit-link",
+  QR_CODE: "qr-code",
+  LINK_DETAIL: "link-detail",
+  TAG_MANAGER: "tag-manager",
+  CREATE_FOLDER: "create-folder",
 } as const;
 
 /**
