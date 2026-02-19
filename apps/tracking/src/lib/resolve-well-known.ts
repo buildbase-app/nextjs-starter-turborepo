@@ -4,6 +4,7 @@ import { defaultCacheService } from "@cms/cache/factory";
 interface CachedDomainDeepLink {
   appleAppSiteAssociation: unknown | null;
   assetLinks: unknown | null;
+  deepviewData: unknown | null;
 }
 
 export async function resolveWellKnown(request: NextRequest, path: string): Promise<NextResponse> {
@@ -32,6 +33,7 @@ export async function resolveWellKnown(request: NextRequest, path: string): Prom
       deepLinkData = {
         appleAppSiteAssociation: domainRecord.appleAppSiteAssociation ?? null,
         assetLinks: domainRecord.assetLinks ?? null,
+        deepviewData: domainRecord.deepviewData ?? null,
       };
 
       // Cache for 5 minutes
@@ -55,6 +57,16 @@ export async function resolveWellKnown(request: NextRequest, path: string): Prom
       return NextResponse.json({ error: "Not configured" }, { status: 404 });
     }
     return NextResponse.json(deepLinkData.assetLinks, {
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  // Deepview data (custom deep link interstitial page data)
+  if (path === "deepview") {
+    if (!deepLinkData.deepviewData) {
+      return NextResponse.json({ error: "Not configured" }, { status: 404 });
+    }
+    return NextResponse.json(deepLinkData.deepviewData, {
       headers: { "Content-Type": "application/json" },
     });
   }

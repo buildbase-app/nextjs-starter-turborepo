@@ -1,5 +1,5 @@
 export { generateKey } from "./key-generator";
-export { validateUrl, normalizeUrl, isCustomScheme } from "./url-validator";
+export { validateUrl, normalizeUrl, isCustomScheme, getPunycodeHostname, normalizeDomain } from "./url-validator";
 export { buildTargetUrl } from "./utm-builder";
 export { detectBot } from "./bot-detector";
 export { detectQr } from "./qr-detector";

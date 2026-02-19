@@ -29,6 +29,9 @@ export function validateUrl(url: string): {
         error: "Invalid hostname",
       };
     }
+    // URL constructor automatically handles punycode/IDN normalization:
+    // new URL("https://münchen.de") → hostname is "xn--mnchen-3ya.de"
+    // This is the standard behavior per the WHATWG URL spec.
     return { valid: true, normalized: parsed.toString() };
   } catch {
     return {
@@ -69,4 +72,30 @@ export function isCustomScheme(url: string): boolean {
     return false;
   }
   return scheme !== "http" && scheme !== "https";
+}
+
+/**
+ * Get the punycode-encoded hostname for a URL with international characters.
+ * Uses the URL constructor's built-in IDN/punycode support.
+ */
+export function getPunycodeHostname(url: string): string | null {
+  try {
+    const parsed = new URL(url.startsWith("http") ? url : `https://${url}`);
+    return parsed.hostname;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Normalize a domain name to its punycode representation.
+ * Useful for comparing domains with international characters.
+ */
+export function normalizeDomain(domain: string): string {
+  try {
+    const parsed = new URL(`https://${domain}`);
+    return parsed.hostname;
+  } catch {
+    return domain.toLowerCase();
+  }
 }
