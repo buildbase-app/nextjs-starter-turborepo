@@ -8,6 +8,10 @@ model Domain {
   expiredUrl  String? // default redirect for expired links on this domain
   notFoundUrl    String? // redirect for 404 on this domain
   caseSensitive  Boolean  @default(false) // whether link keys are case-sensitive
+  logo                    String?
+  linkRetentionDays       Int?
+  appleAppSiteAssociation Json?
+  assetLinks              Json?
   archived       Boolean  @default(false)
   lastChecked DateTime?
 

@@ -75,6 +75,15 @@ export async function updateLink(id: string, workspaceId: string, data: UpdateLi
   }
   if (data.testStartedAt !== undefined) updateData.testStartedAt = data.testStartedAt;
   if (data.testCompletedAt !== undefined) updateData.testCompletedAt = data.testCompletedAt;
+  if (data.rewrite !== undefined) updateData.rewrite = data.rewrite;
+  if (data.doIndex !== undefined) updateData.doIndex = data.doIndex;
+  if (data.video !== undefined) updateData.video = data.video;
+  if (data.disabledAt !== undefined) updateData.disabledAt = data.disabledAt;
+  if (data.externalId !== undefined) updateData.externalId = data.externalId;
+  if (data.tenantId !== undefined) updateData.tenantId = data.tenantId;
+  if (data.ref !== undefined) updateData.ref = data.ref;
+  if (data.linkRetentionCleanupDisabledAt !== undefined)
+    updateData.linkRetentionCleanupDisabledAt = data.linkRetentionCleanupDisabledAt;
   if (data.archived !== undefined) updateData.archived = data.archived;
 
   // Validate folder if provided

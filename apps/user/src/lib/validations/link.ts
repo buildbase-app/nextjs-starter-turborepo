@@ -22,6 +22,12 @@ export const createLinkSchema = z.object({
   password: z.string().min(1).max(100).optional(),
   proxy: z.boolean().optional(),
   publicStats: z.boolean().optional(),
+  rewrite: z.boolean().optional(),
+  doIndex: z.boolean().optional(),
+  video: z.string().url().optional(),
+  externalId: z.string().max(255).optional(),
+  tenantId: z.string().max(255).optional(),
+  ref: z.string().max(100).optional(),
   testVariants: z
     .array(
       z.object({

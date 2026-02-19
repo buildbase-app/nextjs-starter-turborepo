@@ -18,6 +18,11 @@ export const updateDomainSchema = z.object({
   notFoundUrl: z.string().url().optional().nullable(),
   primary: z.boolean().optional(),
   archived: z.boolean().optional(),
+  logo: z.string().url().optional().nullable(),
+  linkRetentionDays: z.number().int().min(1).max(365).optional().nullable(),
+  caseSensitive: z.boolean().optional(),
+  appleAppSiteAssociation: z.record(z.unknown()).optional().nullable(),
+  assetLinks: z.array(z.record(z.unknown())).optional().nullable(),
 });
 
 export type CreateDomainFormData = z.infer<typeof createDomainSchema>;

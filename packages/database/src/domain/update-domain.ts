@@ -49,6 +49,11 @@ export async function updateDomain(id: string, workspaceId: string, data: Update
     updateData.archived = data.archived;
   }
 
+  if (data.logo !== undefined) updateData.logo = data.logo;
+  if (data.linkRetentionDays !== undefined) updateData.linkRetentionDays = data.linkRetentionDays;
+  if (data.appleAppSiteAssociation !== undefined) updateData.appleAppSiteAssociation = data.appleAppSiteAssociation;
+  if (data.assetLinks !== undefined) updateData.assetLinks = data.assetLinks;
+
   return prisma.domain.update({
     where: { id },
     data: updateData,
