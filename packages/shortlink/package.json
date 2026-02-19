@@ -12,7 +12,8 @@
     "./qr-detector": "./src/qr-detector.ts",
     "./identity-hash": "./src/identity-hash.ts",
     "./device-detector": "./src/device-detector.ts",
-    "./password-hash": "./src/password-hash.ts"
+    "./password-hash": "./src/password-hash.ts",
+    "./variant-selector": "./src/variant-selector.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit",

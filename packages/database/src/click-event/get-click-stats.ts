@@ -32,6 +32,7 @@ function buildWhereClause(filters: ClickStatsFilters): Record<string, unknown> {
   if (filters.os) where.os = filters.os;
   if (filters.referer) where.referer = filters.referer;
   if (filters.trigger) where.trigger = filters.trigger;
+  if (filters.variantUrl) where.variantUrl = filters.variantUrl;
 
   return where;
 }
@@ -49,7 +50,7 @@ export async function getClickCount(filters: ClickStatsFilters): Promise<number>
  */
 export async function getClicksByGroup(
   filters: ClickStatsFilters,
-  groupBy: "country" | "device" | "browser" | "os" | "referer" | "trigger" | "linkId"
+  groupBy: "country" | "device" | "browser" | "os" | "referer" | "trigger" | "linkId" | "variantUrl"
 ): Promise<GroupedClickStat[]> {
   const where = buildWhereClause(filters);
 
@@ -67,7 +68,7 @@ export async function getClicksByGroup(
     take: MAX_GROUP_RESULTS,
   });
 
-  return results.map((result) => ({
+  return results.map(result => ({
     key: String(result[groupBy]),
     clicks: result._count.id,
   }));

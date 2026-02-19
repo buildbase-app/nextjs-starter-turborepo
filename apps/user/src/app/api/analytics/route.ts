@@ -13,7 +13,8 @@ type AnalyticsType =
   | "referrers"
   | "os"
   | "triggers"
-  | "top-links";
+  | "top-links"
+  | "variants";
 
 const VALID_TYPES = new Set<AnalyticsType>([
   "count",
@@ -25,6 +26,7 @@ const VALID_TYPES = new Set<AnalyticsType>([
   "os",
   "triggers",
   "top-links",
+  "variants",
 ]);
 
 /**
@@ -66,7 +68,10 @@ function buildFilters(workspaceId: string, searchParams: URLSearchParams): Click
 /**
  * Map analytics type to groupBy field for getClicksByGroup
  */
-const GROUP_BY_MAP: Record<string, "country" | "device" | "browser" | "os" | "referer" | "trigger" | "linkId"> = {
+const GROUP_BY_MAP: Record<
+  string,
+  "country" | "device" | "browser" | "os" | "referer" | "trigger" | "linkId" | "variantUrl"
+> = {
   countries: "country",
   devices: "device",
   browsers: "browser",
@@ -74,6 +79,7 @@ const GROUP_BY_MAP: Record<string, "country" | "device" | "browser" | "os" | "re
   os: "os",
   triggers: "trigger",
   "top-links": "linkId",
+  variants: "variantUrl",
 };
 
 /**

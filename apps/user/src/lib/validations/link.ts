@@ -22,6 +22,18 @@ export const createLinkSchema = z.object({
   password: z.string().min(1).max(100).optional(),
   proxy: z.boolean().optional(),
   publicStats: z.boolean().optional(),
+  testVariants: z
+    .array(
+      z.object({
+        url: z.string().url(),
+        percentage: z.number().min(1).max(100),
+      })
+    )
+    .max(10)
+    .optional()
+    .refine(variants => !variants || variants.reduce((sum, v) => sum + v.percentage, 0) === 100, {
+      message: "Variant percentages must sum to 100",
+    }),
   folderId: z.string().optional().nullable(),
   tagIds: z.array(z.string()).max(20).optional(),
 });

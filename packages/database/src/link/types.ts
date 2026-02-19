@@ -22,6 +22,7 @@ export interface CreateLinkInput {
   ios?: string;
   android?: string;
   geo?: Record<string, string>;
+  testVariants?: Array<{ url: string; percentage: number }>;
   folderId?: string;
   tagIds?: string[];
   workspaceId: string;
@@ -44,6 +45,9 @@ export interface UpdateLinkInput {
   password?: string | null;
   proxy?: boolean;
   publicStats?: boolean;
+  testVariants?: Array<{ url: string; percentage: number }> | null;
+  testStartedAt?: Date | null;
+  testCompletedAt?: Date | null;
   archived?: boolean;
   folderId?: string | null;
   tagIds?: string[];
@@ -95,6 +99,9 @@ export interface LinkWithDetails {
   ios: string | null;
   android: string | null;
   geo: Record<string, string> | null;
+  testVariants: Array<{ url: string; percentage: number }> | null;
+  testStartedAt: string | null;
+  testCompletedAt: string | null;
   folderId: string | null;
   clicks: number;
   lastClicked: string | null;

@@ -19,6 +19,7 @@ interface RecordClickParams {
   workspaceId: string;
   request: NextRequest;
   trigger: "link" | "qr";
+  variantUrl?: string;
 }
 
 export async function recordClickEvent(params: RecordClickParams): Promise<void> {
@@ -78,6 +79,7 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
     referer: refererHost,
     refererUrl,
     trigger,
+    variantUrl: params.variantUrl,
     isBot: false,
   });
 

@@ -62,6 +62,19 @@ export async function updateLink(id: string, workspaceId: string, data: UpdateLi
   }
   if (data.proxy !== undefined) updateData.proxy = data.proxy;
   if (data.publicStats !== undefined) updateData.publicStats = data.publicStats;
+  if (data.testVariants !== undefined) {
+    updateData.testVariants = data.testVariants;
+    if (data.testVariants && !existingLink.testStartedAt) {
+      updateData.testStartedAt = new Date();
+    }
+    if (data.testVariants === null) {
+      updateData.testVariants = null;
+      updateData.testStartedAt = null;
+      updateData.testCompletedAt = null;
+    }
+  }
+  if (data.testStartedAt !== undefined) updateData.testStartedAt = data.testStartedAt;
+  if (data.testCompletedAt !== undefined) updateData.testCompletedAt = data.testCompletedAt;
   if (data.archived !== undefined) updateData.archived = data.archived;
 
   // Validate folder if provided

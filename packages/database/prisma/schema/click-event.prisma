@@ -26,6 +26,9 @@ model ClickEvent {
   // Trigger type: "link" or "qr"
   trigger String @default("link")
 
+  // A/B test variant (null for non-A/B links)
+  variantUrl String?
+
   // Bot detection
   isBot Boolean @default(false)
 

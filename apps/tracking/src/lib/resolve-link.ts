@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLinkByDomainKey, ROOT_LINK_KEY } from "@cms/database";
-import { detectBot, detectQr, detectDevice, buildTargetUrl } from "@cms/shortlink";
+import { detectBot, detectQr, detectDevice, buildTargetUrl, selectVariant, generateIdentityHash } from "@cms/shortlink";
+import type { TestVariant } from "@cms/shortlink";
 import { recordClickEvent } from "./record-click";
 
 // Simple in-memory + Redis cache approach
@@ -39,6 +40,9 @@ interface CachedLink {
   ios: string | null;
   android: string | null;
   geo: Record<string, string> | null;
+  testVariants: TestVariant[] | null;
+  testStartedAt: string | null;
+  testCompletedAt: string | null;
   archived: boolean;
   workspaceId: string;
 }
@@ -151,6 +155,9 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         ios: link.ios ?? null,
         android: link.android ?? null,
         geo: link.geo ?? null,
+        testVariants: (link.testVariants as TestVariant[]) ?? null,
+        testStartedAt: link.testStartedAt ?? null,
+        testCompletedAt: link.testCompletedAt ?? null,
         archived: link.archived,
         workspaceId: (link as unknown as { workspaceId: string }).workspaceId,
       };
@@ -227,6 +234,24 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     }
   }
 
+  // 6.5. A/B test variant selection (deterministic based on visitor identity)
+  let variantUrl: string | undefined;
+
+  if (
+    linkData.testVariants &&
+    linkData.testVariants.length > 0 &&
+    linkData.testStartedAt &&
+    !linkData.testCompletedAt
+  ) {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const identityHash = await generateIdentityHash(ip, userAgent);
+    const variant = selectVariant(linkData.testVariants, identityHash);
+    if (variant) {
+      resolvedUrl = variant.url;
+      variantUrl = variant.url;
+    }
+  }
+
   // 7. Build target URL with UTM params
   const targetUrl = buildTargetUrl(resolvedUrl, {
     source: linkData.utmSource,
@@ -245,6 +270,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
       workspaceId: linkData.workspaceId,
       request,
       trigger: isQr ? "qr" : "link",
+      variantUrl,
     }).catch(() => {}); // Fire-and-forget
   }
 
