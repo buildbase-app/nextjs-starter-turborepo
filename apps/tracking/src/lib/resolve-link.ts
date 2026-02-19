@@ -3,8 +3,9 @@ import { getLinkByDomainKey, ROOT_LINK_KEY } from "@cms/database";
 import { detectBot, detectQr, detectDevice, buildTargetUrl, selectVariant, generateIdentityHash } from "@cms/shortlink";
 import type { TestVariant } from "@cms/shortlink";
 import { recordClickEvent } from "./record-click";
+import { LRUCache } from "lru-cache";
 
-// Simple in-memory + Redis cache approach
+// Simple in-memory LRU + Redis cache approach
 // Note: We use @upstash/redis directly here for fine-grained control
 
 import { Redis } from "@upstash/redis";
@@ -46,6 +47,11 @@ interface CachedLink {
   archived: boolean;
   workspaceId: string;
 }
+
+const linkLruCache = new LRUCache<string, CachedLink>({
+  max: 5000,
+  ttl: 3000, // 3 seconds
+});
 
 export async function resolveLink(request: NextRequest, key: string): Promise<NextResponse> {
   const domain = request.headers.get("host")?.split(":")[0] || "mtiny.link";
@@ -108,13 +114,19 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   // Normalize key based on domain case sensitivity setting
   const normalizedKey = domainCaseSensitive ? key : key.toLowerCase();
 
-  // 1. Try Redis cache first
+  // 1. Try LRU in-memory cache, then Redis cache
   let linkData: CachedLink | null = null;
   const cacheKey = `link:${domain}:${normalizedKey}`;
 
-  if (redisClient) {
+  const lruHit = linkLruCache.get(cacheKey);
+  if (lruHit) {
+    linkData = lruHit;
+  } else if (redisClient) {
     try {
       linkData = await redisClient.get<CachedLink>(cacheKey);
+      if (linkData) {
+        linkLruCache.set(cacheKey, linkData);
+      }
     } catch {
       // Redis failure is non-fatal, fall through to DB
     }
@@ -128,7 +140,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         // For _root key: use domain's notFoundUrl or show default page (avoid redirect loop)
         if (normalizedKey === ROOT_LINK_KEY) {
           if (domainNotFoundUrl) {
-            return NextResponse.redirect(domainNotFoundUrl, { status: 302 });
+            return NextResponse.redirect(domainNotFoundUrl, { status: 301 });
           }
           return NextResponse.next();
         }
@@ -162,7 +174,8 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         workspaceId: (link as unknown as { workspaceId: string }).workspaceId,
       };
 
-      // Cache in Redis (TTL: 1 hour)
+      // Cache in LRU (in-memory) and Redis
+      linkLruCache.set(cacheKey, linkData);
       if (redisClient) {
         redisClient.set(cacheKey, linkData, { ex: 3600 }).catch(() => {});
       }
@@ -274,6 +287,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     }).catch(() => {}); // Fire-and-forget
   }
 
-  // 9. Redirect to target URL
-  return NextResponse.redirect(targetUrl, { status: 302 });
+  // 9. Redirect to target URL (301 for root links, 302 for short links)
+  const redirectStatus = normalizedKey === ROOT_LINK_KEY ? 301 : 302;
+  return NextResponse.redirect(targetUrl, { status: redirectStatus });
 }
