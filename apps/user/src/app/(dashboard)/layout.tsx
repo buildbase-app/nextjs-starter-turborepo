@@ -27,6 +27,17 @@ const menuItemsConfig = [
     ],
   },
   {
+    title: "Short Links",
+    url: "#",
+    items: [
+      {
+        title: "Links",
+        url: Routes.links,
+        iconName: "Link",
+      },
+    ],
+  },
+  {
     title: "Account",
     url: "#",
     items: [
