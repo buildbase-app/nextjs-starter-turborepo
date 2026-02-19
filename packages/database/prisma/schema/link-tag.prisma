@@ -1,0 +1,47 @@
+// LinkTag model - standalone tags for categorizing short links (independent from MediaTag)
+model LinkTag {
+  id    String  @id @default(auto()) @map("_id") @db.ObjectId
+  name  String
+  slug  String
+  color String?
+
+  // Workspace relationship
+  workspaceId String    @db.ObjectId
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  // Creator relationship
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+
+  // Links using this tag (many-to-many via junction)
+  linkTagAssignments LinkTagAssignment[]
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([workspaceId, slug])
+  @@index([workspaceId])
+  @@map("link_tags")
+}
+
+// LinkTagAssignment model - junction table between Link and LinkTag
+model LinkTagAssignment {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  // Link relationship
+  linkId String @db.ObjectId
+  link   Link   @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  // Tag relationship
+  tagId String  @db.ObjectId
+  tag   LinkTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+
+  @@unique([linkId, tagId])
+  @@index([linkId])
+  @@index([tagId])
+  @@map("link_tag_assignments")
+}

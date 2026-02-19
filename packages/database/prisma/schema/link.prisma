@@ -1,0 +1,63 @@
+// Link model - short link with target URL, UTM params, and metadata
+model Link {
+  id        String @id @default(auto()) @map("_id") @db.ObjectId
+  domain    String // short link domain (e.g., "maketiny.co")
+  key       String // slug/key of the link (e.g., "github")
+  url       String // target URL
+  shortLink String @unique // full constructed short link (e.g., "https://maketiny.co/github")
+
+  // Metadata
+  title       String? // OG title override
+  description String? // OG description override
+  image       String? // OG image override
+
+  // UTM parameters
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  utmTerm     String?
+  utmContent  String?
+
+  // Status
+  archived  Boolean   @default(false)
+  expiresAt DateTime?
+  expiredUrl String? // redirect URL when expired
+  password   String? // password protection (hashed)
+
+  // Device targeting (store as JSON for forward compatibility)
+  ios     String? // custom URL for iOS
+  android String? // custom URL for Android
+  geo     Json? // country-level targeting: { "US": "https://...", "DE": "https://..." }
+
+  // Stats counters (denormalized for read performance, synced from Redis)
+  clicks      Int       @default(0)
+  lastClicked DateTime?
+
+  // Relationships
+  workspaceId String    @db.ObjectId
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+
+  folderId String?     @db.ObjectId
+  folder   LinkFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+
+  // Tags (many-to-many via junction)
+  linkTagAssignments LinkTagAssignment[]
+
+  // Click events
+  clickEvents ClickEvent[]
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([domain, key])
+  @@index([workspaceId])
+  @@index([userId])
+  @@index([folderId])
+  @@index([workspaceId, folderId, archived, createdAt])
+  @@index([workspaceId, archived])
+  @@map("links")
+}

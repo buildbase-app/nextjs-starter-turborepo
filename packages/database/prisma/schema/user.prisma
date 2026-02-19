@@ -25,6 +25,11 @@ model User {
   assetFolders AssetFolder[]
   mediaTags    MediaTag[]
 
+  // Short link relationships
+  links       Link[]
+  linkFolders LinkFolder[]
+  linkTags    LinkTag[]
+
   // Timestamps
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

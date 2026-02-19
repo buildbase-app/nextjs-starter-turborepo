@@ -1,0 +1,25 @@
+// LinkFolder model - folders for organizing short links
+model LinkFolder {
+  id          String  @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  description String?
+
+  // Workspace relationship
+  workspaceId String    @db.ObjectId
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  // Creator relationship
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+
+  // Links in this folder
+  links Link[]
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId])
+  @@map("link_folders")
+}
