@@ -22,6 +22,7 @@
     "@cms/tanstack-query": "*",
     "@cms/http-client": "*",
     "@cms/cache": "*",
+    "@cms/qstash": "*",
     "@cms/database": "*",
     "@cms/env": "*",
     "@cms/storage": "*",
