@@ -122,3 +122,23 @@ export async function getLinkByDomainKey(domain: string, key: string): Promise<L
 
   return transformLink(link);
 }
+
+/**
+ * Get a link by externalId (and optionally tenantId)
+ */
+export async function getLinkByExternalId(
+  externalId: string,
+  workspaceId: string,
+  tenantId?: string
+): Promise<LinkWithDetails | null> {
+  const where: Record<string, unknown> = { externalId, workspaceId };
+  if (tenantId) where.tenantId = tenantId;
+
+  const link = await prisma.link.findFirst({
+    where,
+    include: linkInclude,
+  });
+
+  if (!link) return null;
+  return transformLink(link);
+}
