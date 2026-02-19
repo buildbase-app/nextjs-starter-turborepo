@@ -29,6 +29,14 @@ function transformLink(link: any): LinkWithDetails {
     password: link.password ?? null,
     proxy: link.proxy ?? false,
     publicStats: link.publicStats ?? false,
+    rewrite: link.rewrite,
+    doIndex: link.doIndex,
+    video: link.video ?? null,
+    disabledAt: link.disabledAt?.toISOString() ?? null,
+    externalId: link.externalId ?? null,
+    tenantId: link.tenantId ?? null,
+    ref: link.ref ?? null,
+    linkRetentionCleanupDisabledAt: link.linkRetentionCleanupDisabledAt?.toISOString() ?? null,
     ios: link.ios ?? null,
     android: link.android ?? null,
     geo: (link.geo as Record<string, string>) ?? null,
@@ -112,5 +120,25 @@ export async function getLinkByDomainKey(domain: string, key: string): Promise<L
     return null;
   }
 
+  return transformLink(link);
+}
+
+/**
+ * Get a link by externalId (and optionally tenantId)
+ */
+export async function getLinkByExternalId(
+  externalId: string,
+  workspaceId: string,
+  tenantId?: string
+): Promise<LinkWithDetails | null> {
+  const where: Record<string, unknown> = { externalId, workspaceId };
+  if (tenantId) where.tenantId = tenantId;
+
+  const link = await prisma.link.findFirst({
+    where,
+    include: linkInclude,
+  });
+
+  if (!link) return null;
   return transformLink(link);
 }

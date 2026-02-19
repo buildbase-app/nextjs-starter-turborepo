@@ -31,6 +31,13 @@ model User {
   linkTags     LinkTag[]
   linkComments LinkComment[]
 
+  // Folder permission relationships
+  folderUsers FolderUser[]
+  folderAccessRequests FolderAccessRequest[]
+
+  // UTM template relationships
+  utmTemplates UtmTemplate[]
+
   // Timestamps
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

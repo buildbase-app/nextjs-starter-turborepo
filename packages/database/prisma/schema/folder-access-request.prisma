@@ -1,0 +1,16 @@
+model FolderAccessRequest {
+  id          String  @id @default(auto()) @map("_id") @db.ObjectId
+  folderId    String  @db.ObjectId
+  folder      LinkFolder @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  userId      String  @db.ObjectId
+  user        User    @relation(fields: [userId], references: [id])
+  status      String  @default("pending") // "pending", "approved", "rejected"
+  respondedBy String? @db.ObjectId
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([folderId, userId])
+  @@index([folderId])
+  @@map("folder_access_requests")
+}

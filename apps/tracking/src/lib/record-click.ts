@@ -20,6 +20,7 @@ interface RecordClickParams {
   request: NextRequest;
   trigger: "link" | "qr";
   variantUrl?: string;
+  clickId?: string;
 }
 
 export async function recordClickEvent(params: RecordClickParams): Promise<void> {
@@ -68,6 +69,7 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
   // Record click event in MongoDB
   await recordClick({
     linkId,
+    clickId: params.clickId,
     workspaceId,
     identityHash,
     country,

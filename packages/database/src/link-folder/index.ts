@@ -14,4 +14,6 @@ export type {
   LinkFolderWithDetails,
 } from "./types";
 
+export { checkFolderPermission, addFolderUser, removeFolderUser, listFolderUsers } from "./permissions";
+
 // Constants are not exported to avoid conflicts - import directly from "./constants" if needed

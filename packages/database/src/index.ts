@@ -62,3 +62,18 @@ export * from "./click-event";
 
 // Export domain service functions
 export * from "./domain";
+
+// Export customer service functions
+export * from "./customer";
+
+// Export lead event service functions
+export * from "./lead-event";
+
+// Export sale event service functions
+export * from "./sale-event";
+
+// Export UTM template service functions
+export * from "./utm-template";
+
+// Export webhook service functions
+export * from "./webhook";

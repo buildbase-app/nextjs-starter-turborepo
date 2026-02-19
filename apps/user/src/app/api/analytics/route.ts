@@ -8,9 +8,12 @@ type AnalyticsType =
   | "count"
   | "timeseries"
   | "countries"
+  | "cities"
+  | "regions"
   | "devices"
   | "browsers"
   | "referrers"
+  | "referer_urls"
   | "os"
   | "triggers"
   | "top-links"
@@ -20,9 +23,12 @@ const VALID_TYPES = new Set<AnalyticsType>([
   "count",
   "timeseries",
   "countries",
+  "cities",
+  "regions",
   "devices",
   "browsers",
   "referrers",
+  "referer_urls",
   "os",
   "triggers",
   "top-links",
@@ -57,10 +63,13 @@ function buildFilters(workspaceId: string, searchParams: URLSearchParams): Click
     dateFrom: parseDate(searchParams.get("dateFrom")),
     dateTo: parseDate(searchParams.get("dateTo")),
     country: searchParams.get("country") || undefined,
+    city: searchParams.get("city") || undefined,
+    region: searchParams.get("region") || undefined,
     device: searchParams.get("device") || undefined,
     browser: searchParams.get("browser") || undefined,
     os: searchParams.get("os") || undefined,
     referer: searchParams.get("referer") || undefined,
+    refererUrl: searchParams.get("refererUrl") || undefined,
     trigger: parseTrigger(searchParams.get("trigger")),
   };
 }
@@ -70,12 +79,25 @@ function buildFilters(workspaceId: string, searchParams: URLSearchParams): Click
  */
 const GROUP_BY_MAP: Record<
   string,
-  "country" | "device" | "browser" | "os" | "referer" | "trigger" | "linkId" | "variantUrl"
+  | "country"
+  | "city"
+  | "region"
+  | "device"
+  | "browser"
+  | "os"
+  | "referer"
+  | "refererUrl"
+  | "trigger"
+  | "linkId"
+  | "variantUrl"
 > = {
   countries: "country",
+  cities: "city",
+  regions: "region",
   devices: "device",
   browsers: "browser",
   referrers: "referer",
+  referer_urls: "refererUrl",
   os: "os",
   triggers: "trigger",
   "top-links": "linkId",

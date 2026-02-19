@@ -1,0 +1,16 @@
+model FolderUser {
+  id       String @id @default(auto()) @map("_id") @db.ObjectId
+  folderId String @db.ObjectId
+  folder   LinkFolder @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  userId   String @db.ObjectId
+  user     User   @relation(fields: [userId], references: [id])
+  role     String @default("viewer") // "owner", "editor", "viewer"
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([folderId, userId])
+  @@index([folderId])
+  @@index([userId])
+  @@map("folder_users")
+}

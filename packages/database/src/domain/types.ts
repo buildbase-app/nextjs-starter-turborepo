@@ -17,6 +17,10 @@ export interface UpdateDomainInput {
   expiredUrl?: string | null;
   notFoundUrl?: string | null;
   caseSensitive?: boolean;
+  logo?: string | null;
+  linkRetentionDays?: number | null;
+  appleAppSiteAssociation?: Record<string, unknown> | null;
+  assetLinks?: Record<string, unknown>[] | null;
   archived?: boolean;
 }
 
@@ -29,6 +33,10 @@ export interface DomainWithDetails {
   expiredUrl: string | null;
   notFoundUrl: string | null;
   caseSensitive: boolean;
+  logo: string | null;
+  linkRetentionDays: number | null;
+  appleAppSiteAssociation: Record<string, unknown> | null;
+  assetLinks: Record<string, unknown>[] | null;
   archived: boolean;
   lastChecked: string | null;
   createdAt: string;

@@ -46,3 +46,27 @@ export function normalizeUrl(url: string): string {
   const { normalized } = validateUrl(url);
   return normalized;
 }
+
+/**
+ * Check if a URL uses a non-http(s) scheme (e.g., mailto:, tel:, ftp:, custom://)
+ * @returns true if the URL uses a custom (non-http/https) scheme
+ */
+export function isCustomScheme(url: string): boolean {
+  if (!url || typeof url !== "string") {
+    return false;
+  }
+
+  const trimmed = url.trim();
+
+  // Check if the URL has a scheme at all
+  const schemeMatch = trimmed.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):\/?\/?/);
+  if (!schemeMatch) {
+    return false;
+  }
+
+  const scheme = schemeMatch[1]?.toLowerCase();
+  if (!scheme) {
+    return false;
+  }
+  return scheme !== "http" && scheme !== "https";
+}

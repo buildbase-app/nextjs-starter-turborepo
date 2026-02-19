@@ -26,6 +26,15 @@ model Link {
   proxy       Boolean  @default(false) // serve OG meta tags to bots instead of redirecting
   publicStats Boolean  @default(false) // allow unauthenticated access to link analytics
 
+  rewrite    Boolean   @default(false)
+  doIndex    Boolean   @default(false)
+  video      String?
+  disabledAt DateTime?
+  externalId String?
+  tenantId   String?
+  ref        String?
+  linkRetentionCleanupDisabledAt DateTime?
+
   // Device targeting (store as JSON for forward compatibility)
   ios     String? // custom URL for iOS
   android String? // custom URL for Android
@@ -59,6 +68,12 @@ model Link {
   // Comments
   comments LinkComment[]
 
+  // Conversion tracking
+  leadEvents LeadEvent[]
+  saleEvents SaleEvent[]
+
+  webhooks LinkWebhook[]
+
   // Timestamps
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -69,5 +84,7 @@ model Link {
   @@index([folderId])
   @@index([workspaceId, folderId, archived, createdAt])
   @@index([workspaceId, archived])
+  @@index([externalId])
+  @@index([tenantId])
   @@map("links")
 }

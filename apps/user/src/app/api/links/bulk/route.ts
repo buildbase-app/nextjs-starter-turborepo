@@ -3,6 +3,7 @@ import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getLinkById, updateLink, deleteLink } from "@cms/database";
 import { bulkOperationSchema } from "@/lib/validations/link";
+import { invalidateLinkCache } from "@/lib/cache/link-cache";
 
 /**
  * POST /api/links/bulk - Bulk operations on links
@@ -38,7 +39,14 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       case "delete": {
         for (const linkId of linkIds) {
           try {
+            const link = await getLinkById(linkId, workspaceId);
+            if (!link) {
+              failureCount++;
+              errors.push({ linkId, error: "Link not found" });
+              continue;
+            }
             await deleteLink(linkId, workspaceId);
+            invalidateLinkCache(link.domain, link.key).catch(() => {});
             successCount++;
           } catch (err) {
             failureCount++;
@@ -51,7 +59,14 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       case "archive": {
         for (const linkId of linkIds) {
           try {
+            const link = await getLinkById(linkId, workspaceId);
+            if (!link) {
+              failureCount++;
+              errors.push({ linkId, error: "Link not found" });
+              continue;
+            }
             await updateLink(linkId, workspaceId, { archived: true });
+            invalidateLinkCache(link.domain, link.key).catch(() => {});
             successCount++;
           } catch (err) {
             failureCount++;
@@ -64,7 +79,14 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       case "unarchive": {
         for (const linkId of linkIds) {
           try {
+            const link = await getLinkById(linkId, workspaceId);
+            if (!link) {
+              failureCount++;
+              errors.push({ linkId, error: "Link not found" });
+              continue;
+            }
             await updateLink(linkId, workspaceId, { archived: false });
+            invalidateLinkCache(link.domain, link.key).catch(() => {});
             successCount++;
           } catch (err) {
             failureCount++;
@@ -84,7 +106,14 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
 
         for (const linkId of linkIds) {
           try {
+            const link = await getLinkById(linkId, workspaceId);
+            if (!link) {
+              failureCount++;
+              errors.push({ linkId, error: "Link not found" });
+              continue;
+            }
             await updateLink(linkId, workspaceId, { folderId });
+            invalidateLinkCache(link.domain, link.key).catch(() => {});
             successCount++;
           } catch (err) {
             failureCount++;

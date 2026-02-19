@@ -13,6 +13,7 @@ export async function recordClick(data: RecordClickInput): Promise<ClickEvent> {
   return prisma.clickEvent.create({
     data: {
       linkId: data.linkId,
+      clickId: data.clickId ?? null,
       workspaceId: data.workspaceId,
       identityHash: data.identityHash,
       country: data.country || "Unknown",

@@ -1,0 +1,10 @@
+model LinkWebhook {
+  id        String @id @default(auto()) @map("_id") @db.ObjectId
+  linkId    String @db.ObjectId
+  link      Link   @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  webhookId String @db.ObjectId
+  webhook   Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  @@unique([linkId, webhookId])
+  @@map("link_webhooks")
+}

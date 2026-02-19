@@ -3,6 +3,7 @@ import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getLinkById, updateLink, deleteLink } from "@cms/database";
 import { updateLinkSchema } from "@/lib/validations/link";
+import { invalidateLinkCache } from "@/lib/cache/link-cache";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -82,6 +83,18 @@ async function handlePATCH(request: NextRequest, { params }: RouteParams): Promi
       expiresAt: expiresAtStr ? new Date(expiresAtStr) : expiresAtStr === null ? null : undefined,
     });
 
+    // Dispatch webhook
+    import("@/lib/webhooks/dispatch").then(({ dispatchWebhook }) => {
+      dispatchWebhook("link.updated", workspaceId, { link }).catch(() => {});
+    });
+
+    // Invalidate cache for old key
+    invalidateLinkCache(existingLink.domain, existingLink.key).catch(() => {});
+    // If key changed, invalidate new key too
+    if (parsed.data.key && parsed.data.key !== existingLink.key) {
+      invalidateLinkCache(existingLink.domain, parsed.data.key).catch(() => {});
+    }
+
     return NextResponse.json({
       success: true,
       data: link,
@@ -118,6 +131,16 @@ async function handleDELETE(request: NextRequest, { params }: RouteParams): Prom
 
     // Delete link using service
     await deleteLink(id, workspaceId);
+
+    // Dispatch webhook
+    import("@/lib/webhooks/dispatch").then(({ dispatchWebhook }) => {
+      dispatchWebhook("link.deleted", workspaceId, { id, domain: existingLink.domain, key: existingLink.key }).catch(
+        () => {}
+      );
+    });
+
+    // Invalidate cache
+    invalidateLinkCache(existingLink.domain, existingLink.key).catch(() => {});
 
     return NextResponse.json({
       success: true,

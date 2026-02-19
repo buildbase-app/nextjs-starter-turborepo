@@ -1,0 +1,20 @@
+model Customer {
+  id         String  @id @default(auto()) @map("_id") @db.ObjectId
+  externalId String
+  name       String?
+  email      String?
+  avatar     String?
+
+  workspaceId String    @db.ObjectId
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+
+  leadEvents LeadEvent[]
+  saleEvents SaleEvent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([workspaceId, externalId])
+  @@index([workspaceId])
+  @@map("customers")
+}

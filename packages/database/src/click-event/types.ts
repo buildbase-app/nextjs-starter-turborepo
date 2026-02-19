@@ -6,6 +6,7 @@ export interface RecordClickInput {
   linkId: string;
   workspaceId: string;
   identityHash: string;
+  clickId?: string;
   country?: string;
   region?: string;
   city?: string;
@@ -25,10 +26,13 @@ export interface ClickStatsFilters {
   dateFrom?: Date;
   dateTo?: Date;
   country?: string;
+  city?: string;
+  region?: string;
   device?: string;
   browser?: string;
   os?: string;
   referer?: string;
+  refererUrl?: string;
   trigger?: "link" | "qr";
   variantUrl?: string;
 }
@@ -41,4 +45,19 @@ export interface GroupedClickStat {
 export interface TimeseriesPoint {
   date: string;
   clicks: number;
+}
+
+export interface AnalyticsExportRow {
+  timestamp: string;
+  linkId: string;
+  country: string;
+  region: string;
+  city: string;
+  device: string;
+  browser: string;
+  os: string;
+  referer: string;
+  refererUrl: string;
+  trigger: string;
+  variantUrl: string | null;
 }

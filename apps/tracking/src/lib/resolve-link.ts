@@ -1,10 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLinkByDomainKey, ROOT_LINK_KEY } from "@cms/database";
-import { detectBot, detectQr, detectDevice, buildTargetUrl, selectVariant, generateIdentityHash } from "@cms/shortlink";
+import {
+  detectBot,
+  detectQr,
+  detectDevice,
+  buildTargetUrl,
+  selectVariant,
+  generateIdentityHash,
+  isCustomScheme,
+} from "@cms/shortlink";
 import type { TestVariant } from "@cms/shortlink";
 import { recordClickEvent } from "./record-click";
+import { LRUCache } from "lru-cache";
 
-// Simple in-memory + Redis cache approach
+// Simple in-memory LRU + Redis cache approach
 // Note: We use @upstash/redis directly here for fine-grained control
 
 import { Redis } from "@upstash/redis";
@@ -43,9 +52,18 @@ interface CachedLink {
   testVariants: TestVariant[] | null;
   testStartedAt: string | null;
   testCompletedAt: string | null;
+  rewrite: boolean;
   archived: boolean;
+  disabledAt: string | null;
+  doIndex: boolean;
+  video: string | null;
   workspaceId: string;
 }
+
+const linkLruCache = new LRUCache<string, CachedLink>({
+  max: 5000,
+  ttl: 3000, // 3 seconds
+});
 
 export async function resolveLink(request: NextRequest, key: string): Promise<NextResponse> {
   const domain = request.headers.get("host")?.split(":")[0] || "mtiny.link";
@@ -55,11 +73,13 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   const DEFAULT_DOMAIN = "mtiny.link";
   let domainNotFoundUrl: string | null = null;
   let domainCaseSensitive = false;
+  let domainBanned = false;
 
   interface CachedDomainInfo {
     valid: boolean;
     caseSensitive: boolean;
     notFoundUrl: string | null;
+    banned: boolean;
   }
 
   if (domain !== DEFAULT_DOMAIN) {
@@ -74,6 +94,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
           domainValid = true;
           domainCaseSensitive = cached.caseSensitive;
           domainNotFoundUrl = cached.notFoundUrl;
+          domainBanned = cached.banned ?? false;
         }
       } catch {
         // Redis failure is non-fatal
@@ -90,12 +111,15 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         }
         domainNotFoundUrl = domainRecord.notFoundUrl ?? null;
         domainCaseSensitive = domainRecord.caseSensitive ?? false;
+        // Workspace banned check placeholder — would require additional query via domainRecord.workspaceId
+        domainBanned = false;
         // Cache valid domain info in Redis (TTL: 5 minutes)
         if (redisClient) {
           const domainInfo: CachedDomainInfo = {
             valid: true,
             caseSensitive: domainCaseSensitive,
             notFoundUrl: domainNotFoundUrl,
+            banned: domainBanned,
           };
           redisClient.set(domainCacheKey, domainInfo, { ex: 300 }).catch(() => {});
         }
@@ -105,16 +129,27 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     }
   }
 
+  // 0.5. Check if workspace is banned
+  if (domainBanned) {
+    return new NextResponse("This workspace has been banned", { status: 403 });
+  }
+
   // Normalize key based on domain case sensitivity setting
   const normalizedKey = domainCaseSensitive ? key : key.toLowerCase();
 
-  // 1. Try Redis cache first
+  // 1. Try LRU in-memory cache, then Redis cache
   let linkData: CachedLink | null = null;
   const cacheKey = `link:${domain}:${normalizedKey}`;
 
-  if (redisClient) {
+  const lruHit = linkLruCache.get(cacheKey);
+  if (lruHit) {
+    linkData = lruHit;
+  } else if (redisClient) {
     try {
       linkData = await redisClient.get<CachedLink>(cacheKey);
+      if (linkData) {
+        linkLruCache.set(cacheKey, linkData);
+      }
     } catch {
       // Redis failure is non-fatal, fall through to DB
     }
@@ -128,7 +163,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         // For _root key: use domain's notFoundUrl or show default page (avoid redirect loop)
         if (normalizedKey === ROOT_LINK_KEY) {
           if (domainNotFoundUrl) {
-            return NextResponse.redirect(domainNotFoundUrl, { status: 302 });
+            return NextResponse.redirect(domainNotFoundUrl, { status: 301 });
           }
           return NextResponse.next();
         }
@@ -158,11 +193,16 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         testVariants: (link.testVariants as TestVariant[]) ?? null,
         testStartedAt: link.testStartedAt ?? null,
         testCompletedAt: link.testCompletedAt ?? null,
+        rewrite: link.rewrite ?? false,
         archived: link.archived,
+        disabledAt: link.disabledAt ?? null,
+        doIndex: link.doIndex ?? false,
+        video: link.video ?? null,
         workspaceId: (link as unknown as { workspaceId: string }).workspaceId,
       };
 
-      // Cache in Redis (TTL: 1 hour)
+      // Cache in LRU (in-memory) and Redis
+      linkLruCache.set(cacheKey, linkData);
       if (redisClient) {
         redisClient.set(cacheKey, linkData, { ex: 3600 }).catch(() => {});
       }
@@ -174,6 +214,11 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   // 3. Check if archived
   if (linkData.archived) {
     return NextResponse.redirect(new URL("/", request.url), { status: 302 });
+  }
+
+  // 3.5. Check if disabled
+  if (linkData.disabledAt) {
+    return new NextResponse("This link has been disabled", { status: 404 });
   }
 
   // 4. Check expiration
@@ -199,6 +244,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
       `<meta property="og:title" content="${title}" />`,
       `<meta property="og:description" content="${description}" />`,
       linkData.image ? `<meta property="og:image" content="${escapeHtml(linkData.image)}" />` : "",
+      linkData.video ? `<meta property="og:video" content="${escapeHtml(linkData.video)}" />` : "",
       `<meta property="og:url" content="${escapeHtml(linkData.url)}" />`,
       `<meta name="robots" content="noindex" />`,
       "</head><body></body></html>",
@@ -252,7 +298,27 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     }
   }
 
-  // 7. Build target URL with UTM params
+  // Generate clickId for conversion tracking
+  const clickId = crypto.randomUUID();
+
+  // 7. Custom URI scheme: skip UTM params and redirect directly
+  if (isCustomScheme(resolvedUrl)) {
+    // Record click first (non-blocking)
+    const isQr = detectQr(request.url);
+    if (!isBot) {
+      recordClickEvent({
+        linkId: linkData.id,
+        workspaceId: linkData.workspaceId,
+        request,
+        trigger: isQr ? "qr" : "link",
+        variantUrl,
+        clickId,
+      }).catch(() => {});
+    }
+    return NextResponse.redirect(resolvedUrl, { status: 302 });
+  }
+
+  // 8. Build target URL with UTM params
   const targetUrl = buildTargetUrl(resolvedUrl, {
     source: linkData.utmSource,
     medium: linkData.utmMedium,
@@ -261,7 +327,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     content: linkData.utmContent,
   });
 
-  // 8. Record click (non-blocking)
+  // 9. Record click (non-blocking)
   const isQr = detectQr(request.url);
 
   if (!isBot) {
@@ -271,9 +337,22 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
       request,
       trigger: isQr ? "qr" : "link",
       variantUrl,
+      clickId,
     }).catch(() => {}); // Fire-and-forget
   }
 
-  // 9. Redirect to target URL
-  return NextResponse.redirect(targetUrl, { status: 302 });
+  // 10. URL cloaking: serve destination in an iframe so the browser URL stays unchanged
+  if (linkData.rewrite) {
+    const cloakedUrl = new URL("/cloaked", request.url);
+    cloakedUrl.searchParams.set("url", targetUrl);
+    return NextResponse.rewrite(cloakedUrl);
+  }
+
+  // 11. Redirect to target URL (301 for root links, 302 for short links)
+  const redirectStatus = normalizedKey === ROOT_LINK_KEY ? 301 : 302;
+  const response = NextResponse.redirect(targetUrl, { status: redirectStatus });
+  if (!linkData.doIndex) {
+    response.headers.set("X-Robots-Tag", "noindex");
+  }
+  return response;
 }

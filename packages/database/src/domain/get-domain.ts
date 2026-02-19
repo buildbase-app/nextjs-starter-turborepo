@@ -18,6 +18,10 @@ function serializeDomain(domain: {
   expiredUrl: string | null;
   notFoundUrl: string | null;
   caseSensitive: boolean;
+  logo: string | null;
+  linkRetentionDays: number | null;
+  appleAppSiteAssociation: unknown;
+  assetLinks: unknown;
   archived: boolean;
   lastChecked: Date | null;
   createdAt: Date;
@@ -32,6 +36,10 @@ function serializeDomain(domain: {
     expiredUrl: domain.expiredUrl,
     notFoundUrl: domain.notFoundUrl,
     caseSensitive: domain.caseSensitive ?? false,
+    logo: domain.logo ?? null,
+    linkRetentionDays: domain.linkRetentionDays ?? null,
+    appleAppSiteAssociation: (domain.appleAppSiteAssociation as Record<string, unknown> | null) ?? null,
+    assetLinks: (domain.assetLinks as Record<string, unknown>[] | null) ?? null,
     archived: domain.archived,
     lastChecked: domain.lastChecked ? domain.lastChecked.toISOString() : null,
     createdAt: domain.createdAt.toISOString(),

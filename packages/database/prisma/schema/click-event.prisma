@@ -29,6 +29,9 @@ model ClickEvent {
   // A/B test variant (null for non-A/B links)
   variantUrl String?
 
+  // Click ID for conversion tracking
+  clickId String?
+
   // Bot detection
   isBot Boolean @default(false)
 
@@ -42,5 +45,6 @@ model ClickEvent {
   @@index([workspaceId])
   @@index([linkId, timestamp])
   @@index([workspaceId, timestamp])
+  @@index([clickId])
   @@map("click_events")
 }
