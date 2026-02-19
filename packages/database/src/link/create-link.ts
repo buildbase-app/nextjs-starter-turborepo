@@ -6,12 +6,15 @@ import { prisma } from "../index";
 import type { Link } from "@prisma/client";
 import type { CreateLinkInput } from "./types";
 import { DEFAULT_KEY_LENGTH, KEY_PATTERN, MAX_KEY_LENGTH, MAX_TAGS_PER_LINK } from "./constants";
+import { isDomainValidForWorkspace } from "../domain/get-domain";
 
 /**
  * Generate a random alphanumeric key of given length
  */
 function generateRandomKey(length: number = DEFAULT_KEY_LENGTH): string {
-  return Math.random().toString(36).substring(2, 2 + length);
+  return Math.random()
+    .toString(36)
+    .substring(2, 2 + length);
 }
 
 /**
@@ -55,6 +58,12 @@ export async function createLink(data: CreateLinkInput): Promise<Link> {
     }
   }
 
+  // Validate domain belongs to workspace (or is the default domain)
+  const domainIsValid = await isDomainValidForWorkspace(data.domain, data.workspaceId);
+  if (!domainIsValid) {
+    throw new Error(`Domain "${data.domain}" is not configured for this workspace`);
+  }
+
   // Construct short link
   const shortLink = `https://${data.domain}/${key}`;
 
@@ -84,7 +93,7 @@ export async function createLink(data: CreateLinkInput): Promise<Link> {
   }
 
   // Create link with optional tag assignments in a transaction
-  const link = await prisma.$transaction(async (tx) => {
+  const link = await prisma.$transaction(async tx => {
     const createdLink = await tx.link.create({
       data: {
         domain: data.domain,
@@ -115,7 +124,7 @@ export async function createLink(data: CreateLinkInput): Promise<Link> {
     if (data.tagIds && data.tagIds.length > 0) {
       const uniqueTagIds = [...new Set(data.tagIds)];
       await Promise.all(
-        uniqueTagIds.map((tagId) =>
+        uniqueTagIds.map(tagId =>
           tx.linkTagAssignment.create({
             data: {
               linkId: createdLink.id,

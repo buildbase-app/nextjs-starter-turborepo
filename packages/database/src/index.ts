@@ -56,3 +56,6 @@ export * from "./link-tag";
 
 // Export click event service functions
 export * from "./click-event";
+
+// Export domain service functions
+export * from "./domain";

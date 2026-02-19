@@ -100,7 +100,7 @@ export async function listLinks(options: ListLinksOptions): Promise<PaginatedLin
   ]);
 
   // Transform response
-  const docs = links.map((link) => ({
+  const docs = links.map(link => ({
     id: link.id,
     domain: link.domain,
     key: link.key,
@@ -116,6 +116,9 @@ export async function listLinks(options: ListLinksOptions): Promise<PaginatedLin
     utmContent: link.utmContent,
     archived: link.archived,
     expiresAt: link.expiresAt ? link.expiresAt.toISOString() : null,
+    expiredUrl: link.expiredUrl ?? null,
+    password: link.password ?? null,
+    folderId: link.folderId ?? null,
     clicks: link.clicks,
     lastClicked: link.lastClicked ? link.lastClicked.toISOString() : null,
     folder: link.folder,

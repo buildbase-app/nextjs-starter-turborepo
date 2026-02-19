@@ -32,6 +32,9 @@ model Workspace {
   linkFolders LinkFolder[]
   linkTags    LinkTag[]
 
+  // Domain relationships
+  domains Domain[]
+
   // Timestamps
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

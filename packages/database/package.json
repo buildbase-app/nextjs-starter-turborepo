@@ -13,7 +13,8 @@
     "./link": "./src/link/index.ts",
     "./link-folder": "./src/link-folder/index.ts",
     "./link-tag": "./src/link-tag/index.ts",
-    "./click-event": "./src/click-event/index.ts"
+    "./click-event": "./src/click-event/index.ts",
+    "./domain": "./src/domain/index.ts"
   },
   "scripts": {
     "build": "prisma generate",
