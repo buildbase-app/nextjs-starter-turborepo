@@ -5,7 +5,7 @@
 import { prisma } from "../index";
 import type { Link } from "@prisma/client";
 import type { CreateLinkInput } from "./types";
-import { DEFAULT_KEY_LENGTH, KEY_PATTERN, MAX_KEY_LENGTH, MAX_TAGS_PER_LINK } from "./constants";
+import { DEFAULT_KEY_LENGTH, KEY_PATTERN, MAX_KEY_LENGTH, MAX_TAGS_PER_LINK, RESERVED_KEYS } from "./constants";
 import { isDomainValidForWorkspace } from "../domain/get-domain";
 import { hashPassword } from "@cms/shortlink";
 
@@ -32,6 +32,11 @@ export async function createLink(data: CreateLinkInput): Promise<Link> {
 
   if (!KEY_PATTERN.test(key)) {
     throw new Error("Key must contain only alphanumeric characters, hyphens, and underscores");
+  }
+
+  // Check reserved keys
+  if (RESERVED_KEYS.has(key.toLowerCase())) {
+    throw new Error("This key is reserved and cannot be used");
   }
 
   // Ensure key uniqueness for domain+key
