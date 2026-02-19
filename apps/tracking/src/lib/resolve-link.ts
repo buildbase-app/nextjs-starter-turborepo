@@ -275,6 +275,9 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     }
   }
 
+  // Generate clickId for conversion tracking
+  const clickId = crypto.randomUUID();
+
   // 7. Custom URI scheme: skip UTM params and redirect directly
   if (isCustomScheme(resolvedUrl)) {
     // Record click first (non-blocking)
@@ -286,6 +289,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         request,
         trigger: isQr ? "qr" : "link",
         variantUrl,
+        clickId,
       }).catch(() => {});
     }
     return NextResponse.redirect(resolvedUrl, { status: 302 });
@@ -310,6 +314,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
       request,
       trigger: isQr ? "qr" : "link",
       variantUrl,
+      clickId,
     }).catch(() => {}); // Fire-and-forget
   }
 

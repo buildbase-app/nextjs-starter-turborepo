@@ -6,6 +6,7 @@ export interface RecordClickInput {
   linkId: string;
   workspaceId: string;
   identityHash: string;
+  clickId?: string;
   country?: string;
   region?: string;
   city?: string;

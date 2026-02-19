@@ -35,8 +35,14 @@ model Workspace {
   // Domain relationships
   domains Domain[]
 
+  // Customer relationships
+  customers Customer[]
+
   // UTM template relationships
   utmTemplates UtmTemplate[]
+
+  // Webhook relationships
+  webhooks Webhook[]
 
   // Timestamps
   createdAt DateTime @default(now())

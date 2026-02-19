@@ -68,6 +68,12 @@ model Link {
   // Comments
   comments LinkComment[]
 
+  // Conversion tracking
+  leadEvents LeadEvent[]
+  saleEvents SaleEvent[]
+
+  webhooks LinkWebhook[]
+
   // Timestamps
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

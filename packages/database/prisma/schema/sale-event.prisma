@@ -1,0 +1,21 @@
+model SaleEvent {
+  id         String  @id @default(auto()) @map("_id") @db.ObjectId
+  clickId    String?
+  linkId     String  @db.ObjectId
+  link       Link    @relation(fields: [linkId], references: [id])
+  customerId String  @db.ObjectId
+  customer   Customer @relation(fields: [customerId], references: [id])
+  workspaceId String @db.ObjectId
+
+  eventName  String  @default("sale")
+  amount     Int     @default(0)
+  currency   String  @default("usd")
+  metadata   Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([workspaceId])
+  @@index([linkId])
+  @@index([customerId])
+  @@map("sale_events")
+}
