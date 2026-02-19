@@ -26,6 +26,7 @@ export async function getLinkFolderById(id: string, workspaceId: string): Promis
     id: folder.id,
     name: folder.name,
     description: folder.description,
+    type: folder.type ?? "default",
     _count: folder._count,
     createdAt: folder.createdAt.toISOString(),
     updatedAt: folder.updatedAt.toISOString(),

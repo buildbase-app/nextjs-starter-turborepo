@@ -42,6 +42,7 @@ export async function createLinkFolder(data: CreateLinkFolderInput): Promise<Lin
     data: {
       name: trimmedName,
       description: data.description || null,
+      type: data.type || "default",
       workspaceId: data.workspaceId,
       userId: data.userId,
     },

@@ -3,6 +3,7 @@ model LinkFolder {
   id          String  @id @default(auto()) @map("_id") @db.ObjectId
   name        String
   description String?
+  type        String  @default("default") // "default" or "mega"
 
   // Workspace relationship
   workspaceId String    @db.ObjectId

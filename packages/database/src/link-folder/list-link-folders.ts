@@ -41,10 +41,11 @@ export async function listLinkFolders(options: ListLinkFoldersOptions): Promise<
     prisma.linkFolder.count({ where }),
   ]);
 
-  const docs = folders.map((folder) => ({
+  const docs = folders.map(folder => ({
     id: folder.id,
     name: folder.name,
     description: folder.description,
+    type: folder.type ?? "default",
     _count: folder._count,
     createdAt: folder.createdAt.toISOString(),
     updatedAt: folder.updatedAt.toISOString(),
