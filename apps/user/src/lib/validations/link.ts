@@ -55,6 +55,24 @@ export const bulkOperationSchema = z.object({
   tagIds: z.array(z.string()).optional(),
 });
 
+export const bulkCreateSchema = z.object({
+  links: z
+    .array(
+      createLinkSchema.extend({
+        url: z.string().url("Must be a valid URL"),
+      })
+    )
+    .min(1)
+    .max(100),
+});
+
+export const bulkUpdateSchema = z.object({
+  linkIds: z.array(z.string()).min(1).max(100),
+  data: updateLinkSchema,
+});
+
 export type CreateLinkFormData = z.infer<typeof createLinkSchema>;
 export type UpdateLinkFormData = z.infer<typeof updateLinkSchema>;
 export type BulkOperationFormData = z.infer<typeof bulkOperationSchema>;
+export type BulkCreateFormData = z.infer<typeof bulkCreateSchema>;
+export type BulkUpdateFormData = z.infer<typeof bulkUpdateSchema>;
