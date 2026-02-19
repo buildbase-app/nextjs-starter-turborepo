@@ -8,7 +8,7 @@ export const createLinkSchema = z.object({
     .max(100)
     .regex(/^[a-zA-Z0-9_-]+$/, "Key can only contain letters, numbers, hyphens, and underscores")
     .optional(),
-  domain: z.string().optional().default("maketiny.co"),
+  domain: z.string().optional().default("mtiny.link"),
   title: z.string().max(120).optional(),
   description: z.string().max(280).optional(),
   image: z.string().url().optional(),

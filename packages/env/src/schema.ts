@@ -89,6 +89,11 @@ export const env = createEnv({
 
     // Vercel Environment (for deployment detection)
     VERCEL_ENV: z.string().optional(),
+
+    // Vercel Domain API (for custom domain management)
+    VERCEL_AUTH_TOKEN: z.string().min(1).optional(),
+    VERCEL_PROJECT_ID: z.string().min(1).optional(),
+    VERCEL_TEAM_ID: z.string().optional(),
   },
 
   /**
@@ -215,6 +220,11 @@ export const env = createEnv({
 
     // Vercel Environment
     VERCEL_ENV: process.env.VERCEL_ENV,
+
+    // Vercel Domain API
+    VERCEL_AUTH_TOKEN: process.env.VERCEL_AUTH_TOKEN,
+    VERCEL_PROJECT_ID: process.env.VERCEL_PROJECT_ID,
+    VERCEL_TEAM_ID: process.env.VERCEL_TEAM_ID,
 
     // Tracking App URL
     NEXT_PUBLIC_TRACKING_APP_URL: process.env.NEXT_PUBLIC_TRACKING_APP_URL,

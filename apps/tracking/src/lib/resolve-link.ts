@@ -36,12 +36,45 @@ interface CachedLink {
 }
 
 export async function resolveLink(request: NextRequest, key: string): Promise<NextResponse> {
-  const domain = request.headers.get("host")?.split(":")[0] || "maketiny.co";
+  const domain = request.headers.get("host")?.split(":")[0] || "mtiny.link";
   const normalizedKey = key.toLowerCase();
+
+  // 0. Validate domain is known (default domain bypasses check for zero overhead)
+  const redisClient = getRedis();
+  const DEFAULT_DOMAIN = "mtiny.link";
+  if (domain !== DEFAULT_DOMAIN) {
+    let domainValid = false;
+    const domainCacheKey = `domain:valid:${domain}`;
+
+    // Check Redis cache first
+    if (redisClient) {
+      try {
+        domainValid = (await redisClient.get<string>(domainCacheKey)) === "1";
+      } catch {
+        // Redis failure is non-fatal
+      }
+    }
+
+    // If not cached, check DB
+    if (!domainValid) {
+      try {
+        const { getDomainBySlug } = await import("@cms/database");
+        const domainRecord = await getDomainBySlug(domain);
+        if (!domainRecord || !domainRecord.verified) {
+          return NextResponse.redirect(new URL("/", request.url), { status: 302 });
+        }
+        // Cache valid domain in Redis (TTL: 5 minutes)
+        if (redisClient) {
+          redisClient.set(domainCacheKey, "1", { ex: 300 }).catch(() => {});
+        }
+      } catch {
+        // If DB check fails, still try to resolve the link (graceful degradation)
+      }
+    }
+  }
 
   // 1. Try Redis cache first
   let linkData: CachedLink | null = null;
-  const redisClient = getRedis();
   const cacheKey = `link:${domain}:${normalizedKey}`;
 
   if (redisClient) {
