@@ -68,7 +68,7 @@ async function handlePATCH(request: NextRequest, { params }: RouteParams): Promi
     const { name, description } = body;
 
     // Update link folder using service
-    const folder = await updateLinkFolder(id, { name, description }, workspaceId);
+    const folder = await updateLinkFolder(id, workspaceId, { name, description });
 
     return NextResponse.json({
       success: true,

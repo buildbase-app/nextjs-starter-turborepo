@@ -84,6 +84,9 @@ export interface LinkWithDetails {
   utmContent: string | null;
   archived: boolean;
   expiresAt: string | null;
+  expiredUrl: string | null;
+  password: string | null;
+  folderId: string | null;
   clicks: number;
   lastClicked: string | null;
   folder: { id: string; name: string } | null;

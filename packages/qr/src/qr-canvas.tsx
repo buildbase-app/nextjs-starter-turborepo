@@ -14,12 +14,7 @@ import {
   ERROR_LEVEL_MAP,
 } from "./constants";
 import type { QRProps, QRPropsCanvas } from "./types";
-import {
-  SUPPORTS_PATH2D,
-  excavateModules,
-  generatePath,
-  getImageSettings,
-} from "./utils";
+import { SUPPORTS_PATH2D, excavateModules, generatePath, getImageSettings } from "./utils";
 
 export function QRCodeCanvas(props: QRPropsCanvas) {
   const {
@@ -54,18 +49,11 @@ export function QRCodeCanvas(props: QRPropsCanvas) {
         return;
       }
 
-      let cells = qrcodegen.QrCode.encodeText(
-        value,
-        ERROR_LEVEL_MAP[level],
-      ).getModules();
+      const ecl = ERROR_LEVEL_MAP[level] ?? qrcodegen.QrCode.Ecc.MEDIUM;
+      let cells = qrcodegen.QrCode.encodeText(value, ecl).getModules();
 
       const numCells = cells.length + margin * 2;
-      const calculatedImageSettings = getImageSettings(
-        cells,
-        size,
-        margin,
-        imageSettings,
-      );
+      const calculatedImageSettings = getImageSettings(cells, size, margin, imageSettings);
 
       const image = _image.current;
       const haveImageToRender =
@@ -114,7 +102,7 @@ export function QRCodeCanvas(props: QRPropsCanvas) {
           calculatedImageSettings.x + margin,
           calculatedImageSettings.y + margin,
           calculatedImageSettings.w,
-          calculatedImageSettings.h,
+          calculatedImageSettings.h
         );
       }
     }
@@ -144,20 +132,14 @@ export function QRCodeCanvas(props: QRPropsCanvas) {
   }
   return (
     <>
-      <canvas
-        style={canvasStyle}
-        height={size}
-        width={size}
-        ref={_canvas}
-        {...otherProps}
-      />
+      <canvas style={canvasStyle} height={size} width={size} ref={_canvas} {...otherProps} />
       {img}
     </>
   );
 }
 
 function waitUntilImageLoaded(img: HTMLImageElement, src: string) {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     function onFinish() {
       img.onload = null;
       img.onerror = null;
@@ -173,7 +155,7 @@ function waitUntilImageLoaded(img: HTMLImageElement, src: string) {
 export async function getQRAsCanvas(
   props: QRProps,
   type: string,
-  getCanvas?: boolean,
+  getCanvas?: boolean
 ): Promise<HTMLCanvasElement | string> {
   const {
     value,
@@ -188,17 +170,10 @@ export async function getQRAsCanvas(
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
 
-  let cells = qrcodegen.QrCode.encodeText(
-    value,
-    ERROR_LEVEL_MAP[level],
-  ).getModules();
+  const ecl = ERROR_LEVEL_MAP[level] ?? qrcodegen.QrCode.Ecc.MEDIUM;
+  let cells = qrcodegen.QrCode.encodeText(value, ecl).getModules();
   const numCells = cells.length + margin * 2;
-  const calculatedImageSettings = getImageSettings(
-    cells,
-    size,
-    margin,
-    imageSettings,
-  );
+  const calculatedImageSettings = getImageSettings(cells, size, margin, imageSettings);
 
   const image = new Image();
   image.crossOrigin = "anonymous";
@@ -245,7 +220,7 @@ export async function getQRAsCanvas(
       calculatedImageSettings.x + margin,
       calculatedImageSettings.y + margin,
       calculatedImageSettings.w,
-      calculatedImageSettings.h,
+      calculatedImageSettings.h
     );
   }
 

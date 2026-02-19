@@ -46,23 +46,15 @@ export async function getQRAsSVGDataUri(props: QRProps) {
     imageSettings,
   } = props;
 
-  let cells = qrcodegen.QrCode.encodeText(
-    value,
-    ERROR_LEVEL_MAP[level],
-  ).getModules();
+  const ecl = ERROR_LEVEL_MAP[level] ?? qrcodegen.QrCode.Ecc.MEDIUM;
+  let cells = qrcodegen.QrCode.encodeText(value, ecl).getModules();
 
   const numCells = cells.length + margin * 2;
-  const calculatedImageSettings = getImageSettings(
-    cells,
-    size,
-    margin,
-    imageSettings,
-  );
+  const calculatedImageSettings = getImageSettings(cells, size, margin, imageSettings);
 
   let image = "";
   if (imageSettings != null && calculatedImageSettings != null) {
-    if (calculatedImageSettings.excavation != null)
-      cells = excavateModules(cells, calculatedImageSettings.excavation);
+    if (calculatedImageSettings.excavation != null) cells = excavateModules(cells, calculatedImageSettings.excavation);
 
     const base64Image = await getBase64Image(imageSettings.src);
 

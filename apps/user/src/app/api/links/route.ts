@@ -31,8 +31,13 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
     const archivedParam = searchParams.get("archived");
     const archived = archivedParam !== null ? archivedParam === "true" : undefined;
     const domain = searchParams.get("domain") || undefined;
-    const sortBy = searchParams.get("sortBy") || undefined;
-    const sortOrder = searchParams.get("sortOrder") || undefined;
+    const sortBy = (searchParams.get("sortBy") || undefined) as
+      | "createdAt"
+      | "clicks"
+      | "lastClicked"
+      | "updatedAt"
+      | undefined;
+    const sortOrder = (searchParams.get("sortOrder") || undefined) as "asc" | "desc" | undefined;
 
     // List links using service
     const result = await listLinks({
@@ -93,8 +98,11 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     }
 
     // Create link using service
+    const { expiresAt: expiresAtStr, folderId, ...rest } = parsed.data;
     const link = await createLink({
-      ...parsed.data,
+      ...rest,
+      expiresAt: expiresAtStr ? new Date(expiresAtStr) : undefined,
+      folderId: folderId ?? undefined,
       workspaceId,
       userId,
     });

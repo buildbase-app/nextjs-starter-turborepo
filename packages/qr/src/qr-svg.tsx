@@ -13,12 +13,7 @@ import {
   ERROR_LEVEL_MAP,
 } from "./constants";
 import type { QRPropsSVG } from "./types";
-import {
-  convertImageSettingsToPixels,
-  excavateModules,
-  generatePath,
-  getImageSettings,
-} from "./utils";
+import { convertImageSettingsToPixels, excavateModules, generatePath, getImageSettings } from "./utils";
 
 import type { JSX } from "react";
 
@@ -35,25 +30,17 @@ export function QRCodeSVG(props: QRPropsSVG) {
     ...otherProps
   } = props;
 
-  const shouldUseHigherErrorLevel =
-    isOGContext && imageSettings?.excavate && (level === "L" || level === "M");
+  const shouldUseHigherErrorLevel = isOGContext && imageSettings?.excavate && (level === "L" || level === "M");
 
   // Use a higher error correction level 'Q' when excavation is enabled
   // to ensure the QR code remains scannable despite the removed modules.
   const effectiveLevel = shouldUseHigherErrorLevel ? "Q" : level;
 
-  let cells = qrcodegen.QrCode.encodeText(
-    value,
-    ERROR_LEVEL_MAP[effectiveLevel],
-  ).getModules();
+  const ecl = ERROR_LEVEL_MAP[effectiveLevel] ?? qrcodegen.QrCode.Ecc.MEDIUM;
+  let cells = qrcodegen.QrCode.encodeText(value, ecl).getModules();
 
   const numCells = cells.length + margin * 2;
-  const calculatedImageSettings = getImageSettings(
-    cells,
-    size,
-    margin,
-    imageSettings,
-  );
+  const calculatedImageSettings = getImageSettings(cells, size, margin, imageSettings);
 
   let image: null | JSX.Element = null;
   if (imageSettings != null && calculatedImageSettings != null) {
@@ -62,13 +49,12 @@ export function QRCodeSVG(props: QRPropsSVG) {
     }
 
     if (isOGContext) {
-      const { imgWidth, imgHeight, imgLeft, imgTop } =
-        convertImageSettingsToPixels(
-          calculatedImageSettings,
-          size,
-          numCells,
-          margin,
-        );
+      const { imgWidth, imgHeight, imgLeft, imgTop } = convertImageSettingsToPixels(
+        calculatedImageSettings,
+        size,
+        numCells,
+        margin
+      );
 
       image = (
         <img
@@ -106,17 +92,8 @@ export function QRCodeSVG(props: QRPropsSVG) {
   const fgPath = generatePath(cells, margin);
 
   return (
-    <svg
-      height={size}
-      width={size}
-      viewBox={`0 0 ${numCells} ${numCells}`}
-      {...otherProps}
-    >
-      <path
-        fill={bgColor}
-        d={`M0,0 h${numCells}v${numCells}H0z`}
-        shapeRendering="crispEdges"
-      />
+    <svg height={size} width={size} viewBox={`0 0 ${numCells} ${numCells}`} {...otherProps}>
+      <path fill={bgColor} d={`M0,0 h${numCells}v${numCells}H0z`} shapeRendering="crispEdges" />
       <path fill={fgColor} d={fgPath} shapeRendering="crispEdges" />
       {image}
     </svg>

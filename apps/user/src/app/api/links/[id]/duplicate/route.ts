@@ -51,7 +51,7 @@ async function handlePOST(
       utmCampaign: existingLink.utmCampaign || undefined,
       utmTerm: existingLink.utmTerm || undefined,
       utmContent: existingLink.utmContent || undefined,
-      expiresAt: existingLink.expiresAt ? existingLink.expiresAt.toISOString() : undefined,
+      expiresAt: existingLink.expiresAt ? new Date(existingLink.expiresAt) : undefined,
       expiredUrl: existingLink.expiredUrl || undefined,
       password: existingLink.password || undefined,
       folderId: existingLink.folderId || undefined,

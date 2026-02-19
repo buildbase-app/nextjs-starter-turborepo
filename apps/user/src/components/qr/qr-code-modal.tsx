@@ -2,14 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { QRCodeSVG } from "@cms/qr/svg";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@cms/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@cms/ui/dialog";
 
 interface QRCodeModalProps {
   shortLink: string;
@@ -60,13 +53,16 @@ export function QRCodeModal({ shortLink, isOpen, onClose }: QRCodeModalProps) {
   }, [qrUrl]);
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open: boolean) => {
+        if (!open) onClose();
+      }}
+    >
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>QR Code</DialogTitle>
-          <DialogDescription>
-            Customize and download the QR code for your link.
-          </DialogDescription>
+          <DialogDescription>Customize and download the QR code for your link.</DialogDescription>
         </DialogHeader>
 
         <div className="flex justify-center py-4" data-qr-modal-svg>
@@ -83,13 +79,13 @@ export function QRCodeModal({ shortLink, isOpen, onClose }: QRCodeModalProps) {
         <div className="space-y-4">
           <div>
             <label className="text-sm font-medium">Size</label>
-            <div className="flex gap-2 mt-1">
-              {SIZE_OPTIONS.map((s) => (
+            <div className="mt-1 flex gap-2">
+              {SIZE_OPTIONS.map(s => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setSize(s)}
-                  className={`px-3 py-1.5 text-sm rounded-md border transition-colors ${
+                  className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${
                     size === s
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background hover:bg-accent border-input"
@@ -107,8 +103,8 @@ export function QRCodeModal({ shortLink, isOpen, onClose }: QRCodeModalProps) {
               <input
                 type="color"
                 value={fgColor}
-                onChange={(e) => setFgColor(e.target.value)}
-                className="block mt-1 w-10 h-8 cursor-pointer rounded border border-input"
+                onChange={e => setFgColor(e.target.value)}
+                className="border-input mt-1 block h-8 w-10 cursor-pointer rounded border"
               />
             </div>
             <div>
@@ -116,21 +112,21 @@ export function QRCodeModal({ shortLink, isOpen, onClose }: QRCodeModalProps) {
               <input
                 type="color"
                 value={bgColor}
-                onChange={(e) => setBgColor(e.target.value)}
-                className="block mt-1 w-10 h-8 cursor-pointer rounded border border-input"
+                onChange={e => setBgColor(e.target.value)}
+                className="border-input mt-1 block h-8 w-10 cursor-pointer rounded border"
               />
             </div>
           </div>
 
           <div>
             <label className="text-sm font-medium">Error Correction</label>
-            <div className="flex gap-2 mt-1">
-              {LEVEL_OPTIONS.map((l) => (
+            <div className="mt-1 flex gap-2">
+              {LEVEL_OPTIONS.map(l => (
                 <button
                   key={l}
                   type="button"
                   onClick={() => setLevel(l)}
-                  className={`px-3 py-1.5 text-sm rounded-md border transition-colors ${
+                  className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${
                     level === l
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background hover:bg-accent border-input"
@@ -147,14 +143,14 @@ export function QRCodeModal({ shortLink, isOpen, onClose }: QRCodeModalProps) {
           <button
             type="button"
             onClick={handleCopyLink}
-            className="px-4 py-2 border border-input rounded-lg text-sm font-medium hover:bg-accent transition-colors"
+            className="border-input hover:bg-accent rounded-lg border px-4 py-2 text-sm font-medium transition-colors"
           >
             Copy Link
           </button>
           <button
             type="button"
             onClick={handleDownload}
-            className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
           >
             Download SVG
           </button>

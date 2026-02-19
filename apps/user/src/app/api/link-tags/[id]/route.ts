@@ -68,7 +68,7 @@ async function handlePATCH(request: NextRequest, { params }: RouteParams): Promi
     const { name, color } = body;
 
     // Update link tag using service
-    const tag = await updateLinkTag(id, { name, color }, workspaceId);
+    const tag = await updateLinkTag(id, workspaceId, { name, color });
 
     return NextResponse.json({
       success: true,

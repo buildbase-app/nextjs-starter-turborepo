@@ -76,7 +76,11 @@ async function handlePATCH(request: NextRequest, { params }: RouteParams): Promi
     }
 
     // Update link using service
-    const link = await updateLink(id, workspaceId, parsed.data);
+    const { expiresAt: expiresAtStr, domain: _domain, ...updateData } = parsed.data;
+    const link = await updateLink(id, workspaceId, {
+      ...updateData,
+      expiresAt: expiresAtStr ? new Date(expiresAtStr) : expiresAtStr === null ? null : undefined,
+    });
 
     return NextResponse.json({
       success: true,
