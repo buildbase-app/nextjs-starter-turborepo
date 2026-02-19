@@ -3,7 +3,7 @@ export { createLink } from "./create-link";
 export { updateLink } from "./update-link";
 export { deleteLink } from "./delete-link";
 export { getLinkById, getLinkByIdPublic, getLinkByDomainKey } from "./get-link";
-export { listLinks } from "./list-links";
+export { listLinks, listLinksForExport } from "./list-links";
 
 // Export types
 export type { CreateLinkInput, UpdateLinkInput, ListLinksOptions, PaginatedLinks, LinkWithDetails } from "./types";

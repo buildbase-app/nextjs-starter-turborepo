@@ -161,3 +161,89 @@ export async function listLinks(options: ListLinksOptions): Promise<PaginatedLin
     hasPrevPage: page > 1,
   };
 }
+
+/**
+ * List links for CSV export (no pagination, up to 10k)
+ */
+export async function listLinksForExport(options: {
+  workspaceId: string;
+  folderId?: string;
+  tagIds?: string[];
+  search?: string;
+  archived?: boolean;
+  domain?: string;
+}): Promise<Array<Record<string, unknown>>> {
+  const where: Record<string, unknown> = {
+    workspaceId: options.workspaceId,
+  };
+
+  if (options.folderId !== undefined) {
+    where.folderId = options.folderId;
+  }
+  if (options.archived !== undefined) {
+    where.archived = options.archived;
+  }
+  if (options.domain) {
+    where.domain = options.domain;
+  }
+  if (options.search) {
+    where.OR = [
+      { url: { contains: options.search, mode: "insensitive" } },
+      { key: { contains: options.search, mode: "insensitive" } },
+      { title: { contains: options.search, mode: "insensitive" } },
+    ];
+  }
+
+  const links = await prisma.link.findMany({
+    where,
+    select: {
+      domain: true,
+      key: true,
+      shortLink: true,
+      url: true,
+      title: true,
+      description: true,
+      utmSource: true,
+      utmMedium: true,
+      utmCampaign: true,
+      utmTerm: true,
+      utmContent: true,
+      archived: true,
+      expiresAt: true,
+      proxy: true,
+      publicStats: true,
+      rewrite: true,
+      doIndex: true,
+      clicks: true,
+      lastClicked: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+    orderBy: { createdAt: "desc" },
+    take: 10000,
+  });
+
+  return links.map(link => ({
+    domain: link.domain,
+    key: link.key,
+    shortLink: link.shortLink,
+    url: link.url,
+    title: link.title ?? "",
+    description: link.description ?? "",
+    utmSource: link.utmSource ?? "",
+    utmMedium: link.utmMedium ?? "",
+    utmCampaign: link.utmCampaign ?? "",
+    utmTerm: link.utmTerm ?? "",
+    utmContent: link.utmContent ?? "",
+    archived: link.archived,
+    expiresAt: link.expiresAt instanceof Date ? link.expiresAt.toISOString() : (link.expiresAt ?? ""),
+    proxy: link.proxy,
+    publicStats: link.publicStats,
+    rewrite: link.rewrite,
+    doIndex: link.doIndex,
+    clicks: link.clicks,
+    lastClicked: link.lastClicked instanceof Date ? link.lastClicked.toISOString() : (link.lastClicked ?? ""),
+    createdAt: link.createdAt instanceof Date ? link.createdAt.toISOString() : link.createdAt,
+    updatedAt: link.updatedAt instanceof Date ? link.updatedAt.toISOString() : link.updatedAt,
+  }));
+}
