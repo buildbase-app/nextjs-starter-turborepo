@@ -6,12 +6,13 @@ const ROOT_LINK_KEY = "_root";
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Skip internal paths
+  // Skip internal paths and pages served by the app
   if (
     pathname.startsWith("/api/") ||
     pathname.startsWith("/_next/") ||
     pathname === "/favicon.ico" ||
-    pathname === "/password"
+    pathname === "/password" ||
+    pathname === "/inspect"
   ) {
     return NextResponse.next();
   }
@@ -25,6 +26,16 @@ export async function middleware(request: NextRequest) {
   const key = pathname.slice(1);
   if (!key || key.includes("/")) {
     return NextResponse.next(); // Only handle single-segment paths
+  }
+
+  // Inspect mode: key ending with "+" shows a preview page instead of redirecting
+  if (key.endsWith("+")) {
+    const actualKey = key.slice(0, -1);
+    if (actualKey) {
+      const inspectUrl = new URL("/inspect", request.url);
+      inspectUrl.searchParams.set("key", actualKey);
+      return NextResponse.rewrite(inspectUrl);
+    }
   }
 
   return resolveLink(request, key);
