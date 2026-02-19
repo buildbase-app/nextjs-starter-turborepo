@@ -62,3 +62,6 @@ export * from "./click-event";
 
 // Export domain service functions
 export * from "./domain";
+
+// Export UTM template service functions
+export * from "./utm-template";

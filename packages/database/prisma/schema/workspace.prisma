@@ -35,6 +35,9 @@ model Workspace {
   // Domain relationships
   domains Domain[]
 
+  // UTM template relationships
+  utmTemplates UtmTemplate[]
+
   // Timestamps
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
