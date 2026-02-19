@@ -31,6 +31,10 @@ model User {
   linkTags     LinkTag[]
   linkComments LinkComment[]
 
+  // Folder permission relationships
+  folderUsers FolderUser[]
+  folderAccessRequests FolderAccessRequest[]
+
   // UTM template relationships
   utmTemplates UtmTemplate[]
 

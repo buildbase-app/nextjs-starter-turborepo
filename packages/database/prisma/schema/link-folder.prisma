@@ -16,6 +16,10 @@ model LinkFolder {
   // Links in this folder
   links Link[]
 
+  // Folder permissions
+  folderUsers FolderUser[]
+  accessRequests FolderAccessRequest[]
+
   // Timestamps
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
