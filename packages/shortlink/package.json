@@ -11,7 +11,8 @@
     "./bot-detector": "./src/bot-detector.ts",
     "./qr-detector": "./src/qr-detector.ts",
     "./identity-hash": "./src/identity-hash.ts",
-    "./device-detector": "./src/device-detector.ts"
+    "./device-detector": "./src/device-detector.ts",
+    "./password-hash": "./src/password-hash.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit",

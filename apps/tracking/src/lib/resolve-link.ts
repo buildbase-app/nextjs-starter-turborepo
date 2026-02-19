@@ -139,7 +139,15 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     return NextResponse.redirect(new URL("/", request.url), { status: 302 });
   }
 
-  // 5. Resolve target URL with geo/device targeting (priority: geo > device > default)
+  // 5. Check if password-protected
+  if (linkData.password) {
+    const passwordUrl = new URL("/password", request.url);
+    passwordUrl.searchParams.set("domain", linkData.domain);
+    passwordUrl.searchParams.set("key", linkData.key);
+    return NextResponse.redirect(passwordUrl.toString(), { status: 302 });
+  }
+
+  // 6. Resolve target URL with geo/device targeting (priority: geo > device > default)
   let resolvedUrl = linkData.url;
 
   if (linkData.geo && typeof linkData.geo === "object") {
@@ -159,7 +167,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     }
   }
 
-  // 6. Build target URL with UTM params
+  // 7. Build target URL with UTM params
   const targetUrl = buildTargetUrl(resolvedUrl, {
     source: linkData.utmSource,
     medium: linkData.utmMedium,
@@ -168,7 +176,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     content: linkData.utmContent,
   });
 
-  // 7. Record click (non-blocking)
+  // 8. Record click (non-blocking)
   const userAgent = request.headers.get("user-agent") || "";
   const isBot = detectBot(userAgent);
   const isQr = detectQr(request.url);
@@ -182,6 +190,6 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     }).catch(() => {}); // Fire-and-forget
   }
 
-  // 8. Redirect to target URL
+  // 9. Redirect to target URL
   return NextResponse.redirect(targetUrl, { status: 302 });
 }
