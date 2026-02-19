@@ -9,7 +9,11 @@
     "./client": "@prisma/client",
     "./user": "./src/user/index.ts",
     "./assets": "./src/assets/index.ts",
-    "./asset/server": "./src/asset/server.ts"
+    "./asset/server": "./src/asset/server.ts",
+    "./link": "./src/link/index.ts",
+    "./link-folder": "./src/link-folder/index.ts",
+    "./link-tag": "./src/link-tag/index.ts",
+    "./click-event": "./src/click-event/index.ts"
   },
   "scripts": {
     "build": "prisma generate",

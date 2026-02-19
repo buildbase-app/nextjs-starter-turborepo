@@ -1,0 +1,89 @@
+/**
+ * @cms/database - Get Link
+ */
+
+import { prisma } from "../index";
+import type { LinkWithDetails } from "./types";
+
+/**
+ * Transform a raw link record into LinkWithDetails
+ */
+function transformLink(link: any): LinkWithDetails {
+  return {
+    id: link.id,
+    domain: link.domain,
+    key: link.key,
+    url: link.url,
+    shortLink: link.shortLink,
+    title: link.title,
+    description: link.description,
+    image: link.image,
+    utmSource: link.utmSource,
+    utmMedium: link.utmMedium,
+    utmCampaign: link.utmCampaign,
+    utmTerm: link.utmTerm,
+    utmContent: link.utmContent,
+    archived: link.archived,
+    expiresAt: link.expiresAt ? link.expiresAt.toISOString() : null,
+    clicks: link.clicks,
+    lastClicked: link.lastClicked ? link.lastClicked.toISOString() : null,
+    folder: link.folder,
+    tags: link.linkTagAssignments
+      .map((lta: { tag: { id: string; name: string; slug: string; color: string | null } | null }) => lta.tag)
+      .filter(
+        (
+          tag: { id: string; name: string; slug: string; color: string | null } | null
+        ): tag is { id: string; name: string; slug: string; color: string | null } => tag !== null
+      ),
+    createdAt: link.createdAt.toISOString(),
+    updatedAt: link.updatedAt.toISOString(),
+  };
+}
+
+/**
+ * Common include clause for link queries
+ */
+const linkInclude = {
+  folder: {
+    select: { id: true, name: true },
+  },
+  linkTagAssignments: {
+    include: {
+      tag: {
+        select: { id: true, name: true, slug: true, color: true },
+      },
+    },
+  },
+};
+
+/**
+ * Find link by ID with workspace check
+ */
+export async function getLinkById(id: string, workspaceId: string): Promise<LinkWithDetails | null> {
+  const link = await prisma.link.findFirst({
+    where: { id, workspaceId },
+    include: linkInclude,
+  });
+
+  if (!link) {
+    return null;
+  }
+
+  return transformLink(link);
+}
+
+/**
+ * Find link by domain + key (for redirect resolution)
+ */
+export async function getLinkByDomainKey(domain: string, key: string): Promise<LinkWithDetails | null> {
+  const link = await prisma.link.findUnique({
+    where: { domain_key: { domain, key } },
+    include: linkInclude,
+  });
+
+  if (!link) {
+    return null;
+  }
+
+  return transformLink(link);
+}

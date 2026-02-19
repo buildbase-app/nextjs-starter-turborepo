@@ -44,3 +44,15 @@ export * from "./newsletter-subscriber";
 
 // Export contact submission service functions
 export * from "./contact-submission";
+
+// Export link service functions
+export * from "./link";
+
+// Export link folder service functions
+export * from "./link-folder";
+
+// Export link tag service functions
+export * from "./link-tag";
+
+// Export click event service functions
+export * from "./click-event";

@@ -1,0 +1,30 @@
+/**
+ * @cms/database - Record Click Event
+ */
+
+import { prisma } from "../index";
+import type { ClickEvent } from "@prisma/client";
+import type { RecordClickInput } from "./types";
+
+/**
+ * Record a click event for a link
+ */
+export async function recordClick(data: RecordClickInput): Promise<ClickEvent> {
+  return prisma.clickEvent.create({
+    data: {
+      linkId: data.linkId,
+      workspaceId: data.workspaceId,
+      identityHash: data.identityHash,
+      country: data.country || "Unknown",
+      region: data.region || "Unknown",
+      city: data.city || "Unknown",
+      device: data.device || "Desktop",
+      browser: data.browser || "Unknown",
+      os: data.os || "Unknown",
+      referer: data.referer || "(direct)",
+      refererUrl: data.refererUrl || "(direct)",
+      trigger: data.trigger || "link",
+      isBot: data.isBot || false,
+    },
+  });
+}
