@@ -20,6 +20,7 @@ export const shortLinkKeys = {
   links: () => [...shortLinkKeys.all, "links"] as const,
   linkList: (params?: ILinkListParams) => [...shortLinkKeys.links(), "list", params] as const,
   linkDetail: (id: string) => [...shortLinkKeys.links(), "detail", id] as const,
+  linkComments: (linkId: string) => [...shortLinkKeys.links(), "comments", linkId] as const,
   tags: () => [...shortLinkKeys.all, "tags"] as const,
   tagList: (params?: ILinkTagListParams) => [...shortLinkKeys.tags(), "list", params] as const,
   tagDetail: (id: string) => [...shortLinkKeys.tags(), "detail", id] as const,
@@ -222,6 +223,30 @@ export function useDeleteLinkFolder() {
       queryClient.invalidateQueries({ queryKey: shortLinkKeys.folders() });
       // Invalidate links too since folder deletion may affect them
       queryClient.invalidateQueries({ queryKey: shortLinkKeys.links() });
+    },
+  });
+}
+
+// ============================================================================
+// Link Comment Hooks
+// ============================================================================
+
+export function useLinkComments(linkId: string) {
+  return useQuery({
+    queryKey: shortLinkKeys.linkComments(linkId),
+    queryFn: () => API.shortLink.getLinkComments(linkId),
+    enabled: !!linkId,
+  });
+}
+
+export function useCreateLinkComment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ linkId, content }: { linkId: string; content: string }) =>
+      API.shortLink.createLinkComment(linkId, content),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: shortLinkKeys.linkComments(variables.linkId) });
     },
   });
 }
