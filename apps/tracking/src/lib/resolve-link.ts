@@ -31,6 +31,10 @@ interface CachedLink {
   utmContent: string | null;
   expiresAt: string | null;
   expiredUrl: string | null;
+  proxy: boolean;
+  title: string | null;
+  description: string | null;
+  image: string | null;
   password: string | null;
   ios: string | null;
   android: string | null;
@@ -119,6 +123,10 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         utmContent: link.utmContent,
         expiresAt: link.expiresAt,
         expiredUrl: link.expiredUrl ?? null,
+        proxy: link.proxy ?? false,
+        title: link.title ?? null,
+        description: link.description ?? null,
+        image: link.image ?? null,
         password: link.password ?? null,
         ios: link.ios ?? null,
         android: link.android ?? null,
@@ -147,6 +155,28 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
       return NextResponse.redirect(linkData.expiredUrl, { status: 302 });
     }
     return NextResponse.redirect(new URL("/", request.url), { status: 302 });
+  }
+
+  // 4.5. OG proxy: serve HTML with meta tags to bots
+  const userAgent = request.headers.get("user-agent") || "";
+  const isBot = detectBot(userAgent);
+
+  if (linkData.proxy && isBot) {
+    const escapeHtml = (s: string) =>
+      s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const title = escapeHtml(linkData.title || "");
+    const description = escapeHtml(linkData.description || "");
+    const html = [
+      "<!DOCTYPE html><html><head>",
+      `<title>${title}</title>`,
+      `<meta property="og:title" content="${title}" />`,
+      `<meta property="og:description" content="${description}" />`,
+      linkData.image ? `<meta property="og:image" content="${escapeHtml(linkData.image)}" />` : "",
+      `<meta property="og:url" content="${escapeHtml(linkData.url)}" />`,
+      `<meta name="robots" content="noindex" />`,
+      "</head><body></body></html>",
+    ].join("");
+    return new NextResponse(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
   }
 
   // 5. Check if password-protected
@@ -187,8 +217,6 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   });
 
   // 8. Record click (non-blocking)
-  const userAgent = request.headers.get("user-agent") || "";
-  const isBot = detectBot(userAgent);
   const isQr = detectQr(request.url);
 
   if (!isBot) {

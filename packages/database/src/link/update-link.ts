@@ -60,6 +60,7 @@ export async function updateLink(id: string, workspaceId: string, data: UpdateLi
   if (data.password !== undefined) {
     updateData.password = data.password !== null ? await hashPassword(data.password) : null;
   }
+  if (data.proxy !== undefined) updateData.proxy = data.proxy;
   if (data.archived !== undefined) updateData.archived = data.archived;
 
   // Validate folder if provided

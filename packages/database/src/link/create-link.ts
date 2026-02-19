@@ -112,6 +112,7 @@ export async function createLink(data: CreateLinkInput): Promise<Link> {
         expiresAt: data.expiresAt || null,
         expiredUrl: data.expiredUrl || null,
         password: data.password ? await hashPassword(data.password) : null,
+        proxy: data.proxy ?? false,
         ios: data.ios || null,
         android: data.android || null,
         geo: data.geo || undefined,

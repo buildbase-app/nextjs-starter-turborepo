@@ -17,6 +17,7 @@ export interface CreateLinkInput {
   expiresAt?: Date;
   expiredUrl?: string;
   password?: string;
+  proxy?: boolean;
   ios?: string;
   android?: string;
   geo?: Record<string, string>;
@@ -40,6 +41,7 @@ export interface UpdateLinkInput {
   expiresAt?: Date | null;
   expiredUrl?: string | null;
   password?: string | null;
+  proxy?: boolean;
   archived?: boolean;
   folderId?: string | null;
   tagIds?: string[];
@@ -86,6 +88,7 @@ export interface LinkWithDetails {
   expiresAt: string | null;
   expiredUrl: string | null;
   password: string | null;
+  proxy: boolean;
   ios: string | null;
   android: string | null;
   geo: Record<string, string> | null;

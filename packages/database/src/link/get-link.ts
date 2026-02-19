@@ -27,6 +27,7 @@ function transformLink(link: any): LinkWithDetails {
     expiresAt: link.expiresAt ? link.expiresAt.toISOString() : null,
     expiredUrl: link.expiredUrl ?? null,
     password: link.password ?? null,
+    proxy: link.proxy ?? false,
     ios: link.ios ?? null,
     android: link.android ?? null,
     geo: (link.geo as Record<string, string>) ?? null,
