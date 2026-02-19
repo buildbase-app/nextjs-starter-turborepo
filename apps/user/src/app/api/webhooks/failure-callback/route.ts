@@ -22,12 +22,19 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     if (webhook) {
       const newFailures = webhook.consecutiveFailures + 1;
+
+      // Exponential backoff thresholds for auto-disable:
+      // 3 failures: warning (could send notification)
+      // 5 failures: throttle (reduce dispatch frequency)
+      // 10 failures: auto-disable
+      const shouldDisable = newFailures >= 10;
+
       await prisma.webhook.update({
         where: { id: webhook.id },
         data: {
           consecutiveFailures: newFailures,
-          // Auto-disable after 10 consecutive failures
-          ...(newFailures >= 10 ? { disabledAt: new Date() } : {}),
+          lastFailedAt: new Date(),
+          ...(shouldDisable ? { disabledAt: new Date() } : {}),
         },
       });
     }

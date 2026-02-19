@@ -8,6 +8,7 @@ export async function createWebhook(data: CreateWebhookInput) {
       url: data.url,
       secret: data.secret,
       triggers: data.triggers,
+      receiver: data.receiver ?? null,
       workspaceId: data.workspaceId,
     },
   });
