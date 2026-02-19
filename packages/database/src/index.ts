@@ -54,6 +54,9 @@ export * from "./link-folder";
 // Export link tag service functions
 export * from "./link-tag";
 
+// Export link comment service functions
+export * from "./link-comment";
+
 // Export click event service functions
 export * from "./click-event";
 

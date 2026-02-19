@@ -50,6 +50,9 @@ model Link {
   // Click events
   clickEvents ClickEvent[]
 
+  // Comments
+  comments LinkComment[]
+
   // Timestamps
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
