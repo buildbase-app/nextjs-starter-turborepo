@@ -6,13 +6,7 @@ export { getLinkById, getLinkByDomainKey } from "./get-link";
 export { listLinks } from "./list-links";
 
 // Export types
-export type {
-  CreateLinkInput,
-  UpdateLinkInput,
-  ListLinksOptions,
-  PaginatedLinks,
-  LinkWithDetails,
-} from "./types";
+export type { CreateLinkInput, UpdateLinkInput, ListLinksOptions, PaginatedLinks, LinkWithDetails } from "./types";
 
 // Export only unique constants
-export { MAX_TAGS_PER_LINK, DEFAULT_KEY_LENGTH, MAX_KEY_LENGTH, KEY_PATTERN } from "./constants";
+export { MAX_TAGS_PER_LINK, DEFAULT_KEY_LENGTH, MAX_KEY_LENGTH, KEY_PATTERN, ROOT_LINK_KEY } from "./constants";

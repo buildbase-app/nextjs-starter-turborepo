@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveLink } from "./lib/resolve-link";
 
+const ROOT_LINK_KEY = "_root";
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -9,9 +11,14 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/api/") ||
     pathname.startsWith("/_next/") ||
     pathname === "/favicon.ico" ||
-    pathname === "/"
+    pathname === "/password"
   ) {
     return NextResponse.next();
+  }
+
+  // Root path: try to resolve a _root link for this domain
+  if (pathname === "/") {
+    return resolveLink(request, ROOT_LINK_KEY);
   }
 
   // Extract key from pathname (e.g., "/github" -> "github")
@@ -24,5 +31,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

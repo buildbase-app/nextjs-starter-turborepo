@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getLinkByDomainKey } from "@cms/database";
+import { getLinkByDomainKey, ROOT_LINK_KEY } from "@cms/database";
 import { detectBot, detectQr, detectDevice, buildTargetUrl } from "@cms/shortlink";
 import { recordClickEvent } from "./record-click";
 
@@ -46,6 +46,8 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   // 0. Validate domain is known (default domain bypasses check for zero overhead)
   const redisClient = getRedis();
   const DEFAULT_DOMAIN = "mtiny.link";
+  let domainNotFoundUrl: string | null = null;
+
   if (domain !== DEFAULT_DOMAIN) {
     let domainValid = false;
     const domainCacheKey = `domain:valid:${domain}`;
@@ -67,6 +69,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         if (!domainRecord || !domainRecord.verified) {
           return NextResponse.redirect(new URL("/", request.url), { status: 302 });
         }
+        domainNotFoundUrl = domainRecord.notFoundUrl ?? null;
         // Cache valid domain in Redis (TTL: 5 minutes)
         if (redisClient) {
           redisClient.set(domainCacheKey, "1", { ex: 300 }).catch(() => {});
@@ -94,6 +97,13 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     try {
       const link = await getLinkByDomainKey(domain, normalizedKey);
       if (!link) {
+        // For _root key: use domain's notFoundUrl or show default page (avoid redirect loop)
+        if (normalizedKey === ROOT_LINK_KEY) {
+          if (domainNotFoundUrl) {
+            return NextResponse.redirect(domainNotFoundUrl, { status: 302 });
+          }
+          return NextResponse.next();
+        }
         return NextResponse.redirect(new URL("/", request.url), { status: 302 });
       }
 
