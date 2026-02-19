@@ -51,6 +51,13 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
     }
   }
 
+  // Extract extended device data
+  const browserVersion = ua.browser.version || undefined;
+  const osVersion = ua.os.version || undefined;
+  const deviceVendor = ua.device.vendor || undefined;
+  const deviceModel = ua.device.model || undefined;
+  const vercelRegion = request.headers.get("x-vercel-id")?.split("::")[0] || undefined;
+
   // Record click event in MongoDB
   await recordClick({
     linkId,
@@ -63,6 +70,11 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
     device: ua.device.type || "Desktop",
     browser: ua.browser.name || "Unknown",
     os: ua.os.name || "Unknown",
+    browserVersion,
+    osVersion,
+    deviceVendor,
+    deviceModel,
+    vercelRegion,
     referer: refererHost,
     refererUrl,
     trigger,

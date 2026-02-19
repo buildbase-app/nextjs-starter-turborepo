@@ -8,6 +8,7 @@ import {
   selectVariant,
   generateIdentityHash,
   isCustomScheme,
+  detectFraud,
 } from "@cms/shortlink";
 import type { TestVariant } from "@cms/shortlink";
 import { recordClickEvent } from "./record-click";
@@ -192,9 +193,33 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     return NextResponse.redirect(new URL("/", request.url), { status: 302 });
   }
 
-  // 4.5. OG proxy: serve HTML with meta tags to bots
+  // 4.5. Check dub-no-track header and HEAD request
+  const skipTracking = request.headers.get("dub-no-track") === "1" || request.method === "HEAD";
+
+  // 4.6. OG proxy: serve HTML with meta tags to bots
   const userAgent = request.headers.get("user-agent") || "";
   const isBot = detectBot(userAgent);
+
+  // 4.7. Fraud detection
+  if (!isBot && !skipTracking) {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const referer = request.headers.get("referer") || "(direct)";
+    const fraudResult = detectFraud({ ip, userAgent, referer });
+    if (fraudResult.isFraud) {
+      // Log fraud event (non-blocking) — import dynamically to avoid circular deps
+      import("@cms/database").then(({ createFraudEvent }) => {
+        createFraudEvent({
+          linkId: linkData!.id,
+          workspaceId: linkData!.workspaceId,
+          type: fraudResult.type || "suspicious_pattern",
+          ip,
+          userAgent,
+          referer,
+          reason: fraudResult.reason || "Fraud detected",
+        }).catch(() => {});
+      });
+    }
+  }
 
   if (linkData.proxy && isBot) {
     const escapeHtml = (s: string) =>
@@ -268,7 +293,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   if (isCustomScheme(resolvedUrl)) {
     // Record click first (non-blocking)
     const isQr = detectQr(request.url);
-    if (!isBot) {
+    if (!isBot && !skipTracking) {
       recordClickEvent({
         linkId: linkData.id,
         workspaceId: linkData.workspaceId,
@@ -290,10 +315,10 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     content: linkData.utmContent,
   });
 
-  // 9. Record click (non-blocking)
+  // 9. Record click (non-blocking) — skip for bots, HEAD requests, and dub-no-track
   const isQr = detectQr(request.url);
 
-  if (!isBot) {
+  if (!isBot && !skipTracking) {
     recordClickEvent({
       linkId: linkData.id,
       workspaceId: linkData.workspaceId,
@@ -317,5 +342,6 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   if (!linkData.doIndex) {
     response.headers.set("X-Robots-Tag", "noindex");
   }
+  response.headers.set("X-Content-Type-Options", "nosniff");
   return response;
 }

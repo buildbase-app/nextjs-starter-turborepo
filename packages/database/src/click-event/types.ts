@@ -18,6 +18,14 @@ export interface RecordClickInput {
   trigger?: "link" | "qr";
   variantUrl?: string;
   isBot?: boolean;
+  continent?: string;
+  latitude?: number;
+  longitude?: number;
+  browserVersion?: string;
+  osVersion?: string;
+  deviceVendor?: string;
+  deviceModel?: string;
+  vercelRegion?: string;
 }
 
 export interface ClickStatsFilters {

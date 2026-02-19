@@ -27,6 +27,14 @@ export async function recordClick(data: RecordClickInput): Promise<ClickEvent> {
       trigger: data.trigger || "link",
       variantUrl: data.variantUrl || null,
       isBot: data.isBot || false,
+      continent: data.continent || null,
+      latitude: data.latitude || null,
+      longitude: data.longitude || null,
+      browserVersion: data.browserVersion || null,
+      osVersion: data.osVersion || null,
+      deviceVendor: data.deviceVendor || null,
+      deviceModel: data.deviceModel || null,
+      vercelRegion: data.vercelRegion || null,
     },
   });
 }
