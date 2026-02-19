@@ -1,0 +1,125 @@
+import { NextRequest, NextResponse } from "next/server";
+import { withPermissionCheck } from "@cms/helpers/auth";
+import { WORKSPACE_ROLES } from "@cms/database/user";
+import { listLinks, createLink } from "@cms/database";
+import { createLinkSchema } from "@/lib/validations/link";
+
+/**
+ * GET /api/links - List links
+ */
+async function handleGET(request: NextRequest): Promise<NextResponse> {
+  try {
+    const authenticatedUser = (request as any).authenticatedUser as { workspaceId?: string } | undefined;
+    if (!authenticatedUser?.workspaceId) {
+      return NextResponse.json({ success: false, message: "No workspace selected" }, { status: 400 });
+    }
+
+    const { workspaceId } = authenticatedUser;
+    if (!workspaceId) {
+      return NextResponse.json({ success: false, message: "No workspace selected" }, { status: 400 });
+    }
+
+    const { searchParams } = new URL(request.url);
+
+    // Pagination and filters
+    const page = parseInt(searchParams.get("$page") || "1", 10);
+    const limit = parseInt(searchParams.get("$limit") || "50", 10);
+    const folderId = searchParams.get("folderId") || undefined;
+    const tagIdsParam = searchParams.get("tagIds");
+    const tagIds = tagIdsParam ? tagIdsParam.split(",").filter(Boolean) : undefined;
+    const search = searchParams.get("search") || undefined;
+    const archivedParam = searchParams.get("archived");
+    const archived = archivedParam !== null ? archivedParam === "true" : undefined;
+    const domain = searchParams.get("domain") || undefined;
+    const sortBy = searchParams.get("sortBy") || undefined;
+    const sortOrder = searchParams.get("sortOrder") || undefined;
+
+    // List links using service
+    const result = await listLinks({
+      workspaceId,
+      page,
+      limit,
+      folderId,
+      tagIds,
+      search,
+      archived,
+      domain,
+      sortBy,
+      sortOrder,
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    console.error("Error listing links:", error);
+    const message = error instanceof Error ? error.message : "Failed to list links";
+    return NextResponse.json({ success: false, message }, { status: 500 });
+  }
+}
+
+/**
+ * POST /api/links - Create a link
+ */
+async function handlePOST(request: NextRequest): Promise<NextResponse> {
+  try {
+    const authenticatedUser = (request as any).authenticatedUser as
+      | { workspaceId?: string; userId?: string }
+      | undefined;
+    if (!authenticatedUser?.workspaceId) {
+      return NextResponse.json({ success: false, message: "No workspace selected" }, { status: 400 });
+    }
+    if (!authenticatedUser?.userId) {
+      return NextResponse.json({ success: false, message: "User ID not found" }, { status: 400 });
+    }
+
+    const { workspaceId, userId } = authenticatedUser;
+    if (!workspaceId) {
+      return NextResponse.json({ success: false, message: "No workspace selected" }, { status: 400 });
+    }
+    if (!userId) {
+      return NextResponse.json({ success: false, message: "User ID not found" }, { status: 400 });
+    }
+
+    const body = await request.json();
+    const parsed = createLinkSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, message: parsed.error.errors[0]?.message || "Invalid input" },
+        { status: 400 }
+      );
+    }
+
+    // Create link using service
+    const link = await createLink({
+      ...parsed.data,
+      workspaceId,
+      userId,
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: link,
+    });
+  } catch (error) {
+    console.error("Error creating link:", error);
+    const message = error instanceof Error ? error.message : "Failed to create link";
+    const status =
+      error instanceof Error && (error.message.includes("already exists") || error.message.includes("duplicate"))
+        ? 409
+        : 500;
+    return NextResponse.json({ success: false, message }, { status });
+  }
+}
+
+// GET: Allow all workspace members to list links
+export const GET = withPermissionCheck(handleGET, [
+  WORKSPACE_ROLES.ADMIN,
+  WORKSPACE_ROLES.EDITOR,
+  WORKSPACE_ROLES.VIEWER,
+]);
+
+// POST: Allow admins and editors to create links
+export const POST = withPermissionCheck(handlePOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);

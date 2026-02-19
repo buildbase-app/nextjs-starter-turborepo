@@ -1,0 +1,40 @@
+import { z } from "zod";
+
+export const createLinkSchema = z.object({
+  url: z.string().url("Must be a valid URL"),
+  key: z
+    .string()
+    .min(1)
+    .max(100)
+    .regex(/^[a-zA-Z0-9_-]+$/, "Key can only contain letters, numbers, hyphens, and underscores")
+    .optional(),
+  domain: z.string().optional().default("maketiny.co"),
+  title: z.string().max(120).optional(),
+  description: z.string().max(280).optional(),
+  image: z.string().url().optional(),
+  utmSource: z.string().max(100).optional(),
+  utmMedium: z.string().max(100).optional(),
+  utmCampaign: z.string().max(100).optional(),
+  utmTerm: z.string().max(100).optional(),
+  utmContent: z.string().max(100).optional(),
+  expiresAt: z.string().datetime().optional(),
+  expiredUrl: z.string().url().optional(),
+  password: z.string().min(1).max(100).optional(),
+  folderId: z.string().optional().nullable(),
+  tagIds: z.array(z.string()).max(20).optional(),
+});
+
+export const updateLinkSchema = createLinkSchema.partial().extend({
+  archived: z.boolean().optional(),
+});
+
+export const bulkOperationSchema = z.object({
+  action: z.enum(["delete", "archive", "unarchive", "move", "assignTags", "removeTags"]),
+  linkIds: z.array(z.string()).min(1).max(100),
+  folderId: z.string().optional().nullable(),
+  tagIds: z.array(z.string()).optional(),
+});
+
+export type CreateLinkFormData = z.infer<typeof createLinkSchema>;
+export type UpdateLinkFormData = z.infer<typeof updateLinkSchema>;
+export type BulkOperationFormData = z.infer<typeof bulkOperationSchema>;
