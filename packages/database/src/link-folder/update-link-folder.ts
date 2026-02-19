@@ -60,6 +60,10 @@ export async function updateLinkFolder(
     updateData.description = data.description;
   }
 
+  if (data.type !== undefined) {
+    updateData.type = data.type;
+  }
+
   return prisma.linkFolder.update({
     where: { id },
     data: updateData,

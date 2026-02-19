@@ -8,6 +8,7 @@ export interface CreateDomainInput {
   placeholder?: string | null;
   expiredUrl?: string | null;
   notFoundUrl?: string | null;
+  caseSensitive?: boolean;
 }
 
 export interface UpdateDomainInput {
@@ -15,6 +16,7 @@ export interface UpdateDomainInput {
   placeholder?: string | null;
   expiredUrl?: string | null;
   notFoundUrl?: string | null;
+  caseSensitive?: boolean;
   archived?: boolean;
 }
 
@@ -26,6 +28,7 @@ export interface DomainWithDetails {
   placeholder: string | null;
   expiredUrl: string | null;
   notFoundUrl: string | null;
+  caseSensitive: boolean;
   archived: boolean;
   lastChecked: string | null;
   createdAt: string;

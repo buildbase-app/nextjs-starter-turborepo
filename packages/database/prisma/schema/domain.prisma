@@ -6,8 +6,9 @@ model Domain {
   primary     Boolean  @default(false) // primary domain for the workspace
   placeholder String? // example URL shown in link builder
   expiredUrl  String? // default redirect for expired links on this domain
-  notFoundUrl String? // redirect for 404 on this domain
-  archived    Boolean  @default(false)
+  notFoundUrl    String? // redirect for 404 on this domain
+  caseSensitive  Boolean  @default(false) // whether link keys are case-sensitive
+  archived       Boolean  @default(false)
   lastChecked DateTime?
 
   // Workspace relationship

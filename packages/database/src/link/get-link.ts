@@ -27,9 +27,14 @@ function transformLink(link: any): LinkWithDetails {
     expiresAt: link.expiresAt ? link.expiresAt.toISOString() : null,
     expiredUrl: link.expiredUrl ?? null,
     password: link.password ?? null,
+    proxy: link.proxy ?? false,
+    publicStats: link.publicStats ?? false,
     ios: link.ios ?? null,
     android: link.android ?? null,
     geo: (link.geo as Record<string, string>) ?? null,
+    testVariants: (link.testVariants as Array<{ url: string; percentage: number }>) ?? null,
+    testStartedAt: link.testStartedAt ? link.testStartedAt.toISOString() : null,
+    testCompletedAt: link.testCompletedAt ? link.testCompletedAt.toISOString() : null,
     folderId: link.folderId ?? null,
     clicks: link.clicks,
     lastClicked: link.lastClicked ? link.lastClicked.toISOString() : null,
@@ -76,6 +81,22 @@ export async function getLinkById(id: string, workspaceId: string): Promise<Link
   }
 
   return transformLink(link);
+}
+
+/**
+ * Find link by ID for public stats (no workspace check, requires publicStats=true)
+ */
+export async function getLinkByIdPublic(id: string): Promise<(LinkWithDetails & { workspaceId: string }) | null> {
+  const link = await prisma.link.findFirst({
+    where: { id, publicStats: true },
+    include: linkInclude,
+  });
+
+  if (!link) {
+    return null;
+  }
+
+  return { ...transformLink(link), workspaceId: link.workspaceId };
 }
 
 /**

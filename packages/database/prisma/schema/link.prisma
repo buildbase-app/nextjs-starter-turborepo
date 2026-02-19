@@ -23,11 +23,18 @@ model Link {
   expiresAt DateTime?
   expiredUrl String? // redirect URL when expired
   password   String? // password protection (hashed)
+  proxy       Boolean  @default(false) // serve OG meta tags to bots instead of redirecting
+  publicStats Boolean  @default(false) // allow unauthenticated access to link analytics
 
   // Device targeting (store as JSON for forward compatibility)
   ios     String? // custom URL for iOS
   android String? // custom URL for Android
   geo     Json? // country-level targeting: { "US": "https://...", "DE": "https://..." }
+
+  // A/B testing
+  testVariants    Json?     // Array of { url: string, percentage: number }
+  testStartedAt   DateTime?
+  testCompletedAt DateTime?
 
   // Stats counters (denormalized for read performance, synced from Redis)
   clicks      Int       @default(0)
@@ -48,6 +55,9 @@ model Link {
 
   // Click events
   clickEvents ClickEvent[]
+
+  // Comments
+  comments LinkComment[]
 
   // Timestamps
   createdAt DateTime @default(now())

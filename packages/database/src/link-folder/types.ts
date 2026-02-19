@@ -5,6 +5,7 @@
 export interface CreateLinkFolderInput {
   name: string;
   description?: string;
+  type?: "default" | "mega";
   workspaceId: string;
   userId: string;
 }
@@ -12,6 +13,7 @@ export interface CreateLinkFolderInput {
 export interface UpdateLinkFolderInput {
   name?: string;
   description?: string | null;
+  type?: "default" | "mega";
 }
 
 export interface ListLinkFoldersOptions {
@@ -26,6 +28,7 @@ export interface PaginatedLinkFolders {
     id: string;
     name: string;
     description: string | null;
+    type: string;
     _count: {
       links: number;
     };
@@ -44,6 +47,7 @@ export interface LinkFolderWithDetails {
   id: string;
   name: string;
   description: string | null;
+  type: string;
   _count: {
     links: number;
   };

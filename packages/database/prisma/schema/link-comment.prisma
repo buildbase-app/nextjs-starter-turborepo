@@ -1,0 +1,24 @@
+// LinkComment model - comments on short links for workspace collaboration
+model LinkComment {
+  id      String @id @default(auto()) @map("_id") @db.ObjectId
+  content String
+
+  // Link reference
+  linkId String @db.ObjectId
+  link   Link   @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  // Author
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+
+  // Workspace (denormalized for query performance)
+  workspaceId String @db.ObjectId
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([linkId])
+  @@index([workspaceId])
+  @@map("link_comments")
+}

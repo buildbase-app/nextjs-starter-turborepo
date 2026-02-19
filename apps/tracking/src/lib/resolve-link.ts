@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLinkByDomainKey, ROOT_LINK_KEY } from "@cms/database";
-import { detectBot, detectQr, detectDevice, buildTargetUrl } from "@cms/shortlink";
+import { detectBot, detectQr, detectDevice, buildTargetUrl, selectVariant, generateIdentityHash } from "@cms/shortlink";
+import type { TestVariant } from "@cms/shortlink";
 import { recordClickEvent } from "./record-click";
 
 // Simple in-memory + Redis cache approach
@@ -31,31 +32,49 @@ interface CachedLink {
   utmContent: string | null;
   expiresAt: string | null;
   expiredUrl: string | null;
+  proxy: boolean;
+  title: string | null;
+  description: string | null;
+  image: string | null;
   password: string | null;
   ios: string | null;
   android: string | null;
   geo: Record<string, string> | null;
+  testVariants: TestVariant[] | null;
+  testStartedAt: string | null;
+  testCompletedAt: string | null;
   archived: boolean;
   workspaceId: string;
 }
 
 export async function resolveLink(request: NextRequest, key: string): Promise<NextResponse> {
   const domain = request.headers.get("host")?.split(":")[0] || "mtiny.link";
-  const normalizedKey = key.toLowerCase();
 
   // 0. Validate domain is known (default domain bypasses check for zero overhead)
   const redisClient = getRedis();
   const DEFAULT_DOMAIN = "mtiny.link";
   let domainNotFoundUrl: string | null = null;
+  let domainCaseSensitive = false;
+
+  interface CachedDomainInfo {
+    valid: boolean;
+    caseSensitive: boolean;
+    notFoundUrl: string | null;
+  }
 
   if (domain !== DEFAULT_DOMAIN) {
     let domainValid = false;
-    const domainCacheKey = `domain:valid:${domain}`;
+    const domainCacheKey = `domain:info:${domain}`;
 
     // Check Redis cache first
     if (redisClient) {
       try {
-        domainValid = (await redisClient.get<string>(domainCacheKey)) === "1";
+        const cached = await redisClient.get<CachedDomainInfo>(domainCacheKey);
+        if (cached && cached.valid) {
+          domainValid = true;
+          domainCaseSensitive = cached.caseSensitive;
+          domainNotFoundUrl = cached.notFoundUrl;
+        }
       } catch {
         // Redis failure is non-fatal
       }
@@ -70,15 +89,24 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
           return NextResponse.redirect(new URL("/", request.url), { status: 302 });
         }
         domainNotFoundUrl = domainRecord.notFoundUrl ?? null;
-        // Cache valid domain in Redis (TTL: 5 minutes)
+        domainCaseSensitive = domainRecord.caseSensitive ?? false;
+        // Cache valid domain info in Redis (TTL: 5 minutes)
         if (redisClient) {
-          redisClient.set(domainCacheKey, "1", { ex: 300 }).catch(() => {});
+          const domainInfo: CachedDomainInfo = {
+            valid: true,
+            caseSensitive: domainCaseSensitive,
+            notFoundUrl: domainNotFoundUrl,
+          };
+          redisClient.set(domainCacheKey, domainInfo, { ex: 300 }).catch(() => {});
         }
       } catch {
         // If DB check fails, still try to resolve the link (graceful degradation)
       }
     }
   }
+
+  // Normalize key based on domain case sensitivity setting
+  const normalizedKey = domainCaseSensitive ? key : key.toLowerCase();
 
   // 1. Try Redis cache first
   let linkData: CachedLink | null = null;
@@ -119,10 +147,17 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
         utmContent: link.utmContent,
         expiresAt: link.expiresAt,
         expiredUrl: link.expiredUrl ?? null,
+        proxy: link.proxy ?? false,
+        title: link.title ?? null,
+        description: link.description ?? null,
+        image: link.image ?? null,
         password: link.password ?? null,
         ios: link.ios ?? null,
         android: link.android ?? null,
         geo: link.geo ?? null,
+        testVariants: (link.testVariants as TestVariant[]) ?? null,
+        testStartedAt: link.testStartedAt ?? null,
+        testCompletedAt: link.testCompletedAt ?? null,
         archived: link.archived,
         workspaceId: (link as unknown as { workspaceId: string }).workspaceId,
       };
@@ -147,6 +182,28 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
       return NextResponse.redirect(linkData.expiredUrl, { status: 302 });
     }
     return NextResponse.redirect(new URL("/", request.url), { status: 302 });
+  }
+
+  // 4.5. OG proxy: serve HTML with meta tags to bots
+  const userAgent = request.headers.get("user-agent") || "";
+  const isBot = detectBot(userAgent);
+
+  if (linkData.proxy && isBot) {
+    const escapeHtml = (s: string) =>
+      s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const title = escapeHtml(linkData.title || "");
+    const description = escapeHtml(linkData.description || "");
+    const html = [
+      "<!DOCTYPE html><html><head>",
+      `<title>${title}</title>`,
+      `<meta property="og:title" content="${title}" />`,
+      `<meta property="og:description" content="${description}" />`,
+      linkData.image ? `<meta property="og:image" content="${escapeHtml(linkData.image)}" />` : "",
+      `<meta property="og:url" content="${escapeHtml(linkData.url)}" />`,
+      `<meta name="robots" content="noindex" />`,
+      "</head><body></body></html>",
+    ].join("");
+    return new NextResponse(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
   }
 
   // 5. Check if password-protected
@@ -177,6 +234,24 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     }
   }
 
+  // 6.5. A/B test variant selection (deterministic based on visitor identity)
+  let variantUrl: string | undefined;
+
+  if (
+    linkData.testVariants &&
+    linkData.testVariants.length > 0 &&
+    linkData.testStartedAt &&
+    !linkData.testCompletedAt
+  ) {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const identityHash = await generateIdentityHash(ip, userAgent);
+    const variant = selectVariant(linkData.testVariants, identityHash);
+    if (variant) {
+      resolvedUrl = variant.url;
+      variantUrl = variant.url;
+    }
+  }
+
   // 7. Build target URL with UTM params
   const targetUrl = buildTargetUrl(resolvedUrl, {
     source: linkData.utmSource,
@@ -187,8 +262,6 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   });
 
   // 8. Record click (non-blocking)
-  const userAgent = request.headers.get("user-agent") || "";
-  const isBot = detectBot(userAgent);
   const isQr = detectQr(request.url);
 
   if (!isBot) {
@@ -197,6 +270,7 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
       workspaceId: linkData.workspaceId,
       request,
       trigger: isQr ? "qr" : "link",
+      variantUrl,
     }).catch(() => {}); // Fire-and-forget
   }
 

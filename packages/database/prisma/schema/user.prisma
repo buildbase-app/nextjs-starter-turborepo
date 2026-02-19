@@ -26,9 +26,10 @@ model User {
   mediaTags    MediaTag[]
 
   // Short link relationships
-  links       Link[]
-  linkFolders LinkFolder[]
-  linkTags    LinkTag[]
+  links        Link[]
+  linkFolders  LinkFolder[]
+  linkTags     LinkTag[]
+  linkComments LinkComment[]
 
   // Timestamps
   createdAt   DateTime  @default(now())

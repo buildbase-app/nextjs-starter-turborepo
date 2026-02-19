@@ -17,6 +17,7 @@ function serializeDomain(domain: {
   placeholder: string | null;
   expiredUrl: string | null;
   notFoundUrl: string | null;
+  caseSensitive: boolean;
   archived: boolean;
   lastChecked: Date | null;
   createdAt: Date;
@@ -30,6 +31,7 @@ function serializeDomain(domain: {
     placeholder: domain.placeholder,
     expiredUrl: domain.expiredUrl,
     notFoundUrl: domain.notFoundUrl,
+    caseSensitive: domain.caseSensitive ?? false,
     archived: domain.archived,
     lastChecked: domain.lastChecked ? domain.lastChecked.toISOString() : null,
     createdAt: domain.createdAt.toISOString(),

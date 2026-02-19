@@ -24,6 +24,7 @@ export async function recordClick(data: RecordClickInput): Promise<ClickEvent> {
       referer: data.referer || "(direct)",
       refererUrl: data.refererUrl || "(direct)",
       trigger: data.trigger || "link",
+      variantUrl: data.variantUrl || null,
       isBot: data.isBot || false,
     },
   });

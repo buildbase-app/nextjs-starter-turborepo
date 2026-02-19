@@ -6,4 +6,6 @@ export { detectQr } from "./qr-detector";
 export { generateIdentityHash } from "./identity-hash";
 export { detectDevice } from "./device-detector";
 export { hashPassword, verifyPassword } from "./password-hash";
+export { selectVariant } from "./variant-selector";
 export type { UTMParams } from "./utm-builder";
+export type { TestVariant } from "./variant-selector";

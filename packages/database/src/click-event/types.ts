@@ -15,6 +15,7 @@ export interface RecordClickInput {
   referer?: string;
   refererUrl?: string;
   trigger?: "link" | "qr";
+  variantUrl?: string;
   isBot?: boolean;
 }
 
@@ -29,6 +30,7 @@ export interface ClickStatsFilters {
   os?: string;
   referer?: string;
   trigger?: "link" | "qr";
+  variantUrl?: string;
 }
 
 export interface GroupedClickStat {
