@@ -40,6 +40,17 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       }
     }
 
+    // Check if customer exists before upsert to determine if newly created
+    const existingCustomer = await prisma.customer.findUnique({
+      where: {
+        workspaceId_externalId: {
+          workspaceId: authenticatedUser.workspaceId,
+          externalId: externalCustomerId,
+        },
+      },
+      select: { id: true },
+    });
+
     const customer = await upsertCustomer({
       externalId: externalCustomerId,
       name: customerName,
@@ -47,6 +58,13 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       avatar: customerAvatar,
       workspaceId: authenticatedUser.workspaceId,
     });
+
+    // Dispatch customer.created webhook if newly created
+    if (!existingCustomer) {
+      import("@/lib/webhooks/dispatch").then(({ dispatchWebhook }) => {
+        dispatchWebhook("customer.created", authenticatedUser.workspaceId!, { customer }).catch(() => {});
+      });
+    }
 
     const lead = await createLeadEvent({
       clickId,
