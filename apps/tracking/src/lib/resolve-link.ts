@@ -9,6 +9,7 @@ import {
   generateIdentityHash,
   isCustomScheme,
   detectFraud,
+  escapeHtml,
 } from "@cms/shortlink";
 import type { TestVariant } from "@cms/shortlink";
 import { recordClickEvent } from "./record-click";
@@ -222,8 +223,6 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   }
 
   if (linkData.proxy && isBot) {
-    const escapeHtml = (s: string) =>
-      s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const title = escapeHtml(linkData.title || "");
     const description = escapeHtml(linkData.description || "");
     const html = [

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveLink } from "./lib/resolve-link";
 import { resolveWellKnown } from "./lib/resolve-well-known";
-
-const ROOT_LINK_KEY = "_root";
+import { ROOT_LINK_KEY } from "@cms/database";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

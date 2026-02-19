@@ -44,3 +44,21 @@ export function capitalize(text: string): string {
   if (text.length === 0) return text;
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/**
+ * Escape HTML special characters to prevent XSS.
+ */
+export function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/**
+ * Escape a field value for safe CSV output.
+ */
+export function escapeCSVField(field: string): string {
+  const str = String(field);
+  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
