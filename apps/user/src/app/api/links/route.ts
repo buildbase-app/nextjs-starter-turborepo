@@ -112,6 +112,23 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       dispatchWebhook("link.created", workspaceId, { link }).catch(() => {});
     });
 
+    // Schedule A/B test completion if test variants are set (default: 14 days)
+    if (parsed.data.testVariants && parsed.data.testVariants.length > 0) {
+      import("@cms/qstash/factory").then(({ defaultQStashClient }) => {
+        const appUrl = process.env.NEXT_PUBLIC_APP_URL || "";
+        const internalSecret = process.env.INTERNAL_API_SECRET || "";
+        defaultQStashClient
+          .publishJSON({
+            url: `${appUrl}/api/cron/ab-test-completion`,
+            body: { linkId: link.id },
+            headers: { "x-internal-secret": internalSecret },
+            retries: 3,
+            delay: 14 * 24 * 60 * 60, // 14 days in seconds
+          })
+          .catch(() => {});
+      });
+    }
+
     return NextResponse.json({
       success: true,
       data: link,

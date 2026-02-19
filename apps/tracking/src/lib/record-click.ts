@@ -85,4 +85,19 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
   // Increment click counter in cache
   const counterKey = `link:clicks:${linkId}`;
   defaultCacheService.incr(counterKey).catch(() => {});
+
+  // Dispatch link.clicked webhook via internal endpoint (non-blocking)
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.USER_APP_URL;
+  const internalSecret = process.env.INTERNAL_API_SECRET;
+  if (appUrl && internalSecret) {
+    fetch(`${appUrl}/api/internal/webhook-trigger`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-internal-secret": internalSecret },
+      body: JSON.stringify({
+        trigger: "link.clicked",
+        workspaceId,
+        payload: { linkId, clickId: params.clickId, trigger, country, city, device: ua.device.type || "Desktop" },
+      }),
+    }).catch(() => {});
+  }
 }
