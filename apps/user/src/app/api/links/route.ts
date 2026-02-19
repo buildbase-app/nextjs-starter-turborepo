@@ -62,7 +62,6 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
       data: result,
     });
   } catch (error) {
-    console.error("Error listing links:", error);
     const message = error instanceof Error ? error.message : "Failed to list links";
     return NextResponse.json({ success: false, message }, { status: 500 });
   }
@@ -138,7 +137,6 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       data: link,
     });
   } catch (error) {
-    console.error("Error creating link:", error);
     const message = error instanceof Error ? error.message : "Failed to create link";
     const status =
       error instanceof Error && (error.message.includes("already exists") || error.message.includes("duplicate"))

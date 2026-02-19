@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { upsertCustomer, createSaleEvent, prisma } from "@cms/database";
+import { defaultCacheService } from "@cms/cache/factory";
 
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
   try {
@@ -32,6 +33,19 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     }
 
     const saleAmount = Math.round(amount);
+
+    // Sale deduplication: prevent duplicate sale events from same click + customer
+    if (clickId) {
+      const dedupKey = `sale:dedup:${linkId}:${externalCustomerId}:${clickId}`;
+      try {
+        const isNew = await defaultCacheService.setnx(dedupKey, "1", { ttl: 604800 }); // 7-day TTL
+        if (!isNew) {
+          return NextResponse.json({ success: false, message: "Duplicate sale event" }, { status: 409 });
+        }
+      } catch {
+        // Cache failure is non-fatal, proceed
+      }
+    }
 
     // Check if customer exists before upsert to determine if newly created
     const existingCustomer = await prisma.customer.findUnique({

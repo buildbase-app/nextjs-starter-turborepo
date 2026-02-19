@@ -48,11 +48,17 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
       select: { id: true, key: true, url: true, clicks: true, domain: true },
     });
 
-    // Get lead/sale totals
-    const [totalLeads, totalSales] = await Promise.all([
+    // Get lead/sale totals and total sale amount
+    const [totalLeads, totalSales, saleAmountAgg] = await Promise.all([
       prisma.leadEvent.count({ where: { workspaceId, createdAt: { gte: dateFrom, lte: dateTo } } }),
       prisma.saleEvent.count({ where: { workspaceId, createdAt: { gte: dateFrom, lte: dateTo } } }),
+      prisma.saleEvent.aggregate({
+        where: { workspaceId, createdAt: { gte: dateFrom, lte: dateTo } },
+        _sum: { amount: true },
+      }),
     ]);
+
+    const totalSaleAmount = saleAmountAgg._sum.amount ?? 0;
 
     const review = await prisma.yearInReview.create({
       data: {
@@ -62,6 +68,7 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
         totalLinks,
         totalLeads,
         totalSales,
+        totalSaleAmount,
         topLinks: topLinks.map(l => ({ linkId: l.id, clicks: l.clicks, url: l.url, key: l.key })),
         topCountries: (topCountries as Array<{ name: string; count: number }>).slice(0, 10),
         topReferrers: (topReferrers as Array<{ name: string; count: number }>).slice(0, 10),
