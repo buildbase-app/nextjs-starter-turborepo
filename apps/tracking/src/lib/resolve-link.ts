@@ -1,0 +1,126 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getLinkByDomainKey } from "@cms/database";
+import { detectBot, detectQr, buildTargetUrl } from "@cms/shortlink";
+import { recordClickEvent } from "./record-click";
+
+// Simple in-memory + Redis cache approach
+// Note: We use @upstash/redis directly here for fine-grained control
+
+import { Redis } from "@upstash/redis";
+
+let redis: Redis | null = null;
+
+function getRedis(): Redis | null {
+  if (redis) return redis;
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) return null;
+  redis = new Redis({ url, token });
+  return redis;
+}
+
+interface CachedLink {
+  id: string;
+  domain: string;
+  key: string;
+  url: string;
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  utmTerm: string | null;
+  utmContent: string | null;
+  expiresAt: string | null;
+  expiredUrl: string | null;
+  archived: boolean;
+  workspaceId: string;
+}
+
+export async function resolveLink(request: NextRequest, key: string): Promise<NextResponse> {
+  const domain = request.headers.get("host")?.split(":")[0] || "maketiny.co";
+  const normalizedKey = key.toLowerCase();
+
+  // 1. Try Redis cache first
+  let linkData: CachedLink | null = null;
+  const redisClient = getRedis();
+  const cacheKey = `link:${domain}:${normalizedKey}`;
+
+  if (redisClient) {
+    try {
+      linkData = await redisClient.get<CachedLink>(cacheKey);
+    } catch {
+      // Redis failure is non-fatal, fall through to DB
+    }
+  }
+
+  // 2. If not cached, query MongoDB
+  if (!linkData) {
+    try {
+      const link = await getLinkByDomainKey(domain, normalizedKey);
+      if (!link) {
+        return NextResponse.redirect(new URL("/", request.url), { status: 302 });
+      }
+
+      linkData = {
+        id: link.id,
+        domain: link.domain,
+        key: link.key,
+        url: link.url,
+        utmSource: link.utmSource,
+        utmMedium: link.utmMedium,
+        utmCampaign: link.utmCampaign,
+        utmTerm: link.utmTerm,
+        utmContent: link.utmContent,
+        expiresAt: link.expiresAt,
+        expiredUrl: (link as unknown as { expiredUrl: string | null }).expiredUrl ?? null,
+        archived: link.archived,
+        workspaceId: (link as unknown as { workspaceId: string }).workspaceId,
+      };
+
+      // Cache in Redis (TTL: 1 hour)
+      if (redisClient) {
+        redisClient.set(cacheKey, linkData, { ex: 3600 }).catch(() => {});
+      }
+    } catch {
+      return NextResponse.redirect(new URL("/", request.url), { status: 302 });
+    }
+  }
+
+  // 3. Check if archived
+  if (linkData.archived) {
+    return NextResponse.redirect(new URL("/", request.url), { status: 302 });
+  }
+
+  // 4. Check expiration
+  if (linkData.expiresAt && new Date(linkData.expiresAt) < new Date()) {
+    if (linkData.expiredUrl) {
+      return NextResponse.redirect(linkData.expiredUrl, { status: 302 });
+    }
+    return NextResponse.redirect(new URL("/", request.url), { status: 302 });
+  }
+
+  // 5. Build target URL with UTM params
+  const targetUrl = buildTargetUrl(linkData.url, {
+    source: linkData.utmSource,
+    medium: linkData.utmMedium,
+    campaign: linkData.utmCampaign,
+    term: linkData.utmTerm,
+    content: linkData.utmContent,
+  });
+
+  // 6. Record click (non-blocking)
+  const userAgent = request.headers.get("user-agent") || "";
+  const isBot = detectBot(userAgent);
+  const isQr = detectQr(request.url);
+
+  if (!isBot) {
+    recordClickEvent({
+      linkId: linkData.id,
+      workspaceId: linkData.workspaceId,
+      request,
+      trigger: isQr ? "qr" : "link",
+    }).catch(() => {}); // Fire-and-forget
+  }
+
+  // 7. Redirect to target URL
+  return NextResponse.redirect(targetUrl, { status: 302 });
+}
