@@ -6,3 +6,4 @@
 export * from "./query-keys";
 export * from "./use-auth";
 export * from "./use-analytics";
+export * from "./use-domains";
