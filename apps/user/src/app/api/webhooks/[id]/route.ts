@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getWebhookById, updateWebhook, deleteWebhook } from "@cms/database";
+import { updateWebhookSchema } from "@/lib/validations/webhook";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -36,7 +37,16 @@ async function handlePATCH(request: NextRequest, { params }: RouteParams): Promi
 
     const { id } = await params;
     const body = await request.json();
-    const data = await updateWebhook(id, authenticatedUser.workspaceId, body);
+    const parsed = updateWebhookSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, message: parsed.error.errors[0]?.message || "Invalid input" },
+        { status: 400 }
+      );
+    }
+
+    const data = await updateWebhook(id, authenticatedUser.workspaceId, parsed.data as Record<string, unknown>);
     return NextResponse.json({ success: true, data });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to update webhook";
