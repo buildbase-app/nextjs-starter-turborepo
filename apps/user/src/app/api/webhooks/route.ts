@@ -57,6 +57,8 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
 }
 
 export const GET = withPermissionCheck(handleGET, [WORKSPACE_ROLES.ADMIN]);
-const rateLimitedPOST = (request: NextRequest, ...args: any[]) =>
-  applyRateLimit(request, handlePOST, { config: RATE_LIMIT_CONFIGS.STRICT }, ...args);
+const rateLimitedPOST = async (request: NextRequest, ...args: any[]): Promise<NextResponse> => {
+  const response = await applyRateLimit(request, handlePOST, { config: RATE_LIMIT_CONFIGS.STRICT }, ...args);
+  return response as NextResponse;
+};
 export const POST = withPermissionCheck(rateLimitedPOST, [WORKSPACE_ROLES.ADMIN]);

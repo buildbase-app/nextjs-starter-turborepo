@@ -42,7 +42,12 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
     const csvLines = [headers.join(",")];
 
     for (const row of rows) {
-      const line = headers.map(h => escapeCSVField(String((row as Record<string, unknown>)[h] ?? ""))).join(",");
+      const line = headers
+        .map(h => {
+          const value = (row as unknown as Record<string, string | null>)[h];
+          return escapeCSVField(value != null ? String(value) : "");
+        })
+        .join(",");
       csvLines.push(line);
     }
 

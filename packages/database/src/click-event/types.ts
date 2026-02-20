@@ -58,14 +58,20 @@ export interface TimeseriesPoint {
 export interface AnalyticsExportRow {
   timestamp: string;
   linkId: string;
+  clickId: string;
   country: string;
   region: string;
   city: string;
   device: string;
   browser: string;
+  browserVersion: string;
   os: string;
+  osVersion: string;
+  deviceVendor: string;
+  deviceModel: string;
   referer: string;
   refererUrl: string;
   trigger: string;
   variantUrl: string | null;
+  vercelRegion: string;
 }

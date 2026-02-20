@@ -81,7 +81,7 @@ async function handleGET(request: NextRequest, { params }: RouteParams): Promise
     // PNG binary download
     if (format === "png") {
       const pngBuffer = getQRAsPng(qrProps);
-      return new NextResponse(pngBuffer, {
+      return new NextResponse(new Uint8Array(pngBuffer), {
         headers: {
           "Content-Type": "image/png",
           "Content-Disposition": `attachment; filename="${link.key}-qr.png"`,

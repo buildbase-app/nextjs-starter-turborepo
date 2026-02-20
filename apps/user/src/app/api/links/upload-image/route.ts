@@ -43,42 +43,23 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     const ext = file.name.split(".").pop() || "png";
     const filename = `link-og-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
-    // Try to use the assets service if available
-    try {
-      const { createAsset } = await import("@cms/database");
-      const buffer = Buffer.from(await file.arrayBuffer());
-      const base64 = buffer.toString("base64");
-      const dataUrl = `data:${file.type};base64,${base64}`;
+    // Convert file to base64 data URL
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const base64 = buffer.toString("base64");
+    const dataUrl = `data:${file.type};base64,${base64}`;
 
-      const asset = await createAsset({
-        name: filename,
-        url: dataUrl,
-        type: file.type,
-        size: file.size,
-        workspaceId: authenticatedUser.workspaceId,
-      });
-
-      return NextResponse.json({
-        success: true,
-        data: { url: asset.url, id: asset.id, filename },
-      });
-    } catch {
-      // Assets service not available, return base64 data URL as fallback
-      const buffer = Buffer.from(await file.arrayBuffer());
-      const base64 = buffer.toString("base64");
-      const dataUrl = `data:${file.type};base64,${base64}`;
-
-      return NextResponse.json({
-        success: true,
-        data: { url: dataUrl, filename },
-      });
-    }
+    return NextResponse.json({
+      success: true,
+      data: { url: dataUrl, filename },
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to upload image";
     return NextResponse.json({ success: false, message }, { status: 500 });
   }
 }
 
-const rateLimitedPOST = (request: NextRequest, ...args: any[]) =>
-  applyRateLimit(request, handlePOST, { config: RATE_LIMIT_CONFIGS.STRICT }, ...args);
+const rateLimitedPOST = async (request: NextRequest, ...args: any[]): Promise<NextResponse> => {
+  const response = await applyRateLimit(request, handlePOST, { config: RATE_LIMIT_CONFIGS.STRICT }, ...args);
+  return response as NextResponse;
+};
 export const POST = withPermissionCheck(rateLimitedPOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);
