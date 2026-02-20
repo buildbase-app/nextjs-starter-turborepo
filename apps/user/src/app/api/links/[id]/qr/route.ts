@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getLinkById } from "@cms/database";
-import { getQRAsSVGString } from "@cms/qr/svg-string";
+import { getQRAsSVGString, getQRAsPng } from "@cms/qr/server-only";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -80,7 +80,6 @@ async function handleGET(request: NextRequest, { params }: RouteParams): Promise
 
     // PNG binary download
     if (format === "png") {
-      const { getQRAsPng } = await import("@cms/qr/server");
       const pngBuffer = getQRAsPng(qrProps);
       return new NextResponse(pngBuffer, {
         headers: {

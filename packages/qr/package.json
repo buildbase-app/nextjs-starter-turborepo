@@ -10,7 +10,8 @@
     "./canvas": "./src/qr-canvas.tsx",
     "./codegen": "./src/codegen.ts",
     "./svg-string": "./src/get-qr-as-svg-string.ts",
-    "./server": "./src/get-qr-as-png.ts"
+    "./server": "./src/get-qr-as-png.ts",
+    "./server-only": "./src/server-only.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit",
