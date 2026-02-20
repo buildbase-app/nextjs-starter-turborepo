@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
     "google-auth-library",
     "@aws-sdk/client-s3",
     "@aws-sdk/s3-request-presigner",
+    "@resvg/resvg-js",
   ],
   transpilePackages: [
     // Core packages (standardized across all apps)
