@@ -24,7 +24,8 @@ export async function resolveWellKnown(request: NextRequest, path: string): Prom
   // If not cached, fetch from DB
   if (!deepLinkData) {
     try {
-      const { getDomainBySlug } = await import("@cms/database");
+      // Use functions export to avoid bundling Prisma for Edge Runtime
+      const { getDomainBySlug } = await import("@cms/database/functions");
       const domainRecord = await getDomainBySlug(domain);
       if (!domainRecord) {
         return NextResponse.json({ error: "Domain not found" }, { status: 404 });

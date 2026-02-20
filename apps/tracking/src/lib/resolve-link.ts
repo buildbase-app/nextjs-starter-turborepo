@@ -82,7 +82,8 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     // If not cached, check DB
     if (!domainValid) {
       try {
-        const { getDomainBySlug } = await import("@cms/database");
+        // Use functions export to avoid bundling Prisma for Edge Runtime
+        const { getDomainBySlug } = await import("@cms/database/functions");
         const domainRecord = await getDomainBySlug(domain);
         if (!domainRecord || !domainRecord.verified) {
           return NextResponse.redirect(new URL("/", request.url), { status: 302 });
@@ -126,8 +127,8 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   // 2. If not cached, query MongoDB
   if (!linkData) {
     try {
-      // Dynamic import to avoid bundling Prisma for Edge Runtime
-      const { getLinkByDomainKey } = await import("@cms/database");
+      // Use functions export to avoid bundling Prisma for Edge Runtime
+      const { getLinkByDomainKey } = await import("@cms/database/functions");
       const link = await getLinkByDomainKey(domain, normalizedKey);
       if (!link) {
         // For _root key: use domain's notFoundUrl or show default page (avoid redirect loop)
@@ -209,8 +210,8 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     const referer = request.headers.get("referer") || "(direct)";
     const fraudResult = detectFraud({ ip, userAgent, referer });
     if (fraudResult.isFraud) {
-      // Log fraud event (non-blocking) — import dynamically to avoid circular deps
-      import("@cms/database").then(({ createFraudEvent }) => {
+      // Log fraud event (non-blocking) — use functions export to avoid bundling Prisma
+      import("@cms/database/functions").then(({ createFraudEvent }) => {
         createFraudEvent({
           linkId: linkData!.id,
           workspaceId: linkData!.workspaceId,
