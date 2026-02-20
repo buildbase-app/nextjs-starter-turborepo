@@ -2,7 +2,7 @@
  * @cms/database - Get Domain
  */
 
-import { prisma } from "../index";
+import { prisma } from "../prisma";
 import type { DomainWithDetails } from "./types";
 import { DEFAULT_DOMAIN } from "./constants";
 
