@@ -3,6 +3,10 @@
  *
  * Separate export for Prisma Client to avoid circular dependencies
  * and allow Edge Runtime code to avoid importing the main index.
+ *
+ * IMPORTANT: Prisma does not work in Edge Runtime. Functions that use
+ * this prisma client should only be called from Node.js runtime
+ * (API routes, Server Actions, Server Components, etc.).
  */
 
 import { env, isDevelopment } from "@cms/env";
