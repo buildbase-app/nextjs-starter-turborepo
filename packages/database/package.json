@@ -7,6 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./client": "@prisma/client",
+    "./constants": "./src/constants.ts",
+    "./functions": "./src/functions.ts",
     "./user": "./src/user/index.ts",
     "./assets": "./src/assets/index.ts",
     "./asset/server": "./src/asset/server.ts",

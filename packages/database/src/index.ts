@@ -1,17 +1,5 @@
-import { env, isDevelopment } from "@cms/env";
-import { PrismaClient } from "@prisma/client";
-
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
-};
-
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: isDevelopment() ? ["query", "error", "warn"] : ["error"],
-  });
-
-if (isDevelopment()) globalForPrisma.prisma = prisma;
+// Re-export prisma from separate file to avoid circular dependencies
+export { prisma } from "./prisma";
 
 export * from "@prisma/client";
 

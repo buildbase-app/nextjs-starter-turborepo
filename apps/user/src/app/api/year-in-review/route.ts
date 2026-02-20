@@ -70,10 +70,10 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
         totalSales,
         totalSaleAmount,
         topLinks: topLinks.map(l => ({ linkId: l.id, clicks: l.clicks, url: l.url, key: l.key })),
-        topCountries: (topCountries as Array<{ name: string; count: number }>).slice(0, 10),
-        topReferrers: (topReferrers as Array<{ name: string; count: number }>).slice(0, 10),
-        topDevices: (topDevices as Array<{ name: string; count: number }>).slice(0, 10),
-        topBrowsers: (topBrowsers as Array<{ name: string; count: number }>).slice(0, 10),
+        topCountries: topCountries.map(s => ({ name: s.key, count: s.clicks })).slice(0, 10),
+        topReferrers: topReferrers.map(s => ({ name: s.key, count: s.clicks })).slice(0, 10),
+        topDevices: topDevices.map(s => ({ name: s.key, count: s.clicks })).slice(0, 10),
+        topBrowsers: topBrowsers.map(s => ({ name: s.key, count: s.clicks })).slice(0, 10),
       },
     });
 

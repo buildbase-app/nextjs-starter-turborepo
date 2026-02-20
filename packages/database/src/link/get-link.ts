@@ -2,7 +2,7 @@
  * @cms/database - Get Link
  */
 
-import { prisma } from "../index";
+import { prisma } from "../prisma";
 import type { LinkWithDetails } from "./types";
 
 /**

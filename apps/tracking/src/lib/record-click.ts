@@ -1,5 +1,4 @@
 import { NextRequest, userAgent } from "next/server";
-import { recordClick } from "@cms/database";
 import { generateIdentityHash } from "@cms/shortlink";
 import { defaultCacheService } from "@cms/cache/factory";
 
@@ -59,7 +58,11 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
   const vercelRegion = request.headers.get("x-vercel-id")?.split("::")[0] || undefined;
 
   // Record click event in MongoDB
-  await recordClick({
+  // Use Edge-compatible API route to avoid bundling Prisma for Edge Runtime
+  // This function is called from both middleware (Edge Runtime) and API routes (Node.js runtime)
+  // Using API route ensures it works in both contexts
+  const { recordClickEdge } = await import("./edge-db");
+  await recordClickEdge(request, {
     linkId,
     clickId: params.clickId,
     workspaceId,

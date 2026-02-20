@@ -205,6 +205,9 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
 }
 
 // POST: Allow admins and editors to perform bulk operations (rate-limited)
-const rateLimitedPOST = (request: NextRequest, ...args: any[]) =>
-  applyRateLimit(request, handlePOST, { config: RATE_LIMIT_CONFIGS.STRICT }, ...args);
+const rateLimitedPOST = async (request: NextRequest, ...args: any[]): Promise<NextResponse> => {
+  const response = await applyRateLimit(request, handlePOST, { config: RATE_LIMIT_CONFIGS.STRICT }, ...args);
+  // handlePOST always returns NextResponse, and rate limit errors also return NextResponse
+  return response as NextResponse;
+};
 export const POST = withPermissionCheck(rateLimitedPOST, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);

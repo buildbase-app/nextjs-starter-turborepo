@@ -1,4 +1,4 @@
-import { prisma } from "../index";
+import { prisma } from "../prisma";
 import type { CreateFraudEventInput } from "./types";
 import type { Prisma } from "@prisma/client";
 

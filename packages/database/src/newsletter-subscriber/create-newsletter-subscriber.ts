@@ -2,15 +2,20 @@
  * @cms/database - Create Newsletter Subscriber
  */
 
-import { randomBytes } from "crypto";
 import type { PrismaClient, NewsletterSubscriber, Prisma } from "@prisma/client";
 import type { CreateNewsletterSubscriberInput } from "./types";
 
 /**
- * Generate a secure confirmation token
+ * Generate a secure confirmation token using Web Crypto API
+ * This works in both Node.js and Edge Runtime
  */
 function generateConfirmToken(): string {
-  return randomBytes(32).toString("hex");
+  // Use Web Crypto API which is available in both Node.js (15+) and Edge Runtime
+  // In Node.js, globalThis.crypto is available, and in Edge Runtime, crypto is available
+  const array = new Uint8Array(32);
+  const cryptoInstance = typeof crypto !== "undefined" ? crypto : globalThis.crypto;
+  cryptoInstance.getRandomValues(array);
+  return Array.from(array, byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
 /**

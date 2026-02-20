@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { ArrowLeft, Copy, ExternalLink, Lock, Clock, Archive } from "lucide-react";
+import { ArrowLeft, Copy, ExternalLink, Lock, Clock, Archive, QrCode } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { ILink } from "@/services/shortlink";
@@ -9,6 +9,7 @@ import type { ILink } from "@/services/shortlink";
 interface LinkDetailHeaderProps {
   link: ILink;
   onEdit: () => void;
+  onQrCode: () => void;
 }
 
 function formatDate(dateStr: string): string {
@@ -19,7 +20,7 @@ function formatDate(dateStr: string): string {
   });
 }
 
-export function LinkDetailHeader({ link, onEdit }: LinkDetailHeaderProps) {
+export function LinkDetailHeader({ link, onEdit, onQrCode }: LinkDetailHeaderProps) {
   const router = useRouter();
 
   const handleCopy = useCallback(async () => {
@@ -108,13 +109,23 @@ export function LinkDetailHeader({ link, onEdit }: LinkDetailHeaderProps) {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={onEdit}
-          className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-        >
-          Edit Link
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onQrCode}
+            className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          >
+            <QrCode className="h-4 w-4" />
+            QR Code
+          </button>
+          <button
+            type="button"
+            onClick={onEdit}
+            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          >
+            Edit Link
+          </button>
+        </div>
       </div>
 
       {/* Stats row */}

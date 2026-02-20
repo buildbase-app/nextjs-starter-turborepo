@@ -2,7 +2,7 @@
  * @cms/database - Record Click Event
  */
 
-import { prisma } from "../index";
+import { prisma } from "../prisma";
 import type { ClickEvent } from "@prisma/client";
 import type { RecordClickInput } from "./types";
 

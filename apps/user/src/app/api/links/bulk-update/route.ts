@@ -52,10 +52,13 @@ async function handlePATCH(request: NextRequest): Promise<NextResponse> {
       if (result.status === "fulfilled") {
         updated.push(result.value);
       } else {
-        errors.push({
-          linkId: linkIds[index],
-          message: result.reason instanceof Error ? result.reason.message : "Failed to update link",
-        });
+        const linkId = linkIds[index];
+        if (linkId) {
+          errors.push({
+            linkId,
+            message: result.reason instanceof Error ? result.reason.message : "Failed to update link",
+          });
+        }
       }
     });
 

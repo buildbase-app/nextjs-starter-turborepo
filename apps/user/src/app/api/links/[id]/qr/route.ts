@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getLinkById } from "@cms/database";
-import { getQRAsSVGDataUri } from "@cms/qr";
+import { getQRAsSVGString, getQRAsPng } from "@cms/qr/server-only";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -69,7 +69,6 @@ async function handleGET(request: NextRequest, { params }: RouteParams): Promise
 
     // SVG binary download
     if (format === "svg") {
-      const { getQRAsSVGString } = await import("@cms/qr/svg-string");
       const svgString = getQRAsSVGString(qrProps);
       return new NextResponse(svgString, {
         headers: {
@@ -81,9 +80,8 @@ async function handleGET(request: NextRequest, { params }: RouteParams): Promise
 
     // PNG binary download
     if (format === "png") {
-      const { getQRAsPng } = await import("@cms/qr/server");
       const pngBuffer = getQRAsPng(qrProps);
-      return new NextResponse(pngBuffer, {
+      return new NextResponse(new Uint8Array(pngBuffer), {
         headers: {
           "Content-Type": "image/png",
           "Content-Disposition": `attachment; filename="${link.key}-qr.png"`,
@@ -92,9 +90,9 @@ async function handleGET(request: NextRequest, { params }: RouteParams): Promise
     }
 
     // Default: JSON with SVG data URI
-    // When hideLogo is false, include imageSettings for center logo overlay
-    const dataUriProps = hideLogo ? qrProps : { ...qrProps, imageSettings: undefined };
-    const svgDataUri = await getQRAsSVGDataUri(dataUriProps);
+    // Use server-side SVG string generation and convert to data URI
+    const svgString = getQRAsSVGString(qrProps);
+    const svgDataUri = `data:image/svg+xml,${encodeURIComponent(svgString)}`;
 
     return NextResponse.json({
       success: true,

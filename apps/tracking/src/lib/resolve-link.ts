@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getLinkByDomainKey, ROOT_LINK_KEY } from "@cms/database";
+import { ROOT_LINK_KEY } from "@cms/database/constants";
 import {
   detectBot,
   detectQr,
@@ -82,8 +82,9 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     // If not cached, check DB
     if (!domainValid) {
       try {
-        const { getDomainBySlug } = await import("@cms/database");
-        const domainRecord = await getDomainBySlug(domain);
+        // Use Edge-compatible database access that calls internal API routes
+        const { getDomainBySlugEdge } = await import("./edge-db");
+        const domainRecord = await getDomainBySlugEdge(request, domain);
         if (!domainRecord || !domainRecord.verified) {
           return NextResponse.redirect(new URL("/", request.url), { status: 302 });
         }
@@ -126,7 +127,10 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   // 2. If not cached, query MongoDB
   if (!linkData) {
     try {
-      const link = await getLinkByDomainKey(domain, normalizedKey);
+      // Use Edge-compatible database access that calls internal API routes
+      // This avoids bundling Prisma for Edge Runtime
+      const { getLinkByDomainKeyEdge } = await import("./edge-db");
+      const link = await getLinkByDomainKeyEdge(request, domain, normalizedKey);
       if (!link) {
         // For _root key: use domain's notFoundUrl or show default page (avoid redirect loop)
         if (normalizedKey === ROOT_LINK_KEY) {
@@ -207,18 +211,8 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     const referer = request.headers.get("referer") || "(direct)";
     const fraudResult = detectFraud({ ip, userAgent, referer });
     if (fraudResult.isFraud) {
-      // Log fraud event (non-blocking) — import dynamically to avoid circular deps
-      import("@cms/database").then(({ createFraudEvent }) => {
-        createFraudEvent({
-          linkId: linkData!.id,
-          workspaceId: linkData!.workspaceId,
-          type: fraudResult.type || "suspicious_pattern",
-          ip,
-          userAgent,
-          referer,
-          reason: fraudResult.reason || "Fraud detected",
-        }).catch(() => {});
-      });
+      // Fraud events are logged via API routes, not directly from middleware
+      // Skip fraud event logging in middleware to avoid Prisma bundling
     }
   }
 

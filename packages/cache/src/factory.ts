@@ -88,3 +88,6 @@ export const {
   circuitBreaker: defaultCircuitBreaker,
   distributedLock: defaultDistributedLock,
 } = defaultCacheFactory;
+
+// Re-export RATE_LIMIT_CONFIGS directly from rate-limiter for convenience
+export { RATE_LIMIT_CONFIGS } from "./rate-limiter";

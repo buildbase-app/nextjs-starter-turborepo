@@ -49,7 +49,7 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
       const csp = response.headers.get("content-security-policy");
       if (csp) {
         const frameAncestors = csp.match(/frame-ancestors\s+([^;]+)/i);
-        if (frameAncestors) {
+        if (frameAncestors && frameAncestors[1]) {
           const value = frameAncestors[1].trim().toLowerCase();
           if (value === "'none'" || value === "'self'") {
             iframeable = false;
