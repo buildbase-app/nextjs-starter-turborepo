@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getLinkByDomainKey, ROOT_LINK_KEY } from "@cms/database";
+import { ROOT_LINK_KEY } from "@cms/database/constants";
 import {
   detectBot,
   detectQr,
@@ -126,6 +126,8 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
   // 2. If not cached, query MongoDB
   if (!linkData) {
     try {
+      // Dynamic import to avoid bundling Prisma for Edge Runtime
+      const { getLinkByDomainKey } = await import("@cms/database");
       const link = await getLinkByDomainKey(domain, normalizedKey);
       if (!link) {
         // For _root key: use domain's notFoundUrl or show default page (avoid redirect loop)
