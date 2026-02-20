@@ -21,12 +21,12 @@ export async function resolveWellKnown(request: NextRequest, path: string): Prom
     // Cache failure is non-fatal
   }
 
-  // If not cached, fetch from DB
+  // If not cached, fetch from DB via internal API route (Edge-compatible)
   if (!deepLinkData) {
     try {
-      // Use functions export to avoid bundling Prisma for Edge Runtime
-      const { getDomainBySlug } = await import("@cms/database/functions");
-      const domainRecord = await getDomainBySlug(domain);
+      // Use Edge-compatible database access that calls internal API routes
+      const { getDomainBySlugEdge } = await import("./edge-db");
+      const domainRecord = await getDomainBySlugEdge(request, domain);
       if (!domainRecord) {
         return NextResponse.json({ error: "Domain not found" }, { status: 404 });
       }
