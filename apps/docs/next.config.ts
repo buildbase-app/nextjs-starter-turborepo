@@ -17,7 +17,21 @@ const nextConfig: NextConfig = {
   // typescript: {
   //   ignoreBuildErrors: true,
   // },
-  transpilePackages: ["nextra", "nextra-theme-docs"],
+  // Externalize packages that don't work well with bundlers
+  serverExternalPackages: ["pino", "pino-pretty", "@prisma/client", ".prisma/client"],
+  transpilePackages: [
+    // Core packages (standardized across all apps)
+    "@cms/database",
+    "@cms/cache",
+    "@cms/shortlink",
+    "@cms/env",
+    "@cms/logger",
+    // App-specific packages
+    "nextra",
+    "nextra-theme-docs",
+  ],
+  // Required for Prisma in monorepo - tells Next.js where to find files in packages/
+  outputFileTracingRoot: resolve(__dirname, "../.."),
   turbopack: {
     root: resolve(__dirname, "../.."),
   },

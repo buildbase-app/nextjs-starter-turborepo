@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: [
     "pino",
     "pino-pretty",
+    "@prisma/client",
+    ".prisma/client",
+    // App-specific external packages
     "newrelic",
     "@newrelic/security-agent",
     "thread-stream",
@@ -18,10 +21,15 @@ const nextConfig: NextConfig = {
     "google-auth-library",
     "@aws-sdk/client-s3",
     "@aws-sdk/s3-request-presigner",
-    "@prisma/client",
-    ".prisma/client",
   ],
   transpilePackages: [
+    // Core packages (standardized across all apps)
+    "@cms/database",
+    "@cms/cache",
+    "@cms/shortlink",
+    "@cms/env",
+    "@cms/logger",
+    // App-specific packages
     "@cms/ui",
     "@cms/magicui",
     "@cms/components",
@@ -31,13 +39,9 @@ const nextConfig: NextConfig = {
     "@cms/hooks-manager",
     "@cms/tanstack-query",
     "@cms/http-client",
-    "@cms/database",
-    "@cms/env",
     "@cms/sass-sdk",
     "@cms/dialog-manager",
     "@cms/email",
-    "@cms/logger",
-    "@cms/database",
   ],
   // Required for Prisma in monorepo - tells Next.js where to find files in packages/
   outputFileTracingRoot: resolve(__dirname, "../.."),
