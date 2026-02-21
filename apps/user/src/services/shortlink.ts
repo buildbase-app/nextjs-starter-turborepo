@@ -256,6 +256,16 @@ export class ShortLinkService extends ApiController {
     return response.data.data;
   }
 
+  async transferLink(linkId: string, newWorkspaceId: string): Promise<ILink> {
+    const response = await this.post(`/links/${linkId}/transfer`, {}, {}, { newWorkspaceId });
+    return response.data.data;
+  }
+
+  async syncLinks(links: Array<{ domain: string; key: string }>): Promise<ILink[]> {
+    const response = await this.post("/links/sync", {}, {}, { links });
+    return response.data.data;
+  }
+
   // ============================================================================
   // Link Tags
   // ============================================================================

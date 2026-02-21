@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Plus } from "lucide-react";
+import { Plus, ArrowRightLeft } from "lucide-react";
 import { LinkList } from "@/components/links/link-list";
 import { LinkToolbar } from "@/components/links/link-toolbar";
 import { CreateLinkDialog } from "@/components/links/create-link-dialog";
 import { EditLinkDialog } from "@/components/links/edit-link-dialog";
+import { TransferLinkDialog } from "@/components/links/transfer-link-dialog";
+import { SyncLinksDialog } from "@/components/links/sync-links-dialog";
 import { TagManager } from "@/components/links/tags/tag-manager";
 import { FolderSidebar } from "@/components/links/folders/folder-sidebar";
 import { BulkActionsBar } from "@/components/links/bulk-actions-bar";
@@ -25,8 +27,10 @@ export default function LinksPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [qrLink, setQrLink] = useState<ILink | null>(null);
   const [editLink, setEditLink] = useState<ILink | null>(null);
+  const [transferLink, setTransferLink] = useState<ILink | null>(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showTagManager, setShowTagManager] = useState(false);
+  const [showSyncDialog, setShowSyncDialog] = useState(false);
 
   const handleParamsChange = useCallback((newParams: ILinkListParams) => {
     setParams(newParams);
@@ -58,6 +62,10 @@ export default function LinksPage() {
     setQrLink(link);
   }, []);
 
+  const handleTransfer = useCallback((link: ILink) => {
+    setTransferLink(link);
+  }, []);
+
   const handleFolderChange = useCallback((folderId: string | null | undefined) => {
     setParams(prev => ({
       ...prev,
@@ -79,14 +87,24 @@ export default function LinksPage() {
           <h1 className="text-2xl font-semibold text-gray-900">Short Links</h1>
           <p className="mt-1 text-sm text-gray-500">Create, manage, and track your short links.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowCreateDialog(true)}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          Create Link
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowSyncDialog(true)}
+            className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+          >
+            <ArrowRightLeft className="h-4 w-4" />
+            Sync Links
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowCreateDialog(true)}
+            className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
+          >
+            <Plus className="h-4 w-4" />
+            Create Link
+          </button>
+        </div>
       </div>
 
       {/* Toolbar */}
@@ -106,6 +124,7 @@ export default function LinksPage() {
             onSelect={handleSelect}
             onEdit={handleEdit}
             onQrCode={handleQrCode}
+            onTransfer={handleTransfer}
             onPageChange={handlePageChange}
           />
         </div>
@@ -127,6 +146,12 @@ export default function LinksPage() {
 
       {/* Tag Manager */}
       <TagManager isOpen={showTagManager} onClose={() => setShowTagManager(false)} />
+
+      {/* Transfer Link Dialog */}
+      <TransferLinkDialog link={transferLink} isOpen={!!transferLink} onClose={() => setTransferLink(null)} />
+
+      {/* Sync Links Dialog */}
+      <SyncLinksDialog isOpen={showSyncDialog} onClose={() => setShowSyncDialog(false)} />
     </div>
   );
 }

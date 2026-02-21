@@ -94,6 +94,29 @@ export function useDuplicateLink() {
   });
 }
 
+export function useTransferLink() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ linkId, newWorkspaceId }: { linkId: string; newWorkspaceId: string }) =>
+      API.shortLink.transferLink(linkId, newWorkspaceId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: shortLinkKeys.links() });
+    },
+  });
+}
+
+export function useSyncLinks() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (links: Array<{ domain: string; key: string }>) => API.shortLink.syncLinks(links),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: shortLinkKeys.links() });
+    },
+  });
+}
+
 // ============================================================================
 // Bulk Operations Hook
 // ============================================================================

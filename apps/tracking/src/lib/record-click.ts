@@ -57,6 +57,36 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
   const deviceModel = ua.device.model || undefined;
   const vercelRegion = request.headers.get("x-vercel-id")?.split("::")[0] || undefined;
 
+  // Generate clickId if not provided
+  const clickId = params.clickId || `clk_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
+
+  // Cache clickId data for conversion tracking (1 day TTL)
+  // This allows us to retrieve click data even if analytics haven't been processed yet
+  const clickDataCache = {
+    clickId,
+    linkId,
+    workspaceId,
+    timestamp: new Date().toISOString(),
+    country,
+    region,
+    city,
+    device: ua.device.type || "Desktop",
+    browser: ua.browser.name || "Unknown",
+    os: ua.os.name || "Unknown",
+    referer: refererHost,
+    refererUrl,
+    trigger,
+    variantUrl: params.variantUrl,
+  };
+
+  try {
+    await defaultCacheService.set(`clickIdCache:${clickId}`, clickDataCache, {
+      ttl: 86400, // 24 hours
+    });
+  } catch {
+    // Cache failure is non-fatal
+  }
+
   // Record click event in MongoDB
   // Use Edge-compatible API route to avoid bundling Prisma for Edge Runtime
   // This function is called from both middleware (Edge Runtime) and API routes (Node.js runtime)
@@ -64,7 +94,7 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
   const { recordClickEdge } = await import("./edge-db");
   await recordClickEdge(request, {
     linkId,
-    clickId: params.clickId,
+    clickId,
     workspaceId,
     identityHash,
     country,
@@ -99,7 +129,7 @@ export async function recordClickEvent(params: RecordClickParams): Promise<void>
       body: JSON.stringify({
         trigger: "link.clicked",
         workspaceId,
-        payload: { linkId, clickId: params.clickId, trigger, country, city, device: ua.device.type || "Desktop" },
+        payload: { linkId, clickId, trigger, country, city, device: ua.device.type || "Desktop" },
       }),
     }).catch(() => {});
   }

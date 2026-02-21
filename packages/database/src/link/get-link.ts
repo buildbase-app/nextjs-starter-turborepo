@@ -47,8 +47,11 @@ function transformLink(link: any): LinkWithDetails {
     clicks: link.clicks,
     lastClicked: link.lastClicked ? link.lastClicked.toISOString() : null,
     leads: link.leads ?? 0,
+    conversions: link.conversions ?? 0,
     sales: link.sales ?? 0,
     saleAmount: link.saleAmount ?? 0,
+    lastLeadAt: link.lastLeadAt ? link.lastLeadAt.toISOString() : null,
+    lastConversionAt: link.lastConversionAt ? link.lastConversionAt.toISOString() : null,
     trackConversion: link.trackConversion ?? false,
     folder: link.folder,
     tags: link.linkTagAssignments

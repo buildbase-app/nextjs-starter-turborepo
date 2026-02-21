@@ -6,6 +6,7 @@ import crypto from "crypto";
 import { applyRateLimit } from "@cms/api-helpers/middleware/rate-limit-helper";
 import { RATE_LIMIT_CONFIGS } from "@cms/cache/factory";
 import { createWebhookSchema } from "@/lib/validations/webhook";
+import { invalidateWorkspaceWebhookCache } from "@/lib/webhooks/cache";
 
 async function handleGET(request: NextRequest): Promise<NextResponse> {
   try {
@@ -48,6 +49,14 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       triggers: parsed.data.triggers as string[],
       workspaceId: authenticatedUser.workspaceId,
     });
+
+    // Invalidate cache for all triggers this webhook subscribes to
+    const workspaceId = authenticatedUser.workspaceId;
+    if (workspaceId) {
+      await Promise.allSettled(
+        (parsed.data.triggers as string[]).map(trigger => invalidateWorkspaceWebhookCache(workspaceId, trigger))
+      );
+    }
 
     return NextResponse.json({ success: true, data });
   } catch (error) {

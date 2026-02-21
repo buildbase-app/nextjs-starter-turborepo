@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { upsertCustomer, createSaleEvent, prisma } from "@cms/database";
+import { isFirstConversion } from "@cms/database";
 import { defaultCacheService } from "@cms/cache/factory";
 import { applyRateLimit } from "@cms/api-helpers/middleware/rate-limit-helper";
 import { RATE_LIMIT_CONFIGS } from "@cms/cache/factory";
+import { convertCurrency } from "@cms/shortlink";
 
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
   try {
@@ -34,7 +36,57 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    const saleAmount = Math.round(amount);
+    // Skip if amount is 0 or less
+    if (amount <= 0) {
+      return NextResponse.json({ success: false, message: "Sale amount must be greater than 0" }, { status: 400 });
+    }
+
+    // Convert currency to USD if not already USD
+    const currencyCode = (currency || "usd").toLowerCase();
+    let finalAmount = amount;
+    let finalCurrency = currencyCode;
+
+    if (currencyCode !== "usd") {
+      try {
+        const converted = await convertCurrency({
+          currency: currencyCode,
+          amount,
+          cacheService: defaultCacheService,
+        });
+        finalAmount = converted.amount;
+        finalCurrency = converted.currency;
+      } catch (error) {
+        // If conversion fails, log warning but proceed with original amount
+        console.warn(`Currency conversion failed for ${currencyCode}:`, error);
+        // Use original amount and currency
+        finalAmount = Math.round(amount);
+        finalCurrency = currencyCode;
+      }
+    } else {
+      finalAmount = Math.round(amount);
+    }
+
+    const saleAmount = finalAmount;
+
+    // Try to retrieve clickId data from cache if clickId is provided
+    // This allows us to get click metadata even if analytics haven't been processed
+    let clickData: any = null;
+    if (clickId) {
+      try {
+        const cached = await defaultCacheService.get<{
+          linkId: string;
+          workspaceId: string;
+          timestamp: string;
+          country: string;
+          device: string;
+          browser: string;
+          referer: string;
+        }>(`clickIdCache:${clickId}`);
+        clickData = cached.data;
+      } catch {
+        // Cache miss is fine, proceed without click data
+      }
+    }
 
     // Sale deduplication: prevent duplicate sale events from same click + customer
     if (clickId) {
@@ -82,15 +134,31 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       workspaceId: authenticatedUser.workspaceId,
       eventName,
       amount: saleAmount,
-      currency,
+      currency: finalCurrency,
       metadata,
+    });
+
+    // Check if this is a first conversion
+    const firstConversion = isFirstConversion({
+      customer: {
+        sales: customer.sales,
+        linkId: customer.linkId,
+      },
+      linkId,
     });
 
     // Increment sale counters on Link and Customer
     await Promise.allSettled([
       prisma.link.update({
         where: { id: linkId },
-        data: { sales: { increment: 1 }, saleAmount: { increment: saleAmount } },
+        data: {
+          ...(firstConversion && {
+            conversions: { increment: 1 },
+            lastConversionAt: new Date(),
+          }),
+          sales: { increment: 1 },
+          saleAmount: { increment: saleAmount },
+        },
       }),
       prisma.customer.update({
         where: { id: customer.id },

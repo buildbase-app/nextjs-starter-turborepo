@@ -48,6 +48,9 @@ export * from "./link-comment";
 // Export click event service functions
 export * from "./click-event";
 
+// Export analytics utilities
+export * from "./analytics";
+
 // Export domain service functions
 export * from "./domain";
 

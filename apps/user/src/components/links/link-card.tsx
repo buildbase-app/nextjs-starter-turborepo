@@ -17,6 +17,7 @@ import {
   Clock,
   MousePointerClick,
   CopyPlus,
+  ArrowRightLeft,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { ILink } from "@/services/shortlink";
@@ -29,6 +30,7 @@ interface LinkCardProps {
   onSelect?: (id: string, selected: boolean) => void;
   onEdit?: (link: ILink) => void;
   onQrCode?: (link: ILink) => void;
+  onTransfer?: (link: ILink) => void;
 }
 
 function truncateUrl(url: string, max = 50): string {
@@ -50,7 +52,7 @@ function formatClicks(clicks: number): string {
   return String(clicks);
 }
 
-export function LinkCard({ link, selected, onSelect, onEdit, onQrCode }: LinkCardProps) {
+export function LinkCard({ link, selected, onSelect, onEdit, onQrCode, onTransfer }: LinkCardProps) {
   const router = useRouter();
   const deleteLink = useDeleteLink();
   const duplicateLink = useDuplicateLink();
@@ -253,6 +255,17 @@ export function LinkCard({ link, selected, onSelect, onEdit, onQrCode }: LinkCar
                   Copy Short URL
                 </button>
                 <div className="my-1 border-t border-gray-100" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    onTransfer?.(link);
+                    setIsMenuOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                >
+                  <ArrowRightLeft className="h-4 w-4" />
+                  Transfer
+                </button>
                 <button
                   type="button"
                   onClick={handleArchiveToggle}
