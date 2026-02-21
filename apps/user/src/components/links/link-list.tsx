@@ -10,6 +10,7 @@ interface LinkListProps {
   onSelect?: (id: string, selected: boolean) => void;
   onEdit?: (link: ILink) => void;
   onQrCode?: (link: ILink) => void;
+  onTransfer?: (link: ILink) => void;
   onPageChange?: (page: number) => void;
 }
 
@@ -32,7 +33,7 @@ function LoadingSkeleton() {
   );
 }
 
-export function LinkList({ params, selectedIds, onSelect, onEdit, onQrCode, onPageChange }: LinkListProps) {
+export function LinkList({ params, selectedIds, onSelect, onEdit, onQrCode, onTransfer, onPageChange }: LinkListProps) {
   const { data, isLoading, error } = useLinks(params);
 
   if (isLoading) {
@@ -87,6 +88,7 @@ export function LinkList({ params, selectedIds, onSelect, onEdit, onQrCode, onPa
             onSelect={onSelect}
             onEdit={onEdit}
             onQrCode={onQrCode}
+            onTransfer={onTransfer}
           />
         ))}
       </div>

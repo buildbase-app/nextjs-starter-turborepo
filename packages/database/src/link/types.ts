@@ -136,8 +136,11 @@ export interface LinkWithDetails {
   clicks: number;
   lastClicked: string | null;
   leads: number;
+  conversions: number;
   sales: number;
   saleAmount: number;
+  lastLeadAt: string | null;
+  lastConversionAt: string | null;
   trackConversion: boolean;
   folder: { id: string; name: string } | null;
   tags: Array<{ id: string; name: string; slug: string; color: string | null }>;

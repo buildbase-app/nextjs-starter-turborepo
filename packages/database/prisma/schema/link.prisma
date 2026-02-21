@@ -51,8 +51,13 @@ model Link {
 
   // Conversion counters (denormalized)
   leads      Int   @default(0)
-  sales      Int   @default(0)
-  saleAmount Float @default(0)
+  conversions Int  @default(0) // number of leads that converted to sales
+  sales       Int   @default(0)
+  saleAmount  Float @default(0)
+
+  // Conversion tracking timestamps
+  lastLeadAt       DateTime? // when the link last brought in a new lead
+  lastConversionAt DateTime? // when the link last brought in a new conversion
 
   // Conversion tracking flag
   trackConversion Boolean @default(false)

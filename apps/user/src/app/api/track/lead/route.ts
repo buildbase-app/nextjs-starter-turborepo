@@ -81,7 +81,10 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     await Promise.allSettled([
       prisma.link.update({
         where: { id: linkId },
-        data: { leads: { increment: 1 } },
+        data: {
+          leads: { increment: 1 },
+          lastLeadAt: new Date(),
+        },
       }),
       prisma.customer.update({
         where: { id: customer.id },

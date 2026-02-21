@@ -210,9 +210,29 @@ export async function resolveLink(request: NextRequest, key: string): Promise<Ne
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const referer = request.headers.get("referer") || "(direct)";
     const fraudResult = detectFraud({ ip, userAgent, referer });
-    if (fraudResult.isFraud) {
-      // Fraud events are logged via API routes, not directly from middleware
-      // Skip fraud event logging in middleware to avoid Prisma bundling
+    if (fraudResult.isFraud && fraudResult.type && fraudResult.reason) {
+      // Record fraud event via internal API route (non-blocking)
+      // Use current request origin for internal API calls within the tracking app
+      const trackingAppUrl = new URL(request.url).origin;
+      const internalSecret = process.env.INTERNAL_API_SECRET;
+      if (internalSecret) {
+        const country = request.headers.get("x-vercel-ip-country") || undefined;
+        fetch(`${trackingAppUrl}/api/internal/record-fraud`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-internal-secret": internalSecret },
+          body: JSON.stringify({
+            linkId: linkData.id,
+            workspaceId: linkData.workspaceId,
+            type: fraudResult.type,
+            ip,
+            userAgent,
+            referer,
+            country,
+            reason: fraudResult.reason,
+            metadata: { detectedAt: new Date().toISOString() },
+          }),
+        }).catch(() => {});
+      }
     }
   }
 
