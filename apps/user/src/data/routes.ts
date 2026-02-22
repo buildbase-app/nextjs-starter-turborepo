@@ -25,6 +25,12 @@ export const Routes = {
   dashboard: "/",
   profile: "/profile",
   assets: "/assets",
+  links: "/links",
+  analytics: "/analytics",
+  customers: "/customers",
+  domains: "/settings/domains",
+  webhooks: "/settings/webhooks",
+  utmTemplates: "/settings/utm-templates",
 
   /**
    * API routes

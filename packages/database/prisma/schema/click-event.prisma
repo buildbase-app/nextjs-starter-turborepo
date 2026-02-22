@@ -1,0 +1,64 @@
+// ClickEvent model - individual click tracking events for short links
+model ClickEvent {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  // Link reference
+  linkId String @db.ObjectId
+  link   Link   @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  // Click identity (for deduplication)
+  identityHash String // hash of IP + user-agent
+
+  // Geo data
+  country String @default("Unknown")
+  region  String @default("Unknown")
+  city    String @default("Unknown")
+
+  // Device data
+  device  String @default("Desktop")
+  browser String @default("Unknown")
+  os      String @default("Unknown")
+
+  // Referrer
+  referer    String @default("(direct)")
+  refererUrl String @default("(direct)")
+
+  // Trigger type: "link" or "qr"
+  trigger String @default("link")
+
+  // A/B test variant (null for non-A/B links)
+  variantUrl String?
+
+  // Click ID for conversion tracking
+  clickId String?
+
+  // Bot detection
+  isBot Boolean @default(false)
+
+  // Extended geo data
+  continent String?
+  latitude  Float?
+  longitude Float?
+
+  // Extended device data
+  browserVersion String?
+  osVersion      String?
+  deviceVendor   String?
+  deviceModel    String?
+
+  // Server metadata
+  vercelRegion String?
+
+  // Workspace (denormalized for query performance)
+  workspaceId String @db.ObjectId
+
+  // Timestamp
+  timestamp DateTime @default(now())
+
+  @@index([linkId])
+  @@index([workspaceId])
+  @@index([linkId, timestamp])
+  @@index([workspaceId, timestamp])
+  @@index([clickId])
+  @@map("click_events")
+}

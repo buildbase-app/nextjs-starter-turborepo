@@ -1,0 +1,19 @@
+model ActivityLog {
+  id          String @id @default(auto()) @map("_id") @db.ObjectId
+  workspaceId String @db.ObjectId
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+  userId      String @db.ObjectId
+  user        User   @relation(fields: [userId], references: [id])
+
+  action     String // "link.created", "link.updated", "link.deleted", "domain.added", etc.
+  entityType String // "link", "domain", "tag", "folder", "webhook", etc.
+  entityId   String?
+  metadata   Json?
+
+  timestamp DateTime @default(now())
+
+  @@index([workspaceId])
+  @@index([workspaceId, timestamp])
+  @@index([userId])
+  @@map("activity_logs")
+}

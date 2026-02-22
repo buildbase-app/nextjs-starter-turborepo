@@ -1,0 +1,30 @@
+// Domain model - custom domains for short links
+model Domain {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  slug        String   @unique // domain name, e.g. "links.acme.com"
+  verified    Boolean  @default(false)
+  primary     Boolean  @default(false) // primary domain for the workspace
+  placeholder String? // example URL shown in link builder
+  expiredUrl  String? // default redirect for expired links on this domain
+  notFoundUrl    String? // redirect for 404 on this domain
+  caseSensitive  Boolean  @default(false) // whether link keys are case-sensitive
+  logo                    String?
+  linkRetentionDays       Int?
+  appleAppSiteAssociation Json?
+  assetLinks              Json?
+  deepviewData            Json? // deep view configuration for mobile apps
+  archived       Boolean  @default(false)
+  lastChecked DateTime?
+
+  // Workspace relationship
+  workspaceId String    @db.ObjectId
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([workspaceId])
+  @@index([verified])
+  @@map("domains")
+}

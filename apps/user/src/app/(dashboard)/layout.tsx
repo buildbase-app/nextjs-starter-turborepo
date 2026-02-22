@@ -27,6 +27,42 @@ const menuItemsConfig = [
     ],
   },
   {
+    title: "Short Links",
+    url: "#",
+    items: [
+      {
+        title: "Links",
+        url: Routes.links,
+        iconName: "Link",
+      },
+      {
+        title: "Analytics",
+        url: Routes.analytics,
+        iconName: "BarChart3",
+      },
+      {
+        title: "Customers",
+        url: Routes.customers,
+        iconName: "Users",
+      },
+      {
+        title: "Domains",
+        url: Routes.domains,
+        iconName: "Globe",
+      },
+      {
+        title: "Webhooks",
+        url: Routes.webhooks,
+        iconName: "Webhook",
+      },
+      {
+        title: "UTM Templates",
+        url: Routes.utmTemplates,
+        iconName: "FileText",
+      },
+    ],
+  },
+  {
     title: "Account",
     url: "#",
     items: [

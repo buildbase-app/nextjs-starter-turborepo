@@ -25,6 +25,22 @@ model User {
   assetFolders AssetFolder[]
   mediaTags    MediaTag[]
 
+  // Short link relationships
+  links        Link[]
+  linkFolders  LinkFolder[]
+  linkTags     LinkTag[]
+  linkComments LinkComment[]
+
+  // Folder permission relationships
+  folderUsers FolderUser[]
+  folderAccessRequests FolderAccessRequest[]
+
+  // UTM template relationships
+  utmTemplates UtmTemplate[]
+
+  // Activity log relationships
+  activityLogs ActivityLog[]
+
   // Timestamps
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
