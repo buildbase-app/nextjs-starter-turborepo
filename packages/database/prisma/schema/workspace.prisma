@@ -54,6 +54,9 @@ model Workspace {
   // Webhook relationships
   webhooks Webhook[]
 
+  // API token relationships
+  apiTokens ApiToken[]
+
   // Timestamps
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

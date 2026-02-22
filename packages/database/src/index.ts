@@ -77,3 +77,6 @@ export * from "./activity-log";
 
 // Export registered domain service functions
 export * from "./registered-domain";
+
+// Export API token service functions
+export * from "./api-token";

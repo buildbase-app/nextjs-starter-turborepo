@@ -1,0 +1,20 @@
+// ApiToken model - API keys for public REST API access
+model ApiToken {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  workspaceId String    @db.ObjectId
+  name        String    // human-readable label (e.g. "CI pipeline key")
+  tokenHash   String    @unique // SHA-256 hash of the raw token
+  prefix      String    // first 8 chars of raw token (plaintext, for display)
+  scopes      String[]  // e.g. ["links:read", "links:write"]
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  createdBy   String    @db.ObjectId // userId who created the token
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([workspaceId])
+  @@map("api_tokens")
+}
