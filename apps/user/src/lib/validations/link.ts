@@ -27,6 +27,7 @@ export const createLinkSchema = z.object({
   trackConversion: z.boolean().optional(),
   ios: z.string().url().optional(),
   android: z.string().url().optional(),
+  geo: z.record(z.string(), z.string().url()).optional().nullable(),
   video: z.string().url().optional(),
   externalId: z.string().max(255).optional(),
   tenantId: z.string().max(255).optional(),
