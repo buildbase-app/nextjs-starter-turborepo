@@ -12,6 +12,7 @@
     "check-types": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@cms/sass-sdk": "*",
     "@cms/ui": "*",
     "@cms/magicui": "*",
     "@cms/components": "*",
