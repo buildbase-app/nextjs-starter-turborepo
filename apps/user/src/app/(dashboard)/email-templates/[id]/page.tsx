@@ -1,13 +1,13 @@
 /**
  * Email Template Editor page — /email-templates/[id]
  *
- * Loads the template from DB, initialises the Zustand store,
- * then renders the full DnD editor.
- *
- * Sprint: Phase 1, Day 1-2 (#163)
+ * Server component: fetches template data, passes to client EmailEditorWrapper.
+ * Sprint: Phase 1, Day 2-3 (#164)
  */
 
 import { notFound } from 'next/navigation';
+import { getEmailTemplateById } from '@cms/database';
+import { prisma } from '@cms/database';
 import { EmailEditorWrapper } from './EmailEditorWrapper';
 
 interface PageProps {
@@ -17,7 +17,7 @@ interface PageProps {
 export default async function EmailEditorPage({ params }: PageProps) {
   const { id } = await params;
 
-  // For new templates, render blank editor
+  // New template — render blank editor
   if (id === 'new') {
     return (
       <EmailEditorWrapper
@@ -28,20 +28,22 @@ export default async function EmailEditorPage({ params }: PageProps) {
     );
   }
 
-  // TODO: fetch template from DB using server action / API
-  // For now, render with empty design (data layer wired in Day 6, task #168)
-  const template = { id, name: 'Email template', design: null };
+  // Load existing template from DB
+  const template = await getEmailTemplateById(prisma, id);
   if (!template) notFound();
 
   return (
     <EmailEditorWrapper
       templateId={template.id}
       templateName={template.name}
-      designJson={template.design}
+      designJson={template.design ?? null}
     />
   );
 }
 
-export const metadata = {
-  title: 'Email Editor',
-};
+export async function generateMetadata({ params }: PageProps) {
+  const { id } = await params;
+  if (id === 'new') return { title: 'New Email — Editor' };
+  const template = await getEmailTemplateById(prisma, id).catch(() => null);
+  return { title: template ? `${template.name} — Editor` : 'Email Editor' };
+}
