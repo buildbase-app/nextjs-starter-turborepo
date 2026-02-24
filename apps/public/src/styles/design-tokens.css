@@ -1,0 +1,171 @@
+/**
+ * MakeTiny.co — Brand Design Tokens
+ *
+ * Spec: Designer 🎨, 2026-02-24
+ * These tokens layer on top of the shared shadcn theme variables.
+ * Use --mk-* prefix for all maketiny brand-specific tokens.
+ *
+ * Usage in components: var(--mk-brand), var(--mk-text-primary), etc.
+ * Tailwind: use brand-* / mk-* classes (registered in tailwind.config.ts)
+ */
+
+:root {
+  /* ─── Brand Background Colors ────────────────────────────────────── */
+  --mk-bg-primary:      #0A0A0F;   /* Deep near-black — main background */
+  --mk-bg-secondary:    #111118;   /* Card / section alternating bg */
+  --mk-bg-elevated:     #1A1A24;   /* Hover states, elevated cards */
+
+  /* ─── Brand Accent Colors ────────────────────────────────────────── */
+  --mk-brand:           #6366F1;   /* Indigo — primary CTA, highlights */
+  --mk-brand-glow:      #818CF8;   /* Lighter indigo for gradients */
+  --mk-brand-muted:     rgba(99, 102, 241, 0.12); /* 12% tint for bg fills */
+
+  --mk-accent:          #06B6D4;   /* Cyan — links, data callouts */
+  --mk-success:         #10B981;   /* Green — positive metrics */
+  --mk-warning:         #F59E0B;   /* Amber — callouts */
+
+  /* ─── Text Colors ────────────────────────────────────────────────── */
+  --mk-text-primary:    #F8FAFC;
+  --mk-text-secondary:  #94A3B8;
+  --mk-text-muted:      #475569;
+
+  /* ─── Border Colors ──────────────────────────────────────────────── */
+  --mk-border:          #1E293B;
+  --mk-border-bright:   #334155;
+
+  /* ─── Gradients ──────────────────────────────────────────────────── */
+  --mk-gradient-brand:  linear-gradient(135deg, #6366F1, #06B6D4);
+  --mk-gradient-hero:   radial-gradient(ellipse at 50% -20%, rgba(99, 102, 241, 0.35) 0%, rgba(6, 182, 212, 0.15) 50%, transparent 70%);
+  --mk-gradient-text:   linear-gradient(90deg, #818CF8, #06B6D4);
+
+  /* ─── Fluid Typography Scale ─────────────────────────────────────── */
+  /* clamp(min, preferred, max) — scales smoothly between breakpoints  */
+  --mk-text-xs:    clamp(0.75rem,  0.7rem + 0.25vw,  0.875rem);   /* 12–14px */
+  --mk-text-sm:    clamp(0.875rem, 0.8rem + 0.35vw,  1rem);       /* 14–16px */
+  --mk-text-base:  clamp(1rem,     0.95rem + 0.25vw, 1.125rem);   /* 16–18px */
+  --mk-text-lg:    clamp(1.125rem, 1rem + 0.6vw,    1.375rem);   /* 18–22px */
+  --mk-text-xl:    clamp(1.375rem, 1.2rem + 0.9vw,  1.75rem);    /* 22–28px */
+  --mk-text-2xl:   clamp(1.75rem,  1.5rem + 1.25vw, 2.5rem);     /* 28–40px */
+  --mk-text-3xl:   clamp(2.25rem,  1.8rem + 2.25vw, 3.5rem);     /* 36–56px */
+  --mk-text-hero:  clamp(2.75rem,  2rem + 4vw,      5rem);        /* 44–80px */
+
+  /* ─── Spacing System (4px grid) ─────────────────────────────────── */
+  --mk-space-1:   4px;
+  --mk-space-2:   8px;
+  --mk-space-3:   12px;
+  --mk-space-4:   16px;
+  --mk-space-6:   24px;
+  --mk-space-8:   32px;
+  --mk-space-10:  40px;
+  --mk-space-12:  48px;
+  --mk-space-16:  64px;
+  --mk-space-20:  80px;
+  --mk-space-24:  96px;
+  --mk-space-32:  128px;
+  --mk-space-40:  160px;
+
+  /* ─── Section Layout ─────────────────────────────────────────────── */
+  --mk-section-y:     clamp(80px, 8vw, 160px);   /* Vertical padding per section */
+  --mk-section-x:     clamp(20px, 5vw, 80px);    /* Horizontal padding */
+  --mk-max-width:     1280px;
+  --mk-max-width-prose:  720px;
+  --mk-max-width-narrow: 560px;
+
+  /* ─── Border Radius ──────────────────────────────────────────────── */
+  --mk-radius-sm:    8px;
+  --mk-radius-md:    12px;
+  --mk-radius-lg:    20px;
+  --mk-radius-full:  9999px;
+
+  /* ─── Elevation / Shadows ────────────────────────────────────────── */
+  --mk-shadow-sm:   0 1px 3px rgba(0, 0, 0, 0.4);
+  --mk-shadow-md:   0 4px 16px rgba(0, 0, 0, 0.5);
+  --mk-shadow-lg:   0 8px 32px rgba(0, 0, 0, 0.6);
+  --mk-shadow-brand: 0 0 32px rgba(99, 102, 241, 0.25);
+  --mk-shadow-brand-lg: 0 0 64px rgba(99, 102, 241, 0.35);
+
+  /* ─── Breakpoints (reference — use in media queries) ─────────────── */
+  --mk-bp-sm:   480px;
+  --mk-bp-md:   768px;
+  --mk-bp-lg:   1024px;
+  --mk-bp-xl:   1280px;
+  --mk-bp-2xl:  1536px;
+
+  /* ─── Easing ─────────────────────────────────────────────────────── */
+  --mk-ease-out:    cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --mk-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ─── Utility classes for brand-specific patterns ────────────────────── */
+
+.mk-gradient-text {
+  background: var(--mk-gradient-text);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.mk-gradient-brand {
+  background: var(--mk-gradient-brand);
+}
+
+.mk-glow-brand {
+  box-shadow: var(--mk-shadow-brand);
+}
+
+.mk-glow-brand-lg {
+  box-shadow: var(--mk-shadow-brand-lg);
+}
+
+.mk-border-brand {
+  border: 1px solid;
+  border-image: var(--mk-gradient-brand) 1;
+}
+
+/* Grain texture overlay for hero depth */
+.mk-grain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.02'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Section container helper */
+.mk-section {
+  padding: var(--mk-section-y) var(--mk-section-x);
+  max-width: var(--mk-max-width);
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* Eyebrow label (caps + brand color) */
+.mk-eyebrow {
+  font-size: var(--mk-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mk-brand);
+}
+
+/* Card base */
+.mk-card {
+  background: var(--mk-bg-elevated);
+  border: 1px solid var(--mk-border);
+  border-radius: var(--mk-radius-lg);
+  transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+}
+
+.mk-card:hover {
+  border-color: var(--mk-border-bright);
+  box-shadow: var(--mk-shadow-brand);
+  transform: scale(1.02);
+}
+
+/* Sticky nav blur bg */
+.mk-nav-blur {
+  background: rgba(10, 10, 15, 0.8);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
