@@ -48,16 +48,18 @@ const HomePage = () => {
               <MotionWrapper key={action.title} preset="fadeIn" duration={0.4} delay={0.15 + index * 0.08}>
                 <a
                   href={action.href}
-                  className="group relative flex flex-col gap-3 rounded-xl border border-border/60 bg-card p-5 transition-all duration-300 hover:border-border hover:shadow-md hover:-translate-y-0.5"
+                  className="border-border/60 bg-card hover:border-border group relative flex flex-col gap-3 rounded-xl border p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
                 >
-                  <div className={`pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-br ${action.color} opacity-0 transition-opacity duration-300 group-hover:opacity-100`} />
+                  <div
+                    className={`pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-br ${action.color} opacity-0 transition-opacity duration-300 group-hover:opacity-100`}
+                  />
                   <div className="relative flex items-center justify-between">
-                    <action.icon className="size-5 text-muted-foreground transition-colors duration-200 group-hover:text-foreground" />
-                    <ArrowRight className="size-4 opacity-0 transition-all duration-300 group-hover:opacity-50 group-hover:translate-x-0.5" />
+                    <action.icon className="text-muted-foreground group-hover:text-foreground size-5 transition-colors duration-200" />
+                    <ArrowRight className="size-4 opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-50" />
                   </div>
                   <div className="relative space-y-1">
                     <h3 className="font-semibold">{action.title}</h3>
-                    <p className="text-sm text-muted-foreground">{action.description}</p>
+                    <p className="text-muted-foreground text-sm">{action.description}</p>
                   </div>
                 </a>
               </MotionWrapper>
@@ -72,12 +74,12 @@ const HomePage = () => {
               { label: "Total Views", value: "0" },
               { label: "Total Assets", value: "0" },
               { label: "Storage Used", value: "0 MB" },
-            ].map((stat) => (
+            ].map(stat => (
               <div
                 key={stat.label}
-                className="rounded-xl border border-border/60 bg-card p-5 transition-all duration-300 hover:border-border hover:shadow-sm"
+                className="border-border/60 bg-card hover:border-border rounded-xl border p-5 transition-all duration-300 hover:shadow-sm"
               >
-                <p className="text-sm text-muted-foreground">{stat.label}</p>
+                <p className="text-muted-foreground text-sm">{stat.label}</p>
                 <p className="mt-1 text-2xl font-bold tracking-tight">{stat.value}</p>
               </div>
             ))}

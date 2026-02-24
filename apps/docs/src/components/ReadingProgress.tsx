@@ -28,10 +28,7 @@ export function ReadingProgress() {
 
   return (
     <div className="docs-reading-progress" aria-hidden="true">
-      <div
-        className="docs-reading-progress-bar"
-        style={{ width: `${progress}%` }}
-      />
+      <div className="docs-reading-progress-bar" style={{ width: `${progress}%` }} />
     </div>
   );
 }

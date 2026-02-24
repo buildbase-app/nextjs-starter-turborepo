@@ -38,7 +38,10 @@ article {
 
 /* Smoother sidebar transitions */
 nav a {
-  transition: color 0.2s ease, background-color 0.2s ease, padding-left 0.2s ease;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    padding-left 0.2s ease;
 }
 
 nav a:hover {
@@ -57,11 +60,17 @@ pre:hover {
 }
 
 /* Smooth heading anchor links */
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   scroll-margin-top: 5rem;
 }
 
-h2, h3 {
+h2,
+h3 {
   transition: color 0.2s ease;
 }
 
@@ -69,7 +78,9 @@ h2, h3 {
 article a:not([class]) {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-  transition: text-decoration-color 0.2s ease, color 0.2s ease;
+  transition:
+    text-decoration-color 0.2s ease,
+    color 0.2s ease;
 }
 
 article a:not([class]):hover {
@@ -78,13 +89,17 @@ article a:not([class]):hover {
 
 /* Table of contents active indicator */
 .nextra-toc a {
-  transition: color 0.2s ease, opacity 0.2s ease;
+  transition:
+    color 0.2s ease,
+    opacity 0.2s ease;
   position: relative;
 }
 
 /* Smooth card/callout hover */
 .nextra-callout {
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .nextra-callout:hover {
@@ -129,7 +144,9 @@ nav::-webkit-scrollbar-thumb:hover {
 
 /* Image zoom on hover in docs */
 article img {
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
   border-radius: 0.5rem;
 }
 
@@ -144,8 +161,12 @@ article img:hover {
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 /* Selection color */
