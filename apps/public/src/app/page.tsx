@@ -9,6 +9,7 @@ import { FAQ } from "@/components/faq/FAQ";
 import { Features } from "@/components/features/Features";
 import { Hero } from "@/components/hero/Hero";
 import { Newsletter } from "@/components/newsletter/Newsletter";
+import { HomePricingSection } from "@/components/pricing/HomePricingSection";
 import PageWithHeaderFooter from "@/components/layout/PageWithHeaderFooter";
 import { SalesNotifications } from "@/components/marketing/SalesNotifications";
 import Testimonials from "@/components/testimonial/Testimonials";
@@ -51,6 +52,10 @@ export default function Home() {
 
         <MotionWrapper preset="slideUp" duration={0.6} delay={0.15} animateOnMount={false} viewportOnce>
           <Testimonials />
+        </MotionWrapper>
+
+        <MotionWrapper preset="slideUp" duration={0.6} delay={0.15} animateOnMount={false} viewportOnce>
+        <HomePricingSection />
         </MotionWrapper>
 
         <MotionWrapper preset="scale" duration={0.5} delay={0.1} animateOnMount={false} viewportOnce>
