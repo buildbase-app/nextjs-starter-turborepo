@@ -1,0 +1,9 @@
+export { TextProperties } from "./TextProperties";
+export { HeadingProperties } from "./HeadingProperties";
+export { ImageProperties } from "./ImageProperties";
+export { ButtonProperties } from "./ButtonProperties";
+export { DividerProperties } from "./DividerProperties";
+export { SpacerProperties } from "./SpacerProperties";
+export { SectionProperties } from "./SectionProperties";
+export { ColumnProperties } from "./ColumnProperties";
+export { HtmlProperties } from "./HtmlProperties";
