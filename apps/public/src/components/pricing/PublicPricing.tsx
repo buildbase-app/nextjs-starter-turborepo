@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 
+import { env } from "@cms/env";
 import { usePublicPlans } from "@cms/sass-sdk";
 import { Button } from "@cms/ui/button";
 import { Badge } from "@cms/ui/components/ui/badge";
@@ -24,7 +25,7 @@ export function PublicPricing() {
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const { onGetStartedClick, isLoadingCta } = useGetStarted();
 
-  const { plans, loading, error } = usePublicPlans();
+  const { plans, loading, error } = usePublicPlans(env.NEXT_PUBLIC_PLAN_GROUP_SLUG ?? "");
 
   if (loading) {
     return (
