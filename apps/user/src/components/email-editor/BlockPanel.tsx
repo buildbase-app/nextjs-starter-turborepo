@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { Search, Rows3, Type, Image, MousePointerClick, Minus, Space, Code, Columns2, Layout } from 'lucide-react';
+import { Search, Rows3, Type, Image, MousePointerClick, Minus, Space, Code, Columns2, Layout, Box } from 'lucide-react';
 
 import type { EmailNodeType } from '@/types/email-editor';
 import {
@@ -24,15 +24,22 @@ interface PaletteBlock {
   description: string;
   icon: React.ElementType;
   defaultProps: Record<string, unknown>;
+  /** For section blocks: how many columns to auto-create */
+  columns?: number;
+  /** For section blocks: column width ratio string e.g. '1:2' */
+  columnRatio?: string;
 }
 
 const BLOCK_CATALOGUE: { category: string; blocks: PaletteBlock[] }[] = [
   {
     category: 'Layout',
     blocks: [
-      { type: 'section', label: 'Section', description: '1-column row', icon: Rows3, defaultProps: { ...DEFAULT_SECTION_PROPS } },
-      { type: 'section', label: '2 Columns', description: 'Side-by-side', icon: Columns2, defaultProps: { ...DEFAULT_SECTION_PROPS, columns: 2 } },
-      { type: 'section', label: '3 Columns', description: 'Three equal cols', icon: Layout, defaultProps: { ...DEFAULT_SECTION_PROPS, columns: 3 } },
+      { type: 'section', label: 'Section', description: '1-column row', icon: Rows3, defaultProps: { ...DEFAULT_SECTION_PROPS }, columns: 1 },
+      { type: 'section', label: '2 Columns', description: 'Equal split', icon: Columns2, defaultProps: { ...DEFAULT_SECTION_PROPS, columns: 2 }, columns: 2, columnRatio: '1:1' },
+      { type: 'section', label: '1:2 Columns', description: 'Narrow + wide', icon: Columns2, defaultProps: { ...DEFAULT_SECTION_PROPS, columns: 2 }, columns: 2, columnRatio: '1:2' },
+      { type: 'section', label: '2:1 Columns', description: 'Wide + narrow', icon: Columns2, defaultProps: { ...DEFAULT_SECTION_PROPS, columns: 2 }, columns: 2, columnRatio: '2:1' },
+      { type: 'section', label: '3 Columns', description: 'Three equal cols', icon: Layout, defaultProps: { ...DEFAULT_SECTION_PROPS, columns: 3 }, columns: 3, columnRatio: '1:1:1' },
+      { type: 'container', label: 'Container', description: 'Constrained width', icon: Box, defaultProps: { nodeType: 'container', maxWidth: 560, paddingTop: 16, paddingRight: 24, paddingBottom: 16, paddingLeft: 24, align: 'center' } },
     ],
   },
   {
@@ -65,6 +72,8 @@ function DraggablePaletteItem({ block }: DraggablePaletteItemProps) {
       isPaletteItem: true,
       blockType: block.type,
       defaultProps: block.defaultProps,
+      columns: block.columns,
+      columnRatio: block.columnRatio,
     },
   });
 

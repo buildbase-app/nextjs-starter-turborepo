@@ -133,6 +133,17 @@ interface EmailEditorActions {
 
   /** Replace the entire node tree (used after server sync) */
   setNodes: (nodes: EmailNode[]) => void;
+
+  /**
+   * Insert a section with the correct number of pre-built column children.
+   * Use this instead of insertNode for layout/section blocks.
+   */
+  insertSectionWithColumns: (
+    columns: number,
+    parentId: string,
+    index: number,
+    ratio?: string,
+  ) => void;
 }
 
 // ─── Initial state ────────────────────────────────────────────────────────────
@@ -340,6 +351,35 @@ export const useEmailEditorStore = create<EmailEditorState & EmailEditorActions>
 
     setNodes(nodes) {
       set((s) => { s.nodes = nodes; });
+    },
+
+    insertSectionWithColumns(columns, parentId, index, ratio) {
+      const DEFAULT_SECTION_PROPS = { backgroundColor: '#ffffff', paddingTop: 16, paddingRight: 24, paddingBottom: 16, paddingLeft: 24, columns: 1 };
+      const DEFAULT_COLUMN_PROPS = { backgroundColor: 'transparent', paddingTop: 0, paddingRight: 8, paddingBottom: 0, paddingLeft: 8, verticalAlign: 'top' };
+      const sectionId = nanoid(8);
+      const columnNodes: EmailNode[] = Array.from({ length: columns }, () => ({
+        id: nanoid(8),
+        type: 'column' as const,
+        props: { nodeType: 'column', ...DEFAULT_COLUMN_PROPS } as EmailNode['props'],
+        children: [],
+      }));
+      const section: EmailNode = {
+        id: sectionId,
+        type: 'section',
+        props: {
+          nodeType: 'section',
+          ...DEFAULT_SECTION_PROPS,
+          columns,
+          ...(ratio ? { columnRatio: ratio } : {}),
+        } as EmailNode['props'],
+        children: columnNodes,
+      };
+      set((s) => {
+        pushHistory(s);
+        insertAt(s.nodes, parentId, section, index);
+        s.selectedNodeId = sectionId;
+        s.isDirty = true;
+      });
     },
   })),
 );
