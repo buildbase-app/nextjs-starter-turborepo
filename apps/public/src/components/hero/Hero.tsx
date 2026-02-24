@@ -1,25 +1,19 @@
 "use client";
 
-import { useReducedMotion, motion } from "framer-motion";
-import { Play } from "lucide-react";
-import { TbStarFilled } from "react-icons/tb";
+import { motion } from "framer-motion";
+import { ArrowRightIcon, Sparkles } from "lucide-react";
+import { TbCalendarDue, TbStarFilled } from "react-icons/tb";
 
+import { AuroraText } from "@cms/magicui/components/aurora-text";
 import { AvatarCircles } from "@cms/magicui/components/avatar-circles";
+import { NumberTicker } from "@cms/magicui/components/number-ticker";
+import { TextAnimate } from "@cms/magicui/components/text-animate";
+import { Button } from "@cms/ui/button";
 
 import { SiteConfig } from "@/config";
+import { cn } from "@cms/ui/lib/utils";
 import { isProductLaunched } from "@/lib/utils/launch-status";
 import { useGetStarted } from "@/hooks/use-get-started";
-import {
-  getMotionVariant,
-  heroEyebrow,
-  heroHeadline,
-  heroCta,
-  heroSocialProof,
-  heroVisual,
-  fadeOpacity,
-} from "@/lib/animation-variants";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
 
 type HeroProps = {
   showBookDemo?: boolean;
@@ -27,14 +21,13 @@ type HeroProps = {
   showUsers?: boolean;
 };
 
-// ─── Static data ──────────────────────────────────────────────────────────────
-
-const AVATAR_URLS = [
+const userBy = [
   {
     name: "Dharmendra Jagodana",
     imageUrl: "/users/dharmendra-jagodana.jpeg",
     profileUrl: "https://www.linkedin.com/in/dharmendra-jagodana-156246124/",
   },
+
   {
     name: "Dharmik Jagodana",
     imageUrl: "/users/dharmik-jagodana.jpeg",
@@ -47,301 +40,178 @@ const AVATAR_URLS = [
   },
 ];
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.2,
+    },
+  },
+};
 
-/** Animated background — radial mesh gradient with slow drift */
-function HeroBackground({ shouldReduce }: { shouldReduce: boolean | null }) {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      {/* Base dark fill */}
-      <div className="absolute inset-0" style={{ background: "var(--mk-bg-primary)" }} />
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.5,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  },
+};
 
-      {/* Radial mesh gradient */}
-      <motion.div
-        className="absolute inset-0"
-        style={{
-          background: "var(--mk-gradient-hero)",
-        }}
-        animate={
-          shouldReduce
-            ? {}
-            : {
-                backgroundPosition: ["0% 0%", "100% 100%", "0% 0%"],
-              }
-        }
-        transition={{ duration: 20, ease: "linear", repeat: Infinity }}
-      />
+const imageVariants = {
+  hidden: { opacity: 0, scale: 0.95 },
+  visible: {
+    opacity: 1,
+    scale: 1,
+    transition: {
+      duration: 0.6,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  },
+};
 
-      {/* Secondary cyan glow — bottom right */}
-      <div
-        className="absolute bottom-0 right-0 h-[60%] w-[50%] opacity-20"
-        style={{
-          background:
-            "radial-gradient(ellipse at 80% 100%, rgba(6,182,212,0.4) 0%, transparent 60%)",
-        }}
-      />
-
-      {/* Grain overlay for depth */}
-      <div className="mk-grain absolute inset-0" />
-    </div>
-  );
-}
-
-/** Pulsing dot for the eyebrow label */
-function PulsingDot({ shouldReduce }: { shouldReduce: boolean | null }) {
-  return (
-    <span className="relative mr-2 inline-flex h-2 w-2" aria-hidden="true">
-      {!shouldReduce && (
-        <motion.span
-          className="absolute inline-flex h-full w-full rounded-full"
-          style={{ backgroundColor: "var(--mk-brand)" }}
-          animate={{ scale: [1, 1.8, 1], opacity: [0.7, 0, 0.7] }}
-          transition={{ duration: 2, ease: "easeInOut", repeat: Infinity }}
-        />
-      )}
-      <span
-        className="relative inline-flex h-2 w-2 rounded-full"
-        style={{ backgroundColor: "var(--mk-brand)" }}
-      />
-    </span>
-  );
-}
-
-/** Floating analytics card — hero visual mockup */
-function HeroVisualMockup() {
-  return (
-    <div
-      className="mk-card relative mx-auto w-full max-w-[420px] overflow-hidden p-5"
-      style={{ background: "var(--mk-bg-secondary)" }}
-      aria-hidden="true"
-    >
-      {/* Card header */}
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: "var(--mk-brand)" }}>
-            Link Analytics
-          </p>
-          <p className="text-sm font-semibold" style={{ color: "var(--mk-text-primary)" }}>
-            maketiny.co/launch
-          </p>
-        </div>
-        <span
-          className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
-          style={{
-            background: "rgba(16,185,129,0.12)",
-            color: "var(--mk-success)",
-          }}
-        >
-          ↑ 24%
-        </span>
-      </div>
-
-      {/* Metric row */}
-      <div className="mb-4 grid grid-cols-3 gap-3">
-        {[
-          { label: "Clicks", value: "12,847" },
-          { label: "Unique", value: "8,391" },
-          { label: "Conv.", value: "4.2%" },
-        ].map(({ label, value }) => (
-          <div
-            key={label}
-            className="rounded-[var(--mk-radius-sm)] p-2.5 text-center"
-            style={{ background: "var(--mk-bg-elevated)" }}
-          >
-            <p className="text-[10px]" style={{ color: "var(--mk-text-muted)" }}>
-              {label}
-            </p>
-            <p className="text-sm font-bold" style={{ color: "var(--mk-text-primary)" }}>
-              {value}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* Sparkline bars (decorative) */}
-      <div className="flex items-end gap-1 h-10">
-        {[40, 65, 45, 80, 60, 90, 75, 100, 85, 70, 95, 88].map((h, i) => (
-          <div
-            key={i}
-            className="flex-1 rounded-sm"
-            style={{
-              height: `${h}%`,
-              background:
-                i === 7
-                  ? "var(--mk-brand)"
-                  : `rgba(99,102,241,${0.25 + (i / 12) * 0.35})`,
-            }}
-          />
-        ))}
-      </div>
-
-      {/* Footer row */}
-      <div
-        className="mt-4 flex items-center justify-between border-t pt-3 text-[10px]"
-        style={{ borderColor: "var(--mk-border)", color: "var(--mk-text-muted)" }}
-      >
-        <span>Last 30 days</span>
-        <span style={{ color: "var(--mk-accent)" }}>View full report →</span>
-      </div>
-    </div>
-  );
-}
-
-// ─── Main Hero component ──────────────────────────────────────────────────────
-
-export const Hero = ({
-  showUsers = true,
-  showCta = true,
-  showBookDemo = true,
-}: HeroProps) => {
-  const shouldReduce = useReducedMotion();
-  const { isLoadingCta, isLoginLoading, onGetStartedClick, isLogged } = useGetStarted();
+export const Hero = ({ showUsers = true, showCta = true, showBookDemo = true }: HeroProps) => {
+  const { isLoadingCta, onGetStartedClick, isLogged } = useGetStarted();
   const isProductLive = isProductLaunched();
 
+  // Hide CTA button when product is not launched
   const shouldShowCta = showCta && isProductLive;
 
-  const eyebrowVariant = getMotionVariant(shouldReduce, heroEyebrow);
-  const headlineVariant = getMotionVariant(shouldReduce, heroHeadline);
-  const ctaVariant = getMotionVariant(shouldReduce, heroCta);
-  const socialVariant = getMotionVariant(shouldReduce, heroSocialProof);
-  const visualVariant = getMotionVariant(shouldReduce, heroVisual);
+  const handleGetStartedClick = () => {
+    onGetStartedClick();
+  };
+
+  const handleBookDemoClick = () => {
+    window.open(SiteConfig.calendlyLink, "_blank", "noopener,noreferrer");
+  };
 
   return (
-    <section
-      className="relative flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden px-6 py-24 text-center"
-      aria-label="Hero"
+    <motion.div
+      className="mx-auto flex max-w-7xl flex-col items-center gap-12 lg:flex-row lg:gap-16"
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
     >
-      <HeroBackground shouldReduce={shouldReduce} />
-
-      <div className="relative z-10 mx-auto flex w-full max-w-[800px] flex-col items-center gap-8">
-
-        {/* Eyebrow label */}
-        <motion.div
-          variants={eyebrowVariant}
-          initial="hidden"
-          animate="visible"
-          className="mk-eyebrow flex items-center"
-        >
-          <PulsingDot shouldReduce={shouldReduce} />
-          URL Intelligence Platform
+      {/* Left Content - Text & CTAs */}
+      <div className="flex w-full flex-1 flex-col items-center text-center lg:items-start lg:text-left">
+        {/* Headline */}
+        <motion.div variants={itemVariants} className="w-full">
+          <h1 className="mb-6 text-4xl font-extrabold leading-[1.1] tracking-tight md:text-5xl lg:text-6xl">
+            <span className="block">
+              <AuroraText>Make money</AuroraText>
+            </span>
+            <span className="text-foreground mt-2 block">while you sleep</span>
+          </h1>
         </motion.div>
 
-        {/* Headline */}
-        <motion.h1
-          variants={headlineVariant}
-          initial="hidden"
-          animate="visible"
-          className="font-extrabold leading-[1.05] tracking-tight"
-          style={{ fontSize: "var(--mk-text-hero)", color: "var(--mk-text-primary)" }}
-        >
-          Powerful Links.{" "}
-          <span className="mk-gradient-text">Smarter Destinations.</span>
-        </motion.h1>
+        {/* Subheadline */}
+        <motion.div variants={itemVariants} className="mb-8 w-full">
+          <TextAnimate
+            animation="blurInUp"
+            by="word"
+            className="text-muted-foreground mx-auto max-w-2xl text-lg leading-relaxed sm:text-xl md:text-2xl lg:mx-0"
+          >
+            Launch faster and start making money today. Build your SaaS with confidence using our enterprise-ready
+            developer template.
+          </TextAnimate>
+        </motion.div>
 
-        {/* Sub-headline */}
-        <motion.p
-          variants={headlineVariant}
-          initial="hidden"
-          animate="visible"
-          className="max-w-[560px] leading-relaxed"
-          style={{ fontSize: "var(--mk-text-lg)", color: "var(--mk-text-secondary)" }}
-        >
-          One short link. Infinite smart routes. Send visitors to the right page
-          based on device, location, time, or A/B test — and track everything.
-        </motion.p>
-
-        {/* CTA row */}
+        {/* CTA Buttons */}
         <motion.div
-          variants={ctaVariant}
-          initial="hidden"
-          animate="visible"
-          className="flex flex-col items-center gap-3 sm:flex-row"
+          variants={itemVariants}
+          className="mb-10 flex w-full flex-col items-center gap-4 max-lg:justify-center sm:flex-row lg:mb-12"
         >
           {shouldShowCta && (
-            <button
-              onClick={onGetStartedClick}
-              disabled={isLoadingCta || isLoginLoading}
-              className="inline-flex items-center justify-center rounded-[var(--mk-radius-sm)] px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:opacity-90 hover:shadow-mk-brand disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ background: "var(--mk-brand)" }}
-              aria-label={isLogged ? "Go to the app" : "Start for free"}
+            <Button
+              onClick={handleGetStartedClick}
+              size="lg"
+              variant="brand"
+              disabled={isLoadingCta}
+              className={cn(
+                "shadow-brand-500/25 hover:shadow-brand-500/30 group relative h-12 px-8 text-base font-semibold shadow-lg transition-all duration-300 hover:shadow-xl",
+                "hover:scale-105 active:scale-100"
+              )}
+              aria-label={isLogged ? "Go to application" : "Start free trial"}
             >
-              {isLogged ? "Go to app" : "Start for Free"}
-            </button>
+              <span className="flex items-center gap-2">
+                <Sparkles className="size-4" />
+                {isLogged ? "Go to app" : "Try FREE now"}
+              </span>
+              <ArrowRightIcon className="ml-2 size-4 transition-transform duration-300 group-hover:translate-x-1" />
+            </Button>
           )}
-
           {showBookDemo && (
-            <button
-              onClick={() =>
-                window.open(SiteConfig.calendlyLink, "_blank", "noopener,noreferrer")
-              }
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--mk-radius-sm)] border px-6 py-3 text-sm font-medium transition-all duration-200"
-              style={{
-                borderColor: "var(--mk-border-bright)",
-                color: "var(--mk-text-secondary)",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = "var(--mk-brand)";
-                e.currentTarget.style.color = "var(--mk-text-primary)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = "var(--mk-border-bright)";
-                e.currentTarget.style.color = "var(--mk-text-secondary)";
-              }}
-              aria-label="Watch a product demo"
+            <Button
+              onClick={handleBookDemoClick}
+              size="lg"
+              variant="outline"
+              className={cn(
+                "hover:bg-accent/50 h-12 border-2 px-8 text-base font-medium transition-all duration-300",
+                "hover:scale-105 active:scale-100"
+              )}
+              aria-label="Schedule a demo call"
             >
-              <Play size={14} strokeWidth={2} />
-              See Demo
-            </button>
+              <TbCalendarDue className="mr-2 size-5" />
+              Talk to us
+            </Button>
           )}
         </motion.div>
 
-        {/* Social proof strip */}
+        {/* Social Proof */}
         {showUsers && (
           <motion.div
-            variants={socialVariant}
-            initial="hidden"
-            animate="visible"
-            className="flex flex-col items-center gap-3 sm:flex-row sm:gap-4"
-            aria-label="Social proof"
+            variants={itemVariants}
+            className="border-border/50 flex w-full flex-col items-center gap-4 border-t pt-4 sm:flex-row"
           >
-            <AvatarCircles numPeople={497} avatarUrls={AVATAR_URLS} />
-            <div className="flex flex-col items-center sm:items-start">
-              <p className="text-sm font-semibold" style={{ color: "var(--mk-text-primary)" }}>
-                Trusted by 500+ marketers
-              </p>
-              <div className="mt-0.5 flex items-center gap-1">
-                {[...Array(5)].map((_, i) => (
-                  <TbStarFilled
-                    key={i}
-                    className="h-3.5 w-3.5"
-                    style={{ color: "#F59E0B" }}
-                    aria-hidden="true"
-                  />
-                ))}
-                <span className="ml-1.5 text-xs" style={{ color: "var(--mk-text-muted)" }}>
-                  5.0 · 120 reviews
-                </span>
+            <div className="flex items-center gap-3">
+              <AvatarCircles numPeople={999} avatarUrls={userBy} />
+              <div className="flex flex-col">
+                <p className="text-foreground text-sm font-semibold leading-tight">
+                  Trusted by{" "}
+                  <span className="inline-flex items-baseline">
+                    <NumberTicker value={1000} className="text-foreground font-bold" />
+                    <span className="ml-1">+</span>
+                  </span>{" "}
+                  developers
+                </p>
+                <div className="mt-1 flex items-center gap-1">
+                  {[...Array(5)].map((_, i) => (
+                    <TbStarFilled key={i} className="size-4 fill-yellow-500 text-yellow-500" aria-hidden="true" />
+                  ))}
+                  <span className="text-muted-foreground ml-2 text-xs font-medium">5.0 rating</span>
+                </div>
               </div>
             </div>
           </motion.div>
         )}
       </div>
 
-      {/* Hero visual — dashboard mockup card */}
+      {/* Right Content - Hero Image */}
       <motion.div
-        variants={visualVariant}
-        initial="hidden"
-        animate="visible"
-        className="relative z-10 mt-16 w-full max-w-[800px] px-4"
+        variants={imageVariants}
+        className="relative flex w-full flex-shrink-0 items-center justify-center lg:w-[45%] xl:w-[40%]"
       >
-        {/* Glow behind the card */}
-        <div
-          className="pointer-events-none absolute inset-x-1/4 top-4 h-32 blur-3xl"
-          style={{ background: "rgba(99,102,241,0.2)" }}
-          aria-hidden="true"
-        />
-        <HeroVisualMockup />
+        <div className="relative aspect-square w-full max-w-[500px]">
+          {/* Image container with subtle border */}
+          <div className="border-border/50 bg-card/50 relative h-full w-full overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-sm">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="https://placehold.co/500x500"
+              alt="Product showcase"
+              width={500}
+              height={500}
+              className="h-full w-full object-cover"
+              loading="eager"
+              fetchPriority="high"
+            />
+          </div>
+        </div>
       </motion.div>
-    </section>
+    </motion.div>
   );
 };
