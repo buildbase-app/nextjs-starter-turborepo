@@ -268,6 +268,64 @@ function SpacerToReact({ node }: { node: EmailNode }) {
   return <div style={{ height: `${p.height ?? 32}px` }} />;
 }
 
+// ─── Column block ─────────────────────────────────────────────────────────────
+
+function ColumnToReact({ node }: { node: EmailNode }) {
+  const p = (node.props ?? {}) as Partial<ColumnProps>;
+
+  return (
+    <Column
+      style={{
+        verticalAlign: 'top',
+        ...(p.backgroundColor ? { backgroundColor: p.backgroundColor } : {}),
+        paddingTop: `${p.paddingTop ?? 0}px`,
+        paddingRight: `${p.paddingRight ?? 0}px`,
+        paddingBottom: `${p.paddingBottom ?? 0}px`,
+        paddingLeft: `${p.paddingLeft ?? 0}px`,
+      }}
+    >
+      {node.children.map((child) => (
+        <EmailNodeToReact key={child.id} node={child} />
+      ))}
+    </Column>
+  );
+}
+
+// ─── Container block ──────────────────────────────────────────────────────────
+
+function ContainerToReact({ node }: { node: EmailNode }) {
+  const p = node.props as {
+    backgroundColor?: string;
+    paddingTop?: number;
+    paddingRight?: number;
+    paddingBottom?: number;
+    paddingLeft?: number;
+    borderRadius?: number;
+    borderColor?: string;
+    borderWidth?: number;
+    maxWidth?: number;
+  };
+
+  return (
+    <Container
+      style={{
+        backgroundColor: p.backgroundColor ?? 'transparent',
+        paddingTop: `${p.paddingTop ?? 16}px`,
+        paddingRight: `${p.paddingRight ?? 16}px`,
+        paddingBottom: `${p.paddingBottom ?? 16}px`,
+        paddingLeft: `${p.paddingLeft ?? 16}px`,
+        ...(p.borderRadius ? { borderRadius: `${p.borderRadius}px` } : {}),
+        ...(p.borderWidth ? { border: `${p.borderWidth}px solid ${p.borderColor ?? '#e5e7eb'}` } : {}),
+        ...(p.maxWidth ? { maxWidth: `${p.maxWidth}px` } : {}),
+      }}
+    >
+      {node.children.map((child) => (
+        <EmailNodeToReact key={child.id} node={child} />
+      ))}
+    </Container>
+  );
+}
+
 // ─── Raw HTML block ───────────────────────────────────────────────────────────
 
 function HtmlToReact({ node }: { node: EmailNode }) {
@@ -297,8 +355,10 @@ export function EmailNodeToReact({ node }: { node: EmailNode }): React.ReactElem
     case 'image':    return <ImageToReact node={node} />;
     case 'divider':  return <DividerToReact node={node} />;
     case 'spacer':   return <SpacerToReact node={node} />;
-    case 'html':     return <HtmlToReact node={node} />;
-    default:         return null;
+    case 'html':      return <HtmlToReact node={node} />;
+    case 'column':    return <ColumnToReact node={node} />;
+    case 'container': return <ContainerToReact node={node} />;
+    default:          return null;
   }
 }
 
