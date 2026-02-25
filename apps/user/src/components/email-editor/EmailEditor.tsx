@@ -27,6 +27,7 @@ import { useCallback } from 'react';
 import { nanoid } from 'nanoid';
 
 import { useEmailEditorStore } from '@/store/email-editor/email-editor.store';
+import type { SectionProps } from '@/types/email-editor';
 import type { EmailNodeType } from '@/types/email-editor';
 import { EditorToolbar } from './EditorToolbar';
 import { BlockPanel } from './BlockPanel';
@@ -49,6 +50,7 @@ export function EmailEditor({
     draggingNodeId,
     setDraggingNodeId,
     insertNodeAt,
+    insertSectionWithColumns,
     moveNode,
     nodes,
   } = useEmailEditorStore();
@@ -91,17 +93,21 @@ export function EmailEditor({
       const isPaletteItem = active.data.current?.isPaletteItem === true;
 
       if (isPaletteItem) {
-        // Insert new node
         const blockType = active.data.current?.blockType as EmailNodeType;
         const defaultProps = active.data.current?.defaultProps ?? {};
+        const columns = active.data.current?.columns as number | undefined;
+        const columnRatio = active.data.current?.columnRatio as string | undefined;
 
-        // over.id is either a parentId#index drop target or a node id
-        if (overId.includes('#')) {
-          const [parentId, idxStr] = overId.split('#');
-          insertNodeAt(blockType, parentId!, Number(idxStr), defaultProps);
+        const [parentId, idxStr] = overId.includes('#')
+          ? overId.split('#')
+          : ['root', String(nodes[0]?.children.length ?? 0)];
+        const idx = Number(idxStr ?? 0);
+
+        // Sections with columns get pre-built column children
+        if (blockType === 'section' && columns && columns > 1) {
+          insertSectionWithColumns(columns, parentId!, idx, columnRatio);
         } else {
-          // Drop onto root — append to root
-          insertNodeAt(blockType, 'root', nodes[0]?.children.length ?? 0, defaultProps);
+          insertNodeAt(blockType, parentId!, idx, defaultProps);
         }
       } else {
         // Reorder existing node

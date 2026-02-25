@@ -9,6 +9,9 @@ import { GripVertical, ChevronUp, ChevronDown, Copy, Trash2 } from 'lucide-react
 
 import type { EmailNode, TextProps, HeadingProps, ButtonProps, ImageProps, DividerProps, SpacerProps, SectionProps } from '@/types/email-editor';
 import { useEmailEditorStore } from '@/store/email-editor/email-editor.store';
+import { SectionRenderer as SectionLayout } from './layouts/SectionRenderer';
+import { ColumnRenderer } from './layouts/ColumnRenderer';
+import { ContainerRenderer } from './layouts/ContainerRenderer';
 
 // ─── Drop zone between nodes ──────────────────────────────────────────────────
 
@@ -324,7 +327,11 @@ export function SortableNodeWrapper({ node }: { node: EmailNode }) {
 
 export function EmailNodeRenderer({ node }: { node: EmailNode }) {
   switch (node.type) {
-    case 'section':   return <SectionRenderer node={node} />;
+    // Layout blocks — use dedicated layout renderers
+    case 'section':   return <SectionLayout node={node} />;
+    case 'column':    return <ColumnRenderer node={node} />;
+    case 'container': return <ContainerRenderer node={node} />;
+    // Content blocks
     case 'text':      return <TextBlock node={node} />;
     case 'heading':   return <HeadingBlock node={node} />;
     case 'button':    return <ButtonBlock node={node} />;
