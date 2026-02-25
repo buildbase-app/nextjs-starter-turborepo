@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { ArrowLeft, Undo2, Redo2, Monitor, Smartphone, Save, Check, Loader2 } from "lucide-react";
+import { ArrowLeft, Undo2, Redo2, Monitor, Smartphone, Save, Check, Loader2, Download, Copy } from "lucide-react";
 import Link from "next/link";
 
 import { useEmailEditorStore, useCanUndo, useCanRedo, useIsDirty } from "@/store/email-editor/email-editor.store";
 import { useTemplateSave } from "@/hooks/useTemplateSave";
+import { useEmailExport } from "@/hooks/useEmailExport";
 
 interface EditorToolbarProps {
   templateId?: string;
@@ -13,7 +14,7 @@ interface EditorToolbarProps {
 }
 
 export function EditorToolbar({ templateId, templateName: _templateName }: EditorToolbarProps) {
-  const { templateName, setTemplateName, undo, redo, previewMode, setPreviewMode, isSaving } = useEmailEditorStore();
+  const { templateName, setTemplateName, undo, redo, previewMode, setPreviewMode, isSaving, nodes } = useEmailEditorStore();
 
   const canUndo = useCanUndo();
   const canRedo = useCanRedo();
@@ -21,7 +22,10 @@ export function EditorToolbar({ templateId, templateName: _templateName }: Edito
   const [justSaved, setJustSaved] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState(false);
   const { save } = useTemplateSave();
+  const { isExporting, downloadHtml, copyToClipboard } = useEmailExport();
 
   const handleSave = useCallback(async () => {
     if (!isDirty || isSaving) return;
@@ -31,6 +35,28 @@ export function EditorToolbar({ templateId, templateName: _templateName }: Edito
       setTimeout(() => setJustSaved(false), 2000);
     }
   }, [isDirty, isSaving, save]);
+
+  const handleDownloadHtml = useCallback(async () => {
+    const success = await downloadHtml({
+      nodes,
+      fileName: `${templateName.replace(/\s+/g, "-")}.html`,
+    });
+    if (success) {
+      setShowExportMenu(false);
+    }
+  }, [nodes, templateName, downloadHtml]);
+
+  const handleCopyHtml = useCallback(async () => {
+    const success = await copyToClipboard({
+      nodes,
+      fileName: `${templateName}.html`,
+    });
+    if (success) {
+      setCopyFeedback(true);
+      setShowExportMenu(false);
+      setTimeout(() => setCopyFeedback(false), 2000);
+    }
+  }, [nodes, templateName, copyToClipboard]);
 
   // Keyboard shortcuts
   const handleKeyDown = useCallback(
@@ -195,6 +221,107 @@ export function EditorToolbar({ templateId, templateName: _templateName }: Edito
           </>
         )}
       </button>
+
+      <div style={{ width: 1, height: 20, background: "#1E293B", margin: "0 8px" }} />
+
+      {/* Export Dropdown */}
+      <div style={{ position: "relative" }}>
+        <button
+          onClick={() => setShowExportMenu(!showExportMenu)}
+          disabled={nodes.length === 0 || isExporting}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "6px 14px",
+            borderRadius: 8,
+            border: "none",
+            cursor: nodes.length > 0 && !isExporting ? "pointer" : "not-allowed",
+            fontSize: 13,
+            fontWeight: 600,
+            background: showExportMenu ? "#6366F1" : "#2D2D3A",
+            color: nodes.length > 0 ? "#fff" : "#475569",
+            transition: "background 0.2s",
+          }}
+          title="Export email as HTML"
+        >
+          {isExporting ? (
+            <>
+              <Loader2 size={14} style={{ animation: "spin 1s linear infinite" }} /> Exporting…
+            </>
+          ) : (
+            <>
+              <Download size={14} /> Export
+            </>
+          )}
+        </button>
+
+        {/* Export menu */}
+        {showExportMenu && (
+          <div
+            style={{
+              position: "absolute",
+              top: "100%",
+              right: 0,
+              marginTop: 8,
+              background: "#1A1A24",
+              border: "1px solid #334155",
+              borderRadius: 8,
+              boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
+              minWidth: 160,
+              zIndex: 1000,
+            }}
+          >
+            <button
+              onClick={handleDownloadHtml}
+              disabled={isExporting}
+              style={{
+                width: "100%",
+                textAlign: "left",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 14px",
+                border: "none",
+                background: "none",
+                color: "#F8FAFC",
+                cursor: isExporting ? "not-allowed" : "pointer",
+                fontSize: 13,
+                borderBottom: "1px solid #334155",
+              }}
+            >
+              <Download size={14} /> Download HTML
+            </button>
+            <button
+              onClick={handleCopyHtml}
+              disabled={isExporting}
+              style={{
+                width: "100%",
+                textAlign: "left",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 14px",
+                border: "none",
+                background: "none",
+                color: copyFeedback ? "#10B981" : "#F8FAFC",
+                cursor: isExporting ? "not-allowed" : "pointer",
+                fontSize: 13,
+              }}
+            >
+              {copyFeedback ? (
+                <>
+                  <Check size={14} /> Copied!
+                </>
+              ) : (
+                <>
+                  <Copy size={14} /> Copy HTML
+                </>
+              )}
+            </button>
+          </div>
+        )}
+      </div>
     </header>
   );
 }
