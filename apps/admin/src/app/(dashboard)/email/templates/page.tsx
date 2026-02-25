@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { API } from "@/services";
 import type { EmailTemplate } from "@/services/email";
 import { EmailTemplateType } from "@cms/database";
+import { PreviewMode } from "@/components/email/preview-mode";
 
 const EmailTemplatesPage = () => {
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
@@ -322,41 +323,28 @@ const EmailTemplatesPage = () => {
         )}
       </div>
 
-      {/* Preview Sheet */}
+      {/* Preview Sheet with Responsive Mode */}
       <Sheet open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl lg:max-w-4xl">
-          <SheetHeader>
+        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl lg:max-w-5xl">
+          <SheetHeader className="mb-6">
             <SheetTitle>{previewTemplate?.name || "Email Template Preview"}</SheetTitle>
-            <SheetDescription>{previewTemplate?.subject && `Subject: ${previewTemplate.subject}`}</SheetDescription>
+            <SheetDescription>
+              {previewTemplate?.subject && `Subject: ${previewTemplate.subject}`}
+            </SheetDescription>
           </SheetHeader>
 
-          <div className="mt-6 space-y-4">
+          <div className="mt-6">
             {previewTemplate && (
               <>
                 {(getTemplateType(previewTemplate) === EmailTemplateType.UNLAYER ||
                   getTemplateType(previewTemplate) === EmailTemplateType.HTML) &&
                   previewTemplate.html && (
-                    <div className="space-y-2">
-                      <div className="bg-muted/50 rounded-md border p-4">
-                        <div className="mb-4 flex items-center justify-between">
-                          <div className="text-sm font-medium">
-                            {getTemplateType(previewTemplate) === EmailTemplateType.UNLAYER
-                              ? "Unlayer Design Preview"
-                              : "HTML Preview"}
-                          </div>
-                          <Badge variant="outline" className="text-xs">
-                            {getTemplateType(previewTemplate) === EmailTemplateType.UNLAYER ? "Design" : "HTML"}
-                          </Badge>
-                        </div>
-                        <div className="rounded border bg-white p-4 shadow-sm">
-                          <div
-                            className="email-preview-container max-w-full overflow-auto"
-                            style={{ maxHeight: "70vh" }}
-                            dangerouslySetInnerHTML={{ __html: previewTemplate.html }}
-                          />
-                        </div>
-                      </div>
-                    </div>
+                    <PreviewMode
+                      html={previewTemplate.html}
+                      variables={{}}
+                      subject={previewTemplate.subject}
+                      templateName={previewTemplate.name}
+                    />
                   )}
 
                 {getTemplateType(previewTemplate) === EmailTemplateType.TEXT && previewTemplate.text && (
