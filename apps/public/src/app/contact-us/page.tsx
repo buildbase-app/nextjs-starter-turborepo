@@ -5,7 +5,6 @@ import { generateSEOMetadata } from "@/utils/seo";
 import { SiteConfig } from "@/config";
 
 import ContactUsForm from "@/components/contact-us/ContactUsForm";
-import { HeaderCard } from "@cms/components/common/header-card";
 import PageWithHeaderFooter from "@/components/layout/PageWithHeaderFooter";
 
 export async function generateMetadata() {
@@ -19,18 +18,34 @@ export async function generateMetadata() {
 const ContactUs = () => {
   return (
     <PageWithHeaderFooter>
-      <section className="space-y-6 py-16">
-        <HeaderCard
-          mainTitle={ContactUsData.headingText}
-          subTitle={ContactUsData.subText}
-          button={false}
-          h1
-        />
-        <ContactUsForm
-          location={ContactUsData.companyLocation}
-          formDetail={ContactUsData.formDetail}
-          detail={ContactUsData.detail}
-        />
+      <section
+        className="w-full py-[var(--mk-section-y)] px-[var(--mk-section-x)]"
+        style={{ background: "var(--mk-bg-primary)" }}
+      >
+        <div className="mx-auto max-w-4xl space-y-10">
+          {/* Header */}
+          <div className="text-center">
+            <span className="mk-eyebrow mb-3 block">Contact</span>
+            <h1
+              className="font-extrabold leading-tight"
+              style={{ fontSize: "var(--mk-text-3xl)", color: "var(--mk-text-primary)" }}
+            >
+              {ContactUsData.headingText}
+            </h1>
+            <p
+              className="mx-auto mt-4 max-w-xl leading-relaxed"
+              style={{ fontSize: "var(--mk-text-lg)", color: "var(--mk-text-secondary)" }}
+            >
+              {ContactUsData.subText}
+            </p>
+          </div>
+
+          <ContactUsForm
+            location={ContactUsData.companyLocation}
+            formDetail={ContactUsData.formDetail}
+            detail={ContactUsData.detail}
+          />
+        </div>
       </section>
     </PageWithHeaderFooter>
   );
