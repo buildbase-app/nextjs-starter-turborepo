@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
 
 import { withPostLaunchOnly } from "@/components/hoc/launch/withLaunchStatus";
@@ -9,6 +10,7 @@ import { Input } from "@cms/ui/input";
 
 import useSendNewsletterEmail from "@/hooks/use-send-newsletter-email";
 import { useToast } from "@cms/ui/hooks/use-toast";
+import { getMotionVariant, fadeUp } from "@/lib/animation-variants";
 
 interface IFormDetail {
   email: string;
@@ -21,6 +23,9 @@ const NewsletterComponent = () => {
   const { toast } = useToast();
   const { sendNewsletterEmail, isLoading } = useSendNewsletterEmail();
   const [success, setSuccess] = useState<boolean>(false);
+  const shouldReduce = useReducedMotion();
+
+  const headlineVariant = getMotionVariant(shouldReduce, fadeUp);
 
   const tempError = useMemo(() => {
     return validateInputObject({ email });
@@ -76,42 +81,56 @@ const NewsletterComponent = () => {
   };
 
   return (
-    <section className="mb-40 mt-20 flex flex-col items-center">
-      <div className="from-brand-100 to-brand-300 w-full max-w-4xl rounded-lg bg-gradient-to-r p-8 text-center md:p-12">
-        <div className="mx-auto w-full max-w-2xl space-y-8">
-          <h2 className="text-2xl font-bold text-gray-900 md:text-3xl">Stay Updated with Our Newsletter</h2>
-          <p className="text-gray-700">
-            Get the latest insights, tutorials, and updates delivered directly to your inbox. Join thousands of
-            subscribers who trust our content.
-          </p>
-          <div className="align-center mx-auto flex w-full flex-col content-center items-center justify-center gap-4 md:flex-row">
-            <Input
-              type="email"
-              placeholder="john@doe.com"
-              className="flex max-w-80 flex-1 rounded-md px-4 py-2 dark:bg-white dark:text-black"
-              value={email}
-              disabled={isLoading}
-              onChange={e => setEmail(e.target.value)}
-            />
+    <section
+      className="w-full py-20 md:py-32 px-5 md:px-20 bg-white dark:bg-dark-surface"
+      aria-label="Newsletter signup"
+    >
+      <motion.div
+        variants={headlineVariant}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, margin: "-100px" }}
+        className="mx-auto max-w-[600px] text-center"
+      >
+        <span className="mk-eyebrow mb-3 block">Newsletter</span>
+        <h2
+          className="mb-4 font-bold leading-tight text-2xl md:text-3xl text-slate-900 dark:text-slate-50"
+        >
+          Stay in the loop.
+        </h2>
+        <p
+          className="mb-8 leading-relaxed text-base text-slate-600 dark:text-slate-400"
+        >
+          Get the latest updates, tutorials, and releases delivered to your inbox.
+        </p>
 
-            <AnimatedSubscribeButton
-              className="min-w-36"
-              isLoading={isLoading}
-              isSubscribed={success}
-              onClick={onSubscribeToNewsletter}
-            >
-              <span className="group inline-flex items-center">
-                Subscribe
-                <ChevronRightIcon className="ml-1 size-4 transition-transform duration-300 group-hover:translate-x-1" />
-              </span>
-              <span className="group inline-flex items-center">
-                <CheckIcon className="mr-2 size-4" />
-                Subscribed
-              </span>
-            </AnimatedSubscribeButton>
-          </div>
+        <div className="mx-auto flex max-w-[420px] flex-col items-center gap-3 sm:flex-row">
+          <Input
+            type="email"
+            placeholder="you@company.com"
+            className="flex-1 rounded-lg border px-4 py-2.5 text-sm bg-slate-100 dark:bg-dark-surface-elevated border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-50"
+            value={email}
+            disabled={isLoading}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+
+          <AnimatedSubscribeButton
+            className="min-w-[130px]"
+            isLoading={isLoading}
+            isSubscribed={success}
+            onClick={onSubscribeToNewsletter}
+          >
+            <span className="group inline-flex items-center">
+              Subscribe
+              <ChevronRightIcon className="ml-1 size-4 transition-transform duration-300 group-hover:translate-x-1" />
+            </span>
+            <span className="group inline-flex items-center">
+              <CheckIcon className="mr-2 size-4" />
+              Subscribed
+            </span>
+          </AnimatedSubscribeButton>
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 };
