@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckIcon, ChevronRightIcon } from "lucide-react";
+import { motion } from "framer-motion";
+import { CheckIcon, ChevronRightIcon, Send } from "lucide-react";
 
 import { withPostLaunchOnly } from "@/components/hoc/launch/withLaunchStatus";
 import { AnimatedSubscribeButton } from "@cms/magicui/components/animated-subscribe-button";
@@ -30,9 +31,7 @@ const NewsletterComponent = () => {
     if (tempError.email.length === 0) {
       try {
         sendNewsletterEmail(
-          {
-            email: email.toString(),
-          },
+          { email: email.toString() },
           () => {
             setSuccess(true);
             toast({
@@ -54,7 +53,7 @@ const NewsletterComponent = () => {
               variant: "destructive",
               duration: ACTION_DURATION,
             });
-          }
+          },
         );
       } catch (e) {
         console.error(e);
@@ -76,43 +75,54 @@ const NewsletterComponent = () => {
   };
 
   return (
-    <section className="mb-40 mt-20 flex flex-col items-center">
-      <div className="from-brand-100 to-brand-300 w-full max-w-4xl rounded-lg bg-gradient-to-r p-8 text-center md:p-12">
-        <div className="mx-auto w-full max-w-2xl space-y-8">
-          <h2 className="text-2xl font-bold text-gray-900 md:text-3xl">Stay Updated with Our Newsletter</h2>
-          <p className="text-gray-700">
-            Get the latest insights, tutorials, and updates delivered directly to your inbox. Join thousands of
-            subscribers who trust our content.
-          </p>
-          <div className="align-center mx-auto flex w-full flex-col content-center items-center justify-center gap-4 md:flex-row">
-            <Input
-              type="email"
-              placeholder="john@doe.com"
-              className="flex max-w-80 flex-1 rounded-md px-4 py-2 dark:bg-white dark:text-black"
-              value={email}
-              disabled={isLoading}
-              onChange={e => setEmail(e.target.value)}
-            />
-
-            <AnimatedSubscribeButton
-              className="min-w-36"
-              isLoading={isLoading}
-              isSubscribed={success}
-              onClick={onSubscribeToNewsletter}
-            >
-              <span className="group inline-flex items-center">
-                Subscribe
-                <ChevronRightIcon className="ml-1 size-4 transition-transform duration-300 group-hover:translate-x-1" />
-              </span>
-              <span className="group inline-flex items-center">
-                <CheckIcon className="mr-2 size-4" />
-                Subscribed
-              </span>
-            </AnimatedSubscribeButton>
-          </div>
+    <motion.section
+      className="px-4 py-16 sm:px-6"
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-80px" }}
+      transition={{ duration: 0.6 }}
+    >
+      <div className="border-border/50 bg-card/50 mx-auto max-w-3xl rounded-2xl border p-8 text-center backdrop-blur-sm sm:p-12">
+        <div className="bg-brand-500/10 mb-5 inline-flex items-center justify-center rounded-xl p-2.5">
+          <Send className="text-brand-500 size-5" />
         </div>
+
+        <h2 className="text-foreground mb-3 text-2xl font-bold sm:text-3xl">Stay in the loop</h2>
+        <p className="text-muted-foreground mx-auto mb-8 max-w-md text-base">
+          Get product updates, email design tips, and new feature announcements. No spam — just useful stuff for email
+          builders.
+        </p>
+
+        <div className="mx-auto flex w-full max-w-md flex-col items-center gap-3 sm:flex-row">
+          <Input
+            type="email"
+            placeholder="you@company.com"
+            className="bg-background h-11 flex-1 rounded-lg px-4"
+            value={email}
+            disabled={isLoading}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+
+          <AnimatedSubscribeButton
+            className="min-w-36"
+            isLoading={isLoading}
+            isSubscribed={success}
+            onClick={onSubscribeToNewsletter}
+          >
+            <span className="group inline-flex items-center">
+              Subscribe
+              <ChevronRightIcon className="ml-1 size-4 transition-transform duration-300 group-hover:translate-x-1" />
+            </span>
+            <span className="group inline-flex items-center">
+              <CheckIcon className="mr-2 size-4" />
+              Subscribed
+            </span>
+          </AnimatedSubscribeButton>
+        </div>
+
+        <p className="text-muted-foreground mt-4 text-xs">No spam. Unsubscribe anytime.</p>
       </div>
-    </section>
+    </motion.section>
   );
 };
 
