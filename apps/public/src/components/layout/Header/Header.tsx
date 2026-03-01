@@ -11,6 +11,7 @@ import { isProductLaunched } from "@/lib/utils/launch-status";
 import { useGetStarted } from "@/hooks/use-get-started";
 
 import { RainbowButton } from "@cms/magicui/components/rainbow-button";
+import { cn } from "@cms/ui/lib/utils";
 import HeaderNavigationMenu from "./HeaderNavigationMenu";
 import HeaderSideMenubar from "./HeaderSideMenubar";
 import { ThemeToggle } from "@cms/ui/components/ui/theme-toggle";
@@ -22,33 +23,39 @@ const Header = () => {
 
   return (
     <div
-      className="header w-full flex justify-center mb-10 sticky top-0 z-[11]"
+      className={cn(
+        "header sticky top-0 z-[11] mb-10 flex w-full justify-center",
+        "bg-background/80 backdrop-blur-xl",
+        "border-border/40 border-b",
+      )}
       id="header"
       key="header"
     >
-      <div className="max-w-[1280px] w-full flex items-center justify-between bg-primary-foreground px-6 py-4 rounded gap-3">
+      <div className="flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Logo and Brand */}
-        <div className="flex items-center min-w-[133px] shrink-0">
-          <div className="w-8 h-8 mr-2 overflow-hidden">
+        <div className="flex min-w-[133px] shrink-0 items-center">
+          <div className="mr-2.5 size-8 overflow-hidden">
             <Logo />
           </div>
-          <Link href={Routes.root} className="font-extrabold">
+          <Link href={Routes.root} className="text-foreground text-lg font-bold tracking-tight">
             {SiteConfig.name}
           </Link>
         </div>
 
         {/* Desktop Navigation */}
-        <div className="hidden lg:flex items-center justify-end flex-1 space-x-8 text-sm font-medium">
+        <div className="hidden flex-1 items-center justify-end space-x-6 text-sm font-medium lg:flex">
           <HeaderNavigationMenu isProductLive={isProductLive} />
-          <RainbowButton
-            size="sm"
-            onClick={onGetStartedClick}
-            disabled={isLoadingCta || isLoginLoading}
-            progress={isLoginLoading}
-          >
-            {isLogged ? "Go to app" : "Get started"}
-          </RainbowButton>
-          <ThemeToggle />
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <RainbowButton
+              size="sm"
+              onClick={onGetStartedClick}
+              disabled={isLoadingCta || isLoginLoading}
+              progress={isLoginLoading}
+            >
+              {isLogged ? "Go to app" : "Get started"}
+            </RainbowButton>
+          </div>
         </div>
 
         <HeaderSideMenubar
