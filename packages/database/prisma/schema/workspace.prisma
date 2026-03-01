@@ -22,6 +22,9 @@ model Workspace {
   newsletterSubscribers NewsletterSubscriber[]
   contactSubmissions    ContactSubmission[]
 
+  // API keys
+  apiKeys ApiKey[]
+
   // Asset relationships
   assets       Asset[]
   assetFolders AssetFolder[]
