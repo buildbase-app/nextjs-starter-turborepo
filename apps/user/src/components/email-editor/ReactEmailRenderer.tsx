@@ -13,7 +13,7 @@
  * Sprint: Phase 1, Day 2-3 (#164)
  */
 
-import React from 'react';
+import React from "react";
 import {
   Html,
   Head,
@@ -30,7 +30,7 @@ import {
   Hr,
   Html as RawHtml,
   Font,
-} from '@react-email/components';
+} from "@react-email/components";
 
 import type {
   EmailNode,
@@ -43,7 +43,7 @@ import type {
   SpacerProps,
   SectionProps,
   ColumnProps,
-} from '@/types/email-editor';
+} from "@/types/email-editor";
 
 // ─── Root document ────────────────────────────────────────────────────────────
 
@@ -54,7 +54,7 @@ function RootRenderer({ node }: { node: EmailNode }) {
     <Html lang="en">
       <Head>
         <Font
-          fontFamily={p.fontFamily ?? 'Arial'}
+          fontFamily={p.fontFamily ?? "Arial"}
           fallbackFontFamily="Helvetica"
           webFont={undefined}
           fontWeight={400}
@@ -64,8 +64,8 @@ function RootRenderer({ node }: { node: EmailNode }) {
       {p.previewText && <Preview>{p.previewText}</Preview>}
       <Body
         style={{
-          backgroundColor: p.backgroundColor ?? '#f9fafb',
-          fontFamily: p.fontFamily ?? 'Arial, sans-serif',
+          backgroundColor: p.backgroundColor ?? "#f9fafb",
+          fontFamily: p.fontFamily ?? "Arial, sans-serif",
           margin: 0,
           padding: 0,
         }}
@@ -73,10 +73,10 @@ function RootRenderer({ node }: { node: EmailNode }) {
         <Container
           style={{
             maxWidth: `${p.contentWidth ?? 600}px`,
-            margin: '0 auto',
+            margin: "0 auto",
           }}
         >
-          {node.children.map((child) => (
+          {node.children.map(child => (
             <EmailNodeToReact key={child.id} node={child} />
           ))}
         </Container>
@@ -92,7 +92,7 @@ function SectionToReact({ node }: { node: EmailNode }) {
   const cols = p.columns ?? 1;
 
   const sectionStyle = {
-    backgroundColor: p.backgroundColor ?? 'transparent',
+    backgroundColor: p.backgroundColor ?? "transparent",
     paddingTop: `${p.paddingTop ?? 16}px`,
     paddingRight: `${p.paddingRight ?? 24}px`,
     paddingBottom: `${p.paddingBottom ?? 16}px`,
@@ -102,7 +102,7 @@ function SectionToReact({ node }: { node: EmailNode }) {
   if (cols === 1) {
     return (
       <Section style={sectionStyle}>
-        {node.children.map((child) => (
+        {node.children.map(child => (
           <EmailNodeToReact key={child.id} node={child} />
         ))}
       </Section>
@@ -117,9 +117,29 @@ function SectionToReact({ node }: { node: EmailNode }) {
       <Row>
         {Array.from({ length: cols }).map((_, ci) => {
           const colNodes = node.children.filter((_, i) => i % cols === ci);
+
+          // If the sole child for this column slot is a `column` node, merge its
+          // styles into the outer <Column> wrapper to avoid double-nesting
+          // <Column><Column>…</Column></Column> (WARN-2).
+          const singleCol = colNodes.length === 1 && colNodes[0].type === "column" ? colNodes[0] : null;
+          const colProps = singleCol ? ((singleCol.props ?? {}) as Partial<ColumnProps>) : null;
+
+          const mergedStyle: React.CSSProperties = {
+            width: colWidth,
+            verticalAlign: "top",
+            ...(colProps?.backgroundColor ? { backgroundColor: colProps.backgroundColor } : {}),
+            ...(colProps?.paddingTop ? { paddingTop: `${colProps.paddingTop}px` } : {}),
+            ...(colProps?.paddingRight ? { paddingRight: `${colProps.paddingRight}px` } : {}),
+            ...(colProps?.paddingBottom ? { paddingBottom: `${colProps.paddingBottom}px` } : {}),
+            ...(colProps?.paddingLeft ? { paddingLeft: `${colProps.paddingLeft}px` } : {}),
+          };
+
+          // Determine children: unwrap column nodes to avoid double-nesting
+          const renderChildren = singleCol ? singleCol.children : colNodes;
+
           return (
-            <Column key={ci} style={{ width: colWidth, verticalAlign: 'top' }}>
-              {colNodes.map((child) => (
+            <Column key={ci} style={mergedStyle}>
+              {renderChildren.map(child => (
                 <EmailNodeToReact key={child.id} node={child} />
               ))}
             </Column>
@@ -139,10 +159,10 @@ function TextToReact({ node }: { node: EmailNode }) {
     <Text
       style={{
         fontSize: `${p.fontSize ?? 14}px`,
-        fontFamily: p.fontFamily ?? 'Arial, sans-serif',
-        fontWeight: p.fontWeight ?? 'normal',
-        color: p.color ?? '#374151',
-        textAlign: p.textAlign ?? 'left',
+        fontFamily: p.fontFamily ?? "Arial, sans-serif",
+        fontWeight: p.fontWeight ?? "normal",
+        color: p.color ?? "#374151",
+        textAlign: p.textAlign ?? "left",
         lineHeight: String(p.lineHeight ?? 1.6),
         margin: 0,
         paddingTop: `${p.paddingTop ?? 8}px`,
@@ -150,7 +170,7 @@ function TextToReact({ node }: { node: EmailNode }) {
         paddingBottom: `${p.paddingBottom ?? 8}px`,
         paddingLeft: `${p.paddingLeft ?? 0}px`,
       }}
-      dangerouslySetInnerHTML={{ __html: p.content ?? '' }}
+      dangerouslySetInnerHTML={{ __html: p.content ?? "" }}
     />
   );
 }
@@ -163,19 +183,19 @@ function HeadingToReact({ node }: { node: EmailNode }) {
   // @react-email Heading accepts as prop
   return (
     <Heading
-      as={`h${level}` as 'h1' | 'h2' | 'h3' | 'h4'}
+      as={`h${level}` as "h1" | "h2" | "h3" | "h4"}
       style={{
         fontSize: `${p.fontSize ?? 24}px`,
-        fontFamily: p.fontFamily ?? 'Arial, sans-serif',
-        fontWeight: p.fontWeight ?? '700',
-        color: p.color ?? '#111827',
-        textAlign: p.textAlign ?? 'left',
+        fontFamily: p.fontFamily ?? "Arial, sans-serif",
+        fontWeight: p.fontWeight ?? "700",
+        color: p.color ?? "#111827",
+        textAlign: p.textAlign ?? "left",
         lineHeight: String(p.lineHeight ?? 1.2),
         margin: `${p.paddingTop ?? 16}px 0 ${p.paddingBottom ?? 8}px`,
         padding: 0,
       }}
     >
-      {p.content ?? 'Heading'}
+      {p.content ?? "Heading"}
     </Heading>
   );
 }
@@ -186,26 +206,26 @@ function ButtonToReact({ node }: { node: EmailNode }) {
   const p = (node.props ?? {}) as Partial<ButtonProps>;
 
   return (
-    <Section style={{ textAlign: p.align ?? 'center', paddingTop: '16px', paddingBottom: '16px' }}>
+    <Section style={{ textAlign: p.align ?? "center", paddingTop: "16px", paddingBottom: "16px" }}>
       <Button
-        href={p.href ?? '#'}
+        href={p.href ?? "#"}
         style={{
-          display: 'inline-block',
-          backgroundColor: p.backgroundColor ?? '#6366F1',
-          color: p.textColor ?? '#ffffff',
+          display: "inline-block",
+          backgroundColor: p.backgroundColor ?? "#6366F1",
+          color: p.textColor ?? "#ffffff",
           fontSize: `${p.fontSize ?? 14}px`,
-          fontWeight: p.fontWeight ?? '600',
+          fontWeight: p.fontWeight ?? "600",
           paddingTop: `${p.paddingTop ?? 12}px`,
           paddingRight: `${p.paddingRight ?? 24}px`,
           paddingBottom: `${p.paddingBottom ?? 12}px`,
           paddingLeft: `${p.paddingLeft ?? 24}px`,
           borderRadius: `${p.borderRadius ?? 6}px`,
-          textDecoration: 'none',
-          boxSizing: 'border-box',
-          ...(p.fullWidth ? { width: '100%', textAlign: 'center' } : {}),
+          textDecoration: "none",
+          boxSizing: "border-box",
+          ...(p.fullWidth ? { width: "100%", textAlign: "center" } : {}),
         }}
       >
-        {p.label ?? 'Click here'}
+        {p.label ?? "Click here"}
       </Button>
     </Section>
   );
@@ -215,8 +235,8 @@ function ButtonToReact({ node }: { node: EmailNode }) {
 
 function ImageToReact({ node }: { node: EmailNode }) {
   const p = (node.props ?? {}) as Partial<ImageProps>;
-  const widthValue = typeof p.width === 'number' ? p.width : undefined;
-  const widthStr = typeof p.width === 'string' ? p.width : undefined;
+  const widthValue = typeof p.width === "number" ? p.width : undefined;
+  const widthStr = typeof p.width === "string" ? p.width : undefined;
 
   return (
     <Section
@@ -228,14 +248,14 @@ function ImageToReact({ node }: { node: EmailNode }) {
       }}
     >
       <Img
-        src={p.src ?? 'https://placehold.co/600x200'}
-        alt={p.alt ?? ''}
+        src={p.src ?? "https://placehold.co/600x200"}
+        alt={p.alt ?? ""}
         width={widthValue ?? (widthStr ? undefined : 600)}
         style={{
-          display: 'block',
-          maxWidth: '100%',
+          display: "block",
+          maxWidth: "100%",
           borderRadius: p.borderRadius ? `${p.borderRadius}px` : undefined,
-          ...(widthStr === '100%' ? { width: '100%' } : {}),
+          ...(widthStr === "100%" ? { width: "100%" } : {}),
         }}
       />
     </Section>
@@ -250,10 +270,10 @@ function DividerToReact({ node }: { node: EmailNode }) {
   return (
     <Hr
       style={{
-        borderColor: p.color ?? '#e5e7eb',
+        borderColor: p.color ?? "#e5e7eb",
         borderTopWidth: `${p.thickness ?? 1}px`,
-        borderTopStyle: p.style ?? 'solid',
-        width: p.width ?? '100%',
+        borderTopStyle: p.style ?? "solid",
+        width: p.width ?? "100%",
         marginTop: `${p.marginTop ?? 16}px`,
         marginBottom: `${p.marginBottom ?? 16}px`,
       }}
@@ -276,7 +296,7 @@ function ColumnToReact({ node }: { node: EmailNode }) {
   return (
     <Column
       style={{
-        verticalAlign: 'top',
+        verticalAlign: "top",
         ...(p.backgroundColor ? { backgroundColor: p.backgroundColor } : {}),
         paddingTop: `${p.paddingTop ?? 0}px`,
         paddingRight: `${p.paddingRight ?? 0}px`,
@@ -284,7 +304,7 @@ function ColumnToReact({ node }: { node: EmailNode }) {
         paddingLeft: `${p.paddingLeft ?? 0}px`,
       }}
     >
-      {node.children.map((child) => (
+      {node.children.map(child => (
         <EmailNodeToReact key={child.id} node={child} />
       ))}
     </Column>
@@ -309,17 +329,17 @@ function ContainerToReact({ node }: { node: EmailNode }) {
   return (
     <Container
       style={{
-        backgroundColor: p.backgroundColor ?? 'transparent',
+        backgroundColor: p.backgroundColor ?? "transparent",
         paddingTop: `${p.paddingTop ?? 16}px`,
         paddingRight: `${p.paddingRight ?? 16}px`,
         paddingBottom: `${p.paddingBottom ?? 16}px`,
         paddingLeft: `${p.paddingLeft ?? 16}px`,
         ...(p.borderRadius ? { borderRadius: `${p.borderRadius}px` } : {}),
-        ...(p.borderWidth ? { border: `${p.borderWidth}px solid ${p.borderColor ?? '#e5e7eb'}` } : {}),
+        ...(p.borderWidth ? { border: `${p.borderWidth}px solid ${p.borderColor ?? "#e5e7eb"}` } : {}),
         ...(p.maxWidth ? { maxWidth: `${p.maxWidth}px` } : {}),
       }}
     >
-      {node.children.map((child) => (
+      {node.children.map(child => (
         <EmailNodeToReact key={child.id} node={child} />
       ))}
     </Container>
@@ -329,7 +349,13 @@ function ContainerToReact({ node }: { node: EmailNode }) {
 // ─── Raw HTML block ───────────────────────────────────────────────────────────
 
 function HtmlToReact({ node }: { node: EmailNode }) {
-  const p = node.props as { content?: string; paddingTop?: number; paddingRight?: number; paddingBottom?: number; paddingLeft?: number };
+  const p = node.props as {
+    content?: string;
+    paddingTop?: number;
+    paddingRight?: number;
+    paddingBottom?: number;
+    paddingLeft?: number;
+  };
   return (
     <Section
       style={{
@@ -338,7 +364,7 @@ function HtmlToReact({ node }: { node: EmailNode }) {
         paddingBottom: `${p.paddingBottom ?? 0}px`,
         paddingLeft: `${p.paddingLeft ?? 0}px`,
       }}
-      dangerouslySetInnerHTML={{ __html: p.content ?? '' }}
+      dangerouslySetInnerHTML={{ __html: p.content ?? "" }}
     />
   );
 }
@@ -347,18 +373,30 @@ function HtmlToReact({ node }: { node: EmailNode }) {
 
 export function EmailNodeToReact({ node }: { node: EmailNode }): React.ReactElement | null {
   switch (node.type) {
-    case 'root':     return <RootRenderer node={node} />;
-    case 'section':  return <SectionToReact node={node} />;
-    case 'text':     return <TextToReact node={node} />;
-    case 'heading':  return <HeadingToReact node={node} />;
-    case 'button':   return <ButtonToReact node={node} />;
-    case 'image':    return <ImageToReact node={node} />;
-    case 'divider':  return <DividerToReact node={node} />;
-    case 'spacer':   return <SpacerToReact node={node} />;
-    case 'html':      return <HtmlToReact node={node} />;
-    case 'column':    return <ColumnToReact node={node} />;
-    case 'container': return <ContainerToReact node={node} />;
-    default:          return null;
+    case "root":
+      return <RootRenderer node={node} />;
+    case "section":
+      return <SectionToReact node={node} />;
+    case "text":
+      return <TextToReact node={node} />;
+    case "heading":
+      return <HeadingToReact node={node} />;
+    case "button":
+      return <ButtonToReact node={node} />;
+    case "image":
+      return <ImageToReact node={node} />;
+    case "divider":
+      return <DividerToReact node={node} />;
+    case "spacer":
+      return <SpacerToReact node={node} />;
+    case "html":
+      return <HtmlToReact node={node} />;
+    case "column":
+      return <ColumnToReact node={node} />;
+    case "container":
+      return <ContainerToReact node={node} />;
+    default:
+      return null;
   }
 }
 
@@ -373,9 +411,9 @@ export function EmailNodeToReact({ node }: { node: EmailNode }): React.ReactElem
  * // → '<!DOCTYPE html><html>...</html>'
  */
 export async function renderEmailTree(nodes: EmailNode[]): Promise<string> {
-  const { render } = await import('@react-email/render');
-  const root = nodes.find((n) => n.id === 'root');
-  if (!root) throw new Error('Email tree has no root node');
+  const { render } = await import("@react-email/render");
+  const root = nodes.find(n => n.id === "root");
+  if (!root) throw new Error("Email tree has no root node");
   const element = <EmailNodeToReact node={root} />;
   return render(element, { pretty: false });
 }
@@ -384,9 +422,9 @@ export async function renderEmailTree(nodes: EmailNode[]): Promise<string> {
  * Render a plain-text version (for email clients that don't support HTML).
  */
 export async function renderEmailTreeText(nodes: EmailNode[]): Promise<string> {
-  const { render } = await import('@react-email/render');
-  const root = nodes.find((n) => n.id === 'root');
-  if (!root) return '';
+  const { render } = await import("@react-email/render");
+  const root = nodes.find(n => n.id === "root");
+  if (!root) return "";
   const element = <EmailNodeToReact node={root} />;
   return render(element, { plainText: true });
 }
