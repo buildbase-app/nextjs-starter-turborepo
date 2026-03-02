@@ -72,11 +72,23 @@ export const SiteConfig: ISiteConfig = {
   docsAppUrl: env.NEXT_PUBLIC_DOCS_APP_URL || "http://localhost:3103",
 
   // App branding
-  name: "Next.js App",
+  name: "ReactMail",
   meta: {
-    title: "Next.js App",
-    description: "Add a description of your site to be used as a fallback for search engines and social media.",
-    keywords: [],
+    title: "ReactMail — Visual Drag & Drop Email Editor",
+    description:
+      "Build beautiful, cross-client emails with a visual drag-and-drop editor. Export as react-email components, HTML, or plain text. Open source.",
+    keywords: [
+      "react-email",
+      "email editor",
+      "drag and drop",
+      "email builder",
+      "email template builder",
+      "react email components",
+      "html email",
+      "email marketing",
+      "transactional email",
+      "open source email editor",
+    ],
   },
 
   // Twitter/creator info
@@ -102,8 +114,8 @@ export const SiteConfig: ISiteConfig = {
 
   // Made by info
   madeBy: {
-    name: "Saas Developer Template",
-    url: "https://saas.developertemplates.com",
+    name: "ReactMail",
+    url: "https://reactmail.dev",
   },
 
   // Support and other links
@@ -116,8 +128,8 @@ export const SiteConfig: ISiteConfig = {
   // Login page configuration
   // Note: title and buttonText will be overridden by app-specific configs
   login: {
-    title: "Welcome back to Next.js App",
-    description: "Login to your account to continue managing your content, websites, and applications",
+    title: "Welcome back to ReactMail",
+    description: "Login to your account to continue building and managing your email templates",
     buttonText: "Login",
   },
 };
