@@ -1,0 +1,221 @@
+{
+  "id": "root",
+  "type": "root",
+  "props": {
+    "backgroundColor": "#ffffff",
+    "fontFamily": "Arial, sans-serif",
+    "contentWidth": 600,
+    "subject": "Welcome to {{companyName}}! 🎉",
+    "previewText": "Get started with your account today"
+  },
+  "children": [
+    {
+      "id": "section-1",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#0e7dc2",
+        "paddingTop": 40,
+        "paddingRight": 30,
+        "paddingBottom": 40,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-1",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "heading-welcome",
+              "type": "heading",
+              "props": {
+                "level": 1,
+                "content": "Welcome! 🎉",
+                "fontSize": 32,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#ffffff",
+                "textAlign": "center",
+                "lineHeight": 1.2,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 20,
+                "paddingLeft": 0,
+                "linkColor": "#0e7dc2"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-2",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#ffffff",
+        "paddingTop": 40,
+        "paddingRight": 30,
+        "paddingBottom": 40,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-2",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "text-greeting",
+              "type": "text",
+              "props": {
+                "content": "Hi {{userName}},",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#333333",
+                "textAlign": "left",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 20,
+                "paddingLeft": 0,
+                "linkColor": "#0e7dc2"
+              }
+            },
+            {
+              "id": "text-intro",
+              "type": "text",
+              "props": {
+                "content": "Thank you for joining {{companyName}}! We're thrilled to have you on board. Your account is now active and ready to use.",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#333333",
+                "textAlign": "left",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 20,
+                "paddingLeft": 0,
+                "linkColor": "#0e7dc2"
+              }
+            },
+            {
+              "id": "spacer-1",
+              "type": "spacer",
+              "props": {
+                "height": 20
+              }
+            },
+            {
+              "id": "button-cta",
+              "type": "button",
+              "props": {
+                "content": "Get Started",
+                "href": "{{dashboardUrl}}",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#ffffff",
+                "backgroundColor": "#0e7dc2",
+                "textAlign": "center",
+                "paddingTop": 15,
+                "paddingRight": 30,
+                "paddingBottom": 15,
+                "paddingLeft": 30,
+                "borderRadius": 5
+              }
+            },
+            {
+              "id": "spacer-2",
+              "type": "spacer",
+              "props": {
+                "height": 30
+              }
+            },
+            {
+              "id": "text-support",
+              "type": "text",
+              "props": {
+                "content": "If you have any questions, don't hesitate to reach out to our support team at support@{{domain}}.",
+                "fontSize": 14,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#666666",
+                "textAlign": "left",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#0e7dc2"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-3",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#f8f8f8",
+        "paddingTop": 30,
+        "paddingRight": 30,
+        "paddingBottom": 30,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-3",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "text-footer",
+              "type": "text",
+              "props": {
+                "content": "The {{companyName}} Team",
+                "fontSize": 14,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#666666",
+                "textAlign": "center",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#0e7dc2"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

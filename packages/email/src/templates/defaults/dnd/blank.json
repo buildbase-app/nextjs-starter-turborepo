@@ -1,0 +1,97 @@
+{
+  "id": "root",
+  "type": "root",
+  "props": {
+    "backgroundColor": "#ffffff",
+    "fontFamily": "Arial, sans-serif",
+    "contentWidth": 600,
+    "subject": "Email Title",
+    "previewText": "Preview text goes here"
+  },
+  "children": [
+    {
+      "id": "section-1",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#ffffff",
+        "paddingTop": 40,
+        "paddingRight": 30,
+        "paddingBottom": 40,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-1",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "heading-1",
+              "type": "heading",
+              "props": {
+                "level": 1,
+                "content": "Your Heading Here",
+                "fontSize": 28,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#1e293b",
+                "textAlign": "left",
+                "lineHeight": 1.2,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 20,
+                "paddingLeft": 0,
+                "linkColor": "#0e7dc2"
+              }
+            },
+            {
+              "id": "text-1",
+              "type": "text",
+              "props": {
+                "content": "Add your content here. This is a blank template ready for customization.",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#333333",
+                "textAlign": "left",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 20,
+                "paddingLeft": 0,
+                "linkColor": "#0e7dc2"
+              }
+            },
+            {
+              "id": "button-1",
+              "type": "button",
+              "props": {
+                "content": "Click Here",
+                "href": "#",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#ffffff",
+                "backgroundColor": "#0e7dc2",
+                "textAlign": "center",
+                "paddingTop": 12,
+                "paddingRight": 24,
+                "paddingBottom": 12,
+                "paddingLeft": 24,
+                "borderRadius": 4
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

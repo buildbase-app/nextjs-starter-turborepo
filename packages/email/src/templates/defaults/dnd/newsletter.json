@@ -1,0 +1,255 @@
+{
+  "id": "root",
+  "type": "root",
+  "props": {
+    "backgroundColor": "#ffffff",
+    "fontFamily": "Arial, sans-serif",
+    "contentWidth": 600,
+    "subject": "{{companyName}} Newsletter — {{month}}",
+    "previewText": "This month's highlights and updates"
+  },
+  "children": [
+    {
+      "id": "section-header",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#1e293b",
+        "paddingTop": 50,
+        "paddingRight": 30,
+        "paddingBottom": 50,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-header",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "heading-newsletter",
+              "type": "heading",
+              "props": {
+                "level": 1,
+                "content": "{{companyName}} Newsletter",
+                "fontSize": 32,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#ffffff",
+                "textAlign": "center",
+                "lineHeight": 1.2,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 10,
+                "paddingLeft": 0,
+                "linkColor": "#1e293b"
+              }
+            },
+            {
+              "id": "text-month",
+              "type": "text",
+              "props": {
+                "content": "{{month}} {{year}}",
+                "fontSize": 14,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#94a3b8",
+                "textAlign": "center",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#1e293b"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-featured",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#ffffff",
+        "paddingTop": 40,
+        "paddingRight": 30,
+        "paddingBottom": 40,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-featured",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "heading-featured",
+              "type": "heading",
+              "props": {
+                "level": 2,
+                "content": "Featured Articles",
+                "fontSize": 24,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#1e293b",
+                "textAlign": "left",
+                "lineHeight": 1.2,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 20,
+                "paddingLeft": 0,
+                "linkColor": "#1e293b"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-articles",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#f8fafc",
+        "paddingTop": 20,
+        "paddingRight": 30,
+        "paddingBottom": 20,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-article1",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 10,
+            "paddingRight": 0,
+            "paddingBottom": 10,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "heading-article1",
+              "type": "heading",
+              "props": {
+                "level": 3,
+                "content": "Article Title 1",
+                "fontSize": 18,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#1e293b",
+                "textAlign": "left",
+                "lineHeight": 1.2,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 10,
+                "paddingLeft": 0,
+                "linkColor": "#1e293b"
+              }
+            },
+            {
+              "id": "text-excerpt1",
+              "type": "text",
+              "props": {
+                "content": "Brief excerpt describing the main points of this article. Click the link below to read the full story.",
+                "fontSize": 14,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#64748b",
+                "textAlign": "left",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 10,
+                "paddingLeft": 0,
+                "linkColor": "#1e293b"
+              }
+            },
+            {
+              "id": "button-readmore1",
+              "type": "button",
+              "props": {
+                "content": "Read More →",
+                "href": "{{article1Url}}",
+                "fontSize": 14,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#1e293b",
+                "backgroundColor": "transparent",
+                "textAlign": "left",
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "borderRadius": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-footer",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#f1f5f9",
+        "paddingTop": 30,
+        "paddingRight": 30,
+        "paddingBottom": 30,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-footer",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "text-footer",
+              "type": "text",
+              "props": {
+                "content": "You're receiving this because you subscribed to {{companyName}} newsletter. <a href=\"{{unsubscribeUrl}}\">Unsubscribe</a>",
+                "fontSize": 12,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#94a3b8",
+                "textAlign": "center",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#64748b"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

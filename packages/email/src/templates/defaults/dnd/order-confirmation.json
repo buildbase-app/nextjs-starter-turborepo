@@ -1,0 +1,277 @@
+{
+  "id": "root",
+  "type": "root",
+  "props": {
+    "backgroundColor": "#ffffff",
+    "fontFamily": "Arial, sans-serif",
+    "contentWidth": 600,
+    "subject": "Order Confirmed — {{companyName}}",
+    "previewText": "Your order is on its way!"
+  },
+  "children": [
+    {
+      "id": "section-header",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#10b981",
+        "paddingTop": 40,
+        "paddingRight": 30,
+        "paddingBottom": 40,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-header",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "heading-success",
+              "type": "heading",
+              "props": {
+                "level": 1,
+                "content": "Order Confirmed! ✓",
+                "fontSize": 28,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#ffffff",
+                "textAlign": "center",
+                "lineHeight": 1.2,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#10b981"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-content",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#ffffff",
+        "paddingTop": 40,
+        "paddingRight": 30,
+        "paddingBottom": 40,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-content",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "text-greeting",
+              "type": "text",
+              "props": {
+                "content": "Hi {{customerName}},",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#333333",
+                "textAlign": "left",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 20,
+                "paddingLeft": 0,
+                "linkColor": "#10b981"
+              }
+            },
+            {
+              "id": "text-thanks",
+              "type": "text",
+              "props": {
+                "content": "Thank you for your order! We've received it and are preparing your items for shipment.",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#333333",
+                "textAlign": "left",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 30,
+                "paddingLeft": 0,
+                "linkColor": "#10b981"
+              }
+            },
+            {
+              "id": "heading-order",
+              "type": "heading",
+              "props": {
+                "level": 3,
+                "content": "Order #{{orderNumber}}",
+                "fontSize": 18,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#1e293b",
+                "textAlign": "left",
+                "lineHeight": 1.2,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 15,
+                "paddingLeft": 0,
+                "linkColor": "#10b981"
+              }
+            },
+            {
+              "id": "text-items",
+              "type": "text",
+              "props": {
+                "content": "<strong>{{itemCount}} Item(s):</strong><br/>{{item1}}<br/>{{item2}}<br/><strong>Total:</strong> ${{total}}",
+                "fontSize": 14,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#333333",
+                "textAlign": "left",
+                "lineHeight": 1.8,
+                "paddingTop": 10,
+                "paddingRight": 15,
+                "paddingBottom": 10,
+                "paddingLeft": 15,
+                "linkColor": "#10b981"
+              }
+            },
+            {
+              "id": "spacer-1",
+              "type": "spacer",
+              "props": {
+                "height": 30
+              }
+            },
+            {
+              "id": "heading-tracking",
+              "type": "heading",
+              "props": {
+                "level": 3,
+                "content": "Track Your Order",
+                "fontSize": 18,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#1e293b",
+                "textAlign": "left",
+                "lineHeight": 1.2,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 15,
+                "paddingLeft": 0,
+                "linkColor": "#10b981"
+              }
+            },
+            {
+              "id": "button-track",
+              "type": "button",
+              "props": {
+                "content": "View Tracking Info",
+                "href": "{{trackingUrl}}",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#ffffff",
+                "backgroundColor": "#10b981",
+                "textAlign": "center",
+                "paddingTop": 15,
+                "paddingRight": 30,
+                "paddingBottom": 15,
+                "paddingLeft": 30,
+                "borderRadius": 5
+              }
+            },
+            {
+              "id": "spacer-2",
+              "type": "spacer",
+              "props": {
+                "height": 30
+              }
+            },
+            {
+              "id": "text-shipping",
+              "type": "text",
+              "props": {
+                "content": "Estimated delivery: {{estimatedDelivery}}",
+                "fontSize": 14,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#666666",
+                "textAlign": "left",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#10b981"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-footer",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#f8fafc",
+        "paddingTop": 30,
+        "paddingRight": 30,
+        "paddingBottom": 30,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-footer",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "text-footer",
+              "type": "text",
+              "props": {
+                "content": "Questions about your order? Contact support@{{domain}}",
+                "fontSize": 12,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#94a3b8",
+                "textAlign": "center",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#64748b"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
