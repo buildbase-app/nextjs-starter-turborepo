@@ -3,6 +3,30 @@
  * All text content for the public marketing site sections
  */
 
+// ─── Social Proof Logos ─────────────────────────────────────────────────────
+
+export interface SocialProofLogo {
+  name: string;
+  icon: string;
+}
+
+export const SOCIAL_PROOF_LOGOS: SocialProofLogo[] = [
+  { name: "Vercel", icon: "▲" },
+  { name: "Stripe", icon: "💳" },
+  { name: "Shopify", icon: "🛒" },
+  { name: "Linear", icon: "◆" },
+  { name: "Notion", icon: "📝" },
+  { name: "Figma", icon: "🎨" },
+  { name: "GitHub", icon: "🐙" },
+  { name: "Slack", icon: "💬" },
+  { name: "Prisma", icon: "◇" },
+  { name: "Supabase", icon: "⚡" },
+  { name: "Tailwind", icon: "🌬️" },
+  { name: "Railway", icon: "🚂" },
+  { name: "PlanetScale", icon: "🪐" },
+  { name: "Resend", icon: "✉️" },
+] as const;
+
 // ─── Stats Bar ──────────────────────────────────────────────────────────────
 
 export const STATS = [

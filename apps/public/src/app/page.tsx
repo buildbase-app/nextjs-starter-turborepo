@@ -13,6 +13,7 @@ import { SalesNotifications } from "@/components/marketing/SalesNotifications";
 import Testimonials from "@/components/testimonial/Testimonials";
 
 import { StatsBar } from "@/components/landing/StatsBar";
+import { SocialProof } from "@/components/landing/SocialProof";
 import { ArchitectureVisual } from "@/components/landing/ArchitectureVisual";
 import { TechStackGrid } from "@/components/landing/TechStackGrid";
 import { HowItWorks } from "@/components/landing/HowItWorks";
@@ -32,6 +33,7 @@ export default function Home() {
   return (
     <PageWithHeaderFooter noWrapper>
       <Hero showCta={true} showBookDemo={true} showUsers={true} />
+      <SocialProof />
       <StatsBar />
       <ArchitectureVisual />
       <Features />
