@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Upload,
-  UserPlus,
   Loader2,
   ChevronLeft,
   ChevronRight,
@@ -63,7 +62,6 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [activeTab, setActiveTab] = useState<FilterTab>("ALL");
-  const [addingNewsletter, setAddingNewsletter] = useState(false);
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [contactLists, setContactLists] = useState<{ id: string; name: string; _count: { members: number } }[]>([]);
@@ -186,33 +184,6 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
     }
   };
 
-  const handleAddNewsletter = async () => {
-    setAddingNewsletter(true);
-    setUploadMsg(null);
-    try {
-      const res = await fetch(`/api/campaigns/${campaignId}/recipients/add-newsletter`, {
-        method: "POST",
-      });
-      const json = (await res.json()) as {
-        added?: number;
-        skipped?: number;
-        message?: string;
-        error?: string;
-      };
-      if (json.error) {
-        setUploadMsg(`Error: ${json.error}`);
-      } else {
-        setUploadMsg(
-          json.message ?? `Added ${json.added ?? 0}${json.skipped ? `, skipped ${json.skipped} duplicates` : ""}`
-        );
-        onRecipientsChanged();
-        void fetchRecipients();
-      }
-    } finally {
-      setAddingNewsletter(false);
-    }
-  };
-
   return (
     <div className="space-y-4 rounded-xl border p-5">
       {/* Section header */}
@@ -240,14 +211,6 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
                 <Upload className="mr-2 h-3.5 w-3.5" /> Upload CSV
               </Button>
             </label>
-            <Button variant="outline" size="sm" onClick={() => void handleAddNewsletter()} disabled={addingNewsletter}>
-              {addingNewsletter ? (
-                <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <UserPlus className="mr-2 h-3.5 w-3.5" />
-              )}
-              Add newsletter subscribers
-            </Button>
           </div>
         )}
       </div>
