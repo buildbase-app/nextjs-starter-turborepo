@@ -1,9 +1,9 @@
 /**
  * GET /api/campaigns/track/click?cid={campaignId}&rid={recipientId}&url={encodedUrl}
- * Records the click and redirects to the original URL.
+ * Records the first click and redirects to the original URL.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { prisma, updateCampaignRecipient, incrementCampaignCount } from "@cms/database";
+import { prisma, incrementCampaignCount } from "@cms/database";
 
 export const runtime = "nodejs";
 
@@ -21,21 +21,21 @@ export async function GET(request: NextRequest) {
   let targetUrl: string;
   try {
     targetUrl = decodeURIComponent(url);
-    new URL(targetUrl); // validate
+    new URL(targetUrl); // throws if invalid
   } catch {
     return NextResponse.json({ error: "Invalid url" }, { status: 400 });
   }
 
   if (campaignId && recipientId) {
+    // Fire-and-forget — redirect must not wait for DB
     void (async () => {
       try {
-        const recipient = await prisma.campaignRecipient.findFirst({
-          where: { id: recipientId, campaignId },
-          select: { id: true, clickedAt: true },
+        // Atomic: only count first click (clickedAt is currently null)
+        const updated = await prisma.campaignRecipient.updateMany({
+          where: { id: recipientId, campaignId, clickedAt: null },
+          data: { clickedAt: new Date() },
         });
-        // Only count the first click
-        if (recipient && !recipient.clickedAt) {
-          await updateCampaignRecipient(prisma, recipientId, { clickedAt: new Date() });
+        if (updated.count > 0) {
           await incrementCampaignCount(prisma, campaignId, "clickCount");
         }
       } catch {

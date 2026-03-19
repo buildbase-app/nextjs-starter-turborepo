@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { prisma, getCampaignById, updateCampaign, deleteCampaign } from "@cms/database";
+import { isValidObjectId } from "@cms/api-helpers";
 
 type AuthedRequest = NextRequest & {
   authenticatedUser?: { workspaceId?: string };
@@ -38,7 +39,12 @@ async function handlePATCH(request: NextRequest, context: RouteContext): Promise
       subject: typeof body.subject === "string" ? body.subject : undefined,
       fromName: body.fromName === null ? null : typeof body.fromName === "string" ? body.fromName : undefined,
       replyTo: body.replyTo === null ? null : typeof body.replyTo === "string" ? body.replyTo : undefined,
-      templateId: body.templateId === null ? null : typeof body.templateId === "string" ? body.templateId : undefined,
+      templateId:
+        body.templateId === null
+          ? null
+          : typeof body.templateId === "string" && isValidObjectId(body.templateId)
+            ? body.templateId
+            : undefined,
       trackingType: typeof body.trackingType === "string" ? body.trackingType : undefined,
       scheduledAt:
         body.scheduledAt === null ? null : body.scheduledAt ? new Date(body.scheduledAt as string) : undefined,

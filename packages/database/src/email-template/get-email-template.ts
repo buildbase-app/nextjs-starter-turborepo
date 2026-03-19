@@ -3,11 +3,14 @@
  */
 
 import type { PrismaClient, EmailTemplate } from "@prisma/client";
+import { isValidObjectId } from "@cms/api-helpers";
 
 /**
- * Find email template by ID
+ * Find email template by ID.
+ * Returns null (instead of throwing a Prisma error) if the ID is not a valid ObjectId.
  */
 export async function getEmailTemplateById(prisma: PrismaClient, id: string): Promise<EmailTemplate | null> {
+  if (!isValidObjectId(id)) return null;
   return prisma.emailTemplate.findUnique({ where: { id } });
 }
 

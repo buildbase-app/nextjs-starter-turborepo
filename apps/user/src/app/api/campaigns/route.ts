@@ -7,6 +7,7 @@ import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { prisma, createCampaign, listCampaigns } from "@cms/database";
 import type { CreateCampaignInput } from "@cms/database";
+import { isValidObjectId } from "@cms/api-helpers";
 
 type AuthedRequest = NextRequest & {
   authenticatedUser?: { workspaceId?: string; userId?: string };
@@ -57,7 +58,8 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       subject: body.subject.trim(),
       fromName: body.fromName ?? undefined,
       replyTo: body.replyTo ?? undefined,
-      templateId: body.templateId ?? undefined,
+      // Reject non-ObjectId templateId values (e.g. unresolved {{variables}})
+      templateId: body.templateId && isValidObjectId(body.templateId) ? body.templateId : undefined,
       trackingType: body.trackingType ?? "ALL",
       scheduledAt: body.scheduledAt ? new Date(body.scheduledAt) : undefined,
       createdById: user.userId ?? undefined,

@@ -11,6 +11,7 @@ import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getEmailTemplateById, updateEmailTemplate, deleteEmailTemplate } from "@cms/database";
 import { prisma } from "@cms/database";
 import type { UpdateEmailTemplateInput } from "@cms/database";
+import { isValidObjectId } from "@cms/api-helpers";
 
 type AuthedRequest = NextRequest & {
   authenticatedUser?: { workspaceId?: string; userId?: string };
@@ -19,6 +20,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 /** Returns the template only if it belongs to the requesting workspace. */
 async function getOwnedTemplate(id: string, workspaceId: string) {
+  if (!isValidObjectId(id)) return null;
   const template = await getEmailTemplateById(prisma, id);
   if (!template || template.workspaceId !== workspaceId) return null;
   return template;

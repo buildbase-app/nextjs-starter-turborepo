@@ -1,9 +1,9 @@
 /**
  * GET /api/campaigns/track/open?cid={campaignId}&rid={recipientId}
- * Returns a 1×1 transparent GIF and records the open event.
+ * Returns a 1×1 transparent GIF and records the first open event.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { prisma, updateCampaignRecipient, incrementCampaignCount } from "@cms/database";
+import { prisma, incrementCampaignCount } from "@cms/database";
 
 export const runtime = "nodejs";
 
@@ -16,16 +16,15 @@ export async function GET(request: NextRequest) {
   const recipientId = searchParams.get("rid");
 
   if (campaignId && recipientId) {
-    // Fire-and-forget: update recipient + campaign metrics
+    // Fire-and-forget — tracking must never delay the pixel response
     void (async () => {
       try {
-        const recipient = await prisma.campaignRecipient.findFirst({
-          where: { id: recipientId, campaignId },
-          select: { id: true, openedAt: true },
+        // Atomic: only update if openedAt is currently null (first open only)
+        const updated = await prisma.campaignRecipient.updateMany({
+          where: { id: recipientId, campaignId, openedAt: null },
+          data: { openedAt: new Date() },
         });
-        // Only count the first open
-        if (recipient && !recipient.openedAt) {
-          await updateCampaignRecipient(prisma, recipientId, { openedAt: new Date() });
+        if (updated.count > 0) {
           await incrementCampaignCount(prisma, campaignId, "openCount");
         }
       } catch {
