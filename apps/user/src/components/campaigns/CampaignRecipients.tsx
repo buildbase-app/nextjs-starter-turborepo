@@ -1,7 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Upload, UserPlus, Loader2, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Upload,
+  UserPlus,
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
+  Mail,
+  MousePointerClick,
+  CheckCircle2,
+  XCircle,
+  Clock,
+} from "lucide-react";
 import { Button } from "@cms/ui/components/ui/button";
 import { Badge } from "@cms/ui/components/ui/badge";
 
@@ -29,6 +40,17 @@ const RECIPIENT_STATUS_COLORS: Record<string, "default" | "secondary" | "destruc
   BOUNCED: "destructive",
 };
 
+type FilterTab = "ALL" | "SENT" | "FAILED" | "OPENED" | "CLICKED" | "PENDING";
+
+const TABS: { key: FilterTab; label: string; icon: React.ReactNode }[] = [
+  { key: "ALL", label: "All", icon: null },
+  { key: "SENT", label: "Sent", icon: <CheckCircle2 className="h-3 w-3" /> },
+  { key: "OPENED", label: "Opened", icon: <Mail className="h-3 w-3" /> },
+  { key: "CLICKED", label: "Clicked", icon: <MousePointerClick className="h-3 w-3" /> },
+  { key: "FAILED", label: "Failed", icon: <XCircle className="h-3 w-3" /> },
+  { key: "PENDING", label: "Pending", icon: <Clock className="h-3 w-3" /> },
+];
+
 const isEditable = (status: string) => ["DRAFT", "SCHEDULED"].includes(status);
 
 export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients, onRecipientsChanged }: Props) {
@@ -36,6 +58,8 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [activeTab, setActiveTab] = useState<FilterTab>("ALL");
   const [addingNewsletter, setAddingNewsletter] = useState(false);
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -43,21 +67,29 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
   const fetchRecipients = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/campaigns/${campaignId}/recipients?page=${page}&limit=20`);
+      const statusParam = activeTab !== "ALL" ? `&status=${activeTab}` : "";
+      const res = await fetch(`/api/campaigns/${campaignId}/recipients?page=${page}&limit=20${statusParam}`);
       const json = (await res.json()) as {
         recipients?: Recipient[];
-        pagination?: { totalPages: number };
+        pagination?: { totalPages: number; total: number };
       };
       setRecipients(json.recipients ?? []);
       setTotalPages(json.pagination?.totalPages ?? 1);
+      setTotalCount(json.pagination?.total ?? 0);
     } finally {
       setLoading(false);
     }
-  }, [campaignId, page]);
+  }, [campaignId, page, activeTab]);
 
   useEffect(() => {
     void fetchRecipients();
   }, [fetchRecipients]);
+
+  // Reset to page 1 when tab changes
+  const handleTabChange = (tab: FilterTab) => {
+    setActiveTab(tab);
+    setPage(1);
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -70,7 +102,12 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
         method: "POST",
         body: form,
       });
-      const json = (await res.json()) as { added?: number; skipped?: number; invalid?: number; error?: string };
+      const json = (await res.json()) as {
+        added?: number;
+        skipped?: number;
+        invalid?: number;
+        error?: string;
+      };
       if (json.error) {
         setUploadMsg(`Error: ${json.error}`);
       } else {
@@ -83,7 +120,6 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
     } catch {
       setUploadMsg("Upload failed");
     }
-    // reset file input
     if (fileRef.current) fileRef.current.value = "";
   };
 
@@ -94,7 +130,12 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
       const res = await fetch(`/api/campaigns/${campaignId}/recipients/add-newsletter`, {
         method: "POST",
       });
-      const json = (await res.json()) as { added?: number; skipped?: number; message?: string; error?: string };
+      const json = (await res.json()) as {
+        added?: number;
+        skipped?: number;
+        message?: string;
+        error?: string;
+      };
       if (json.error) {
         setUploadMsg(`Error: ${json.error}`);
       } else {
@@ -110,7 +151,8 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 rounded-xl border p-5">
+      {/* Section header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold">
           Recipients
@@ -156,46 +198,93 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
         </p>
       )}
 
+      {/* Filter tabs — only show once we have sent data */}
+      {!isEditable(campaignStatus) && totalRecipients > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {TABS.map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => handleTabChange(tab.key)}
+              className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                activeTab === tab.key
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+              }`}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Table */}
       {loading ? (
         <div className="text-muted-foreground flex items-center justify-center gap-2 py-8">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading…
         </div>
       ) : recipients.length === 0 ? (
         <div className="text-muted-foreground rounded-lg border-2 border-dashed py-10 text-center text-sm">
-          No recipients yet. {isEditable(campaignStatus) && "Upload a CSV or add newsletter subscribers above."}
+          {activeTab === "ALL"
+            ? isEditable(campaignStatus)
+              ? "No recipients yet. Upload a CSV or add newsletter subscribers above."
+              : "No recipients."
+            : `No recipients with status "${activeTab}".`}
         </div>
       ) : (
         <>
-          <div className="rounded-lg border">
+          <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-muted/50 border-b text-left">
-                  <th className="px-4 py-2 font-medium">Email</th>
-                  <th className="px-4 py-2 font-medium">Name</th>
-                  <th className="px-4 py-2 font-medium">Status</th>
-                  <th className="px-4 py-2 font-medium">Sent</th>
-                  <th className="px-4 py-2 font-medium">Opened</th>
-                  <th className="px-4 py-2 font-medium">Clicked</th>
+                  <th className="px-4 py-2.5 font-medium">Email</th>
+                  <th className="px-4 py-2.5 font-medium">Name</th>
+                  <th className="px-4 py-2.5 font-medium">Status</th>
+                  <th className="px-4 py-2.5 font-medium">Sent</th>
+                  <th className="px-4 py-2.5 font-medium">
+                    <span className="flex items-center gap-1">
+                      <Mail className="h-3 w-3 text-blue-500" /> Opened
+                    </span>
+                  </th>
+                  <th className="px-4 py-2.5 font-medium">
+                    <span className="flex items-center gap-1">
+                      <MousePointerClick className="h-3 w-3 text-purple-500" /> Clicked
+                    </span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {recipients.map(r => (
                   <tr key={r.id} className="hover:bg-muted/30 border-b last:border-0">
-                    <td className="px-4 py-2">{r.email}</td>
-                    <td className="text-muted-foreground px-4 py-2">{r.name || "—"}</td>
-                    <td className="px-4 py-2">
+                    <td className="px-4 py-2.5 font-medium">{r.email}</td>
+                    <td className="text-muted-foreground px-4 py-2.5">{r.name ?? "—"}</td>
+                    <td className="px-4 py-2.5">
                       <Badge variant={RECIPIENT_STATUS_COLORS[r.status] ?? "secondary"} className="text-xs">
                         {r.status}
                       </Badge>
                     </td>
-                    <td className="text-muted-foreground px-4 py-2 text-xs">
+                    <td className="text-muted-foreground px-4 py-2.5 text-xs">
                       {r.sentAt ? new Date(r.sentAt).toLocaleString() : "—"}
                     </td>
-                    <td className="text-muted-foreground px-4 py-2 text-xs">
-                      {r.openedAt ? new Date(r.openedAt).toLocaleTimeString() : "—"}
+                    <td className="px-4 py-2.5 text-xs">
+                      {r.openedAt ? (
+                        <span className="flex items-center gap-1 text-blue-600">
+                          <Mail className="h-3 w-3" />
+                          {new Date(r.openedAt).toLocaleString()}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </td>
-                    <td className="text-muted-foreground px-4 py-2 text-xs">
-                      {r.clickedAt ? new Date(r.clickedAt).toLocaleTimeString() : "—"}
+                    <td className="px-4 py-2.5 text-xs">
+                      {r.clickedAt ? (
+                        <span className="flex items-center gap-1 text-purple-600">
+                          <MousePointerClick className="h-3 w-3" />
+                          {new Date(r.clickedAt).toLocaleString()}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -203,10 +292,11 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
             </table>
           </div>
 
+          {/* Pagination */}
           {totalPages > 1 && (
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">
-                Page {page} of {totalPages}
+                {totalCount.toLocaleString()} result{totalCount !== 1 ? "s" : ""} · Page {page} of {totalPages}
               </span>
               <div className="flex gap-2">
                 <Button

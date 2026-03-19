@@ -66,13 +66,42 @@ async function handleGET(request: NextRequest, context: RouteContext): Promise<N
   const { searchParams } = new URL(request.url);
   const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10));
   const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") ?? "20", 10)));
-  const status = searchParams.get("status") as CampaignRecipientStatus | null;
+  const statusParam = searchParams.get("status");
 
-  const { recipients, total } = await listCampaignRecipients(prisma, id, user.workspaceId, {
-    skip: (page - 1) * limit,
-    take: limit,
-    status: status ?? undefined,
-  });
+  // OPENED / CLICKED are virtual filters (openedAt / clickedAt not null) — handle at query level
+  let recipients: Awaited<ReturnType<typeof listCampaignRecipients>>["recipients"];
+  let total: number;
+
+  if (statusParam === "OPENED") {
+    const where = { campaignId: id, workspaceId: user.workspaceId, openedAt: { not: null } };
+    [recipients, total] = await Promise.all([
+      prisma.campaignRecipient.findMany({
+        where,
+        orderBy: { openedAt: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.campaignRecipient.count({ where }),
+    ]);
+  } else if (statusParam === "CLICKED") {
+    const where = { campaignId: id, workspaceId: user.workspaceId, clickedAt: { not: null } };
+    [recipients, total] = await Promise.all([
+      prisma.campaignRecipient.findMany({
+        where,
+        orderBy: { clickedAt: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.campaignRecipient.count({ where }),
+    ]);
+  } else {
+    const status = statusParam as CampaignRecipientStatus | null;
+    ({ recipients, total } = await listCampaignRecipients(prisma, id, user.workspaceId, {
+      skip: (page - 1) * limit,
+      take: limit,
+      status: status ?? undefined,
+    }));
+  }
 
   return NextResponse.json({
     recipients,

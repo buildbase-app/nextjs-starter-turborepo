@@ -2,7 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Play, Pause, X, Pencil, Loader2, Mail, MousePointerClick, Users, CheckCircle2, XCircle } from "lucide-react";
+import {
+  Play,
+  Pause,
+  X,
+  Pencil,
+  Loader2,
+  Mail,
+  MousePointerClick,
+  Users,
+  CheckCircle2,
+  XCircle,
+  TrendingUp,
+  Send,
+  BarChart3,
+} from "lucide-react";
 import { Button } from "@cms/ui/components/ui/button";
 import { Badge } from "@cms/ui/components/ui/badge";
 import { CampaignRecipients } from "./CampaignRecipients";
@@ -88,7 +102,6 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
             break;
           }
 
-          // Small pause between batches to avoid hammering the server
           await new Promise(r => setTimeout(r, 500));
         }
       } finally {
@@ -130,8 +143,13 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
     return <div className="text-muted-foreground py-24 text-center">Campaign not found.</div>;
   }
 
-  const openRate = campaign.sentCount > 0 ? ((campaign.openCount / campaign.sentCount) * 100).toFixed(1) : null;
-  const clickRate = campaign.sentCount > 0 ? ((campaign.clickCount / campaign.sentCount) * 100).toFixed(1) : null;
+  const deliveryRate =
+    campaign.totalRecipients > 0 ? Math.round((campaign.sentCount / campaign.totalRecipients) * 100) : 0;
+  const openRate = campaign.sentCount > 0 ? Math.round((campaign.openCount / campaign.sentCount) * 100) : 0;
+  const clickRate = campaign.sentCount > 0 ? Math.round((campaign.clickCount / campaign.sentCount) * 100) : 0;
+  const clickToOpenRate = campaign.openCount > 0 ? Math.round((campaign.clickCount / campaign.openCount) * 100) : 0;
+
+  const isSentOrSending = ["SENT", "SENDING", "PAUSED"].includes(campaign.status);
 
   return (
     <div className="space-y-6 p-6 md:p-8">
@@ -199,7 +217,7 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
         </div>
       )}
 
-      {/* Send warnings */}
+      {/* Warnings */}
       {campaign.status === "DRAFT" && !campaign.templateId && (
         <div className="rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
           No template selected. Edit the campaign to pick a template before sending.
@@ -211,36 +229,122 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
         </div>
       )}
 
-      {/* Metrics */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-5">
-        <MetricCard icon={<Users className="h-4 w-4" />} label="Total" value={campaign.totalRecipients} />
+      {/* ── Overview metrics ── */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <MetricCard
-          icon={<CheckCircle2 className="h-4 w-4 text-green-600" />}
-          label="Sent"
-          value={campaign.sentCount}
+          icon={<Users className="h-4 w-4" />}
+          label="Total recipients"
+          value={campaign.totalRecipients.toLocaleString()}
+        />
+        <MetricCard
+          icon={<Send className="h-4 w-4 text-green-600" />}
+          label="Delivered"
+          value={campaign.sentCount.toLocaleString()}
+          sub={campaign.totalRecipients > 0 ? `${deliveryRate}% delivery rate` : undefined}
           colorClass="text-green-600"
         />
         <MetricCard
           icon={<XCircle className="h-4 w-4 text-red-500" />}
           label="Failed"
-          value={campaign.failedCount}
+          value={campaign.failedCount.toLocaleString()}
           colorClass="text-red-500"
         />
-        <MetricCard
-          icon={<Mail className="h-4 w-4 text-blue-600" />}
-          label="Opens"
-          value={openRate ? `${openRate}%` : campaign.openCount}
-          colorClass="text-blue-600"
-        />
-        <MetricCard
-          icon={<MousePointerClick className="h-4 w-4 text-purple-600" />}
-          label="Clicks"
-          value={clickRate ? `${clickRate}%` : campaign.clickCount}
-          colorClass="text-purple-600"
-        />
+        <MetricCard icon={<BarChart3 className="h-4 w-4 text-violet-600" />} label="Status" value={campaign.status} />
       </div>
 
-      {/* Campaign details */}
+      {/* ── Engagement / tracking analytics ── */}
+      {isSentOrSending && (
+        <div className="space-y-5 rounded-xl border p-5">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-violet-600" />
+            <h2 className="font-semibold">Engagement Analytics</h2>
+            {campaign.trackingType === "NONE" && (
+              <span className="text-muted-foreground text-xs">(tracking disabled)</span>
+            )}
+          </div>
+
+          {/* Funnel bars */}
+          <div className="space-y-4">
+            {/* Delivery */}
+            <FunnelBar
+              icon={<Send className="h-3.5 w-3.5 text-green-600" />}
+              label="Delivered"
+              count={campaign.sentCount}
+              total={campaign.totalRecipients}
+              pct={deliveryRate}
+              color="bg-green-500"
+            />
+
+            {/* Opens */}
+            {["OPENS", "ALL"].includes(campaign.trackingType) && (
+              <FunnelBar
+                icon={<Mail className="h-3.5 w-3.5 text-blue-600" />}
+                label="Opened"
+                count={campaign.openCount}
+                total={campaign.sentCount}
+                pct={openRate}
+                color="bg-blue-500"
+                sub="of delivered"
+              />
+            )}
+
+            {/* Clicks */}
+            {["CLICKS", "ALL"].includes(campaign.trackingType) && (
+              <FunnelBar
+                icon={<MousePointerClick className="h-3.5 w-3.5 text-purple-600" />}
+                label="Clicked"
+                count={campaign.clickCount}
+                total={campaign.sentCount}
+                pct={clickRate}
+                color="bg-purple-500"
+                sub="of delivered"
+              />
+            )}
+
+            {/* CTOR — only show if both opens and clicks are tracked */}
+            {campaign.trackingType === "ALL" && campaign.openCount > 0 && (
+              <div className="border-t pt-4">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-orange-500" />
+                    Click-to-open rate
+                  </span>
+                  <span className="font-semibold text-orange-600">{clickToOpenRate}%</span>
+                </div>
+                <p className="text-muted-foreground mt-1 text-xs">
+                  {campaign.clickCount} clicks out of {campaign.openCount} opens
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Stat cards row */}
+          <div className="grid grid-cols-2 gap-3 border-t pt-4 sm:grid-cols-4">
+            <SmallStat
+              label="Open rate"
+              value={`${openRate}%`}
+              active={["OPENS", "ALL"].includes(campaign.trackingType)}
+            />
+            <SmallStat
+              label="Click rate"
+              value={`${clickRate}%`}
+              active={["CLICKS", "ALL"].includes(campaign.trackingType)}
+            />
+            <SmallStat label="CTOR" value={`${clickToOpenRate}%`} active={campaign.trackingType === "ALL"} />
+            <SmallStat
+              label="Fail rate"
+              value={
+                campaign.totalRecipients > 0
+                  ? `${Math.round((campaign.failedCount / campaign.totalRecipients) * 100)}%`
+                  : "0%"
+              }
+              active
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ── Campaign details ── */}
       <div className="space-y-2 rounded-lg border p-4 text-sm">
         <h2 className="mb-3 font-semibold">Details</h2>
         <DetailRow label="Subject" value={campaign.subject} />
@@ -254,7 +358,7 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
         <DetailRow label="Created" value={new Date(campaign.createdAt).toLocaleString()} />
       </div>
 
-      {/* Recipients */}
+      {/* ── Recipients ── */}
       <CampaignRecipients
         campaignId={campaignId}
         campaignStatus={campaign.status}
@@ -265,15 +369,19 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
   );
 }
 
+// ─── Sub-components ────────────────────────────────────────────────────────────
+
 function MetricCard({
   icon,
   label,
   value,
+  sub,
   colorClass = "",
 }: {
   icon: React.ReactNode;
   label: string;
-  value: number | string;
+  value: string;
+  sub?: string;
   colorClass?: string;
 }) {
   return (
@@ -282,9 +390,54 @@ function MetricCard({
         {icon}
         {label}
       </div>
-      <div className={`text-2xl font-bold ${colorClass}`}>
-        {typeof value === "number" ? value.toLocaleString() : value}
+      <div className={`text-2xl font-bold ${colorClass}`}>{value}</div>
+      {sub && <p className="text-muted-foreground mt-1 text-xs">{sub}</p>}
+    </div>
+  );
+}
+
+function FunnelBar({
+  icon,
+  label,
+  count,
+  total,
+  pct,
+  color,
+  sub,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  count: number;
+  total: number;
+  pct: number;
+  color: string;
+  sub?: string;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between text-sm">
+        <span className="flex items-center gap-1.5 font-medium">
+          {icon}
+          {label}
+        </span>
+        <span className="text-muted-foreground text-xs">
+          {count.toLocaleString()} / {total.toLocaleString()}
+          {sub && <> · {sub}</>}
+        </span>
       </div>
+      <div className="bg-muted h-2.5 overflow-hidden rounded-full">
+        <div className={`h-full rounded-full transition-all duration-500 ${color}`} style={{ width: `${pct}%` }} />
+      </div>
+      <div className="text-right text-xs font-semibold">{pct}%</div>
+    </div>
+  );
+}
+
+function SmallStat({ label, value, active }: { label: string; value: string; active: boolean }) {
+  return (
+    <div className={`rounded-lg p-3 text-center ${active ? "bg-muted/60" : "bg-muted/20 opacity-40"}`}>
+      <div className="text-muted-foreground text-xs">{label}</div>
+      <div className="mt-0.5 text-lg font-bold">{value}</div>
     </div>
   );
 }
