@@ -16,6 +16,17 @@ const menuItemsConfig = [
     ],
   },
   {
+    title: "Email",
+    url: "#",
+    items: [
+      {
+        title: "Email Templates",
+        url: Routes.emailTemplates,
+        iconName: "Mail",
+      },
+    ],
+  },
+  {
     title: "Content",
     url: "#",
     items: [
