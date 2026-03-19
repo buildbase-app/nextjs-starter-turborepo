@@ -6,6 +6,10 @@
     {
       "path": "/api/cron/process-scheduled-campaigns",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/process-sending-campaigns",
+      "schedule": "* * * * *"
     }
   ]
 }

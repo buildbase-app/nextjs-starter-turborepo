@@ -36,6 +36,7 @@ interface Campaign {
   failedCount: number;
   openCount: number;
   clickCount: number;
+  unsubscribeCount: number;
   templateId?: string;
   scheduledAt?: string;
   sentAt?: string;
@@ -388,7 +389,7 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
           </div>
 
           {/* Stat cards row */}
-          <div className="grid grid-cols-2 gap-3 border-t pt-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 border-t pt-4 sm:grid-cols-5">
             <SmallStat
               label="Open rate"
               value={`${openRate}%`}
@@ -409,6 +410,7 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
               }
               active
             />
+            <SmallStat label="Unsubscribed" value={campaign.unsubscribeCount.toLocaleString()} active />
           </div>
         </div>
       )}

@@ -361,3 +361,13 @@ export async function getDueScheduledCampaigns(prisma: PrismaClient) {
     },
   });
 }
+
+/**
+ * Find all campaigns currently in SENDING state (across all workspaces).
+ * Used by the server-side batch-processing cron.
+ */
+export async function getSendingCampaigns(prisma: PrismaClient) {
+  return prisma.campaign.findMany({
+    where: { status: "SENDING" as CampaignStatus },
+  });
+}
