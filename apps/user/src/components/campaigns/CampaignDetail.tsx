@@ -17,6 +17,9 @@ import {
   Send,
   BarChart3,
   FlaskConical,
+  CalendarClock,
+  FileText,
+  ChevronLeft,
 } from "lucide-react";
 import { Button } from "@cms/ui/components/ui/button";
 import { Badge } from "@cms/ui/components/ui/badge";
@@ -54,6 +57,16 @@ const STATUS_COLORS: Record<string, "default" | "secondary" | "destructive" | "o
   CANCELED: "destructive",
 };
 
+const STATUS_DOT: Record<string, string> = {
+  DRAFT: "bg-muted-foreground",
+  SCHEDULED: "bg-yellow-400",
+  SENDING: "bg-blue-500 animate-pulse",
+  SENT: "bg-green-500",
+  FAILED: "bg-red-500",
+  PAUSED: "bg-orange-400",
+  CANCELED: "bg-red-400",
+};
+
 export function CampaignDetail({ campaignId }: { campaignId: string }) {
   const router = useRouter();
   const [campaign, setCampaign] = useState<Campaign | null>(null);
@@ -81,7 +94,7 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
     void fetchCampaign();
   }, [fetchCampaign]);
 
-  // Poll campaign stats while sending so progress bar stays live
+  // Poll campaign stats while sending
   useEffect(() => {
     if (campaign?.status !== "SENDING") return;
     const interval = setInterval(() => {
@@ -93,10 +106,8 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
   // Auto-run batch processing when status=SENDING
   useEffect(() => {
     if (campaign?.status !== "SENDING" || batchRunning) return;
-
     batchStopRef.current = false;
     setBatchRunning(true);
-
     const runBatches = async () => {
       try {
         while (!batchStopRef.current) {
@@ -106,18 +117,13 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
             processed?: number;
             remaining?: number;
             completed?: boolean;
-            message?: string;
           };
-
           if (!json.success) break;
-
           setBatchProgress({ processed: json.processed ?? 0, remaining: json.remaining ?? 0 });
-
           if (json.completed) {
             await fetchCampaign();
             break;
           }
-
           await new Promise(r => setTimeout(r, 500));
         }
       } finally {
@@ -125,7 +131,6 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
         setBatchProgress(null);
       }
     };
-
     void runBatches();
   }, [campaign?.status, campaignId, fetchCampaign, batchRunning]);
 
@@ -141,9 +146,7 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
       });
       const json = (await res.json()) as { success?: boolean; error?: string };
       setTestEmailMsg(
-        json.success
-          ? { ok: true, text: `Test email sent to ${testEmailTo}` }
-          : { ok: false, text: json.error ?? "Failed to send test email" }
+        json.success ? { ok: true, text: `Test sent to ${testEmailTo}` } : { ok: false, text: json.error ?? "Failed" }
       );
     } catch {
       setTestEmailMsg({ ok: false, text: "Network error" });
@@ -156,15 +159,11 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
     if (!campaign) return;
     setActionLoading(true);
     if (action === "pause") batchStopRef.current = true;
-
     try {
       const res = await fetch(`/api/campaigns/${campaignId}/${action}`, { method: "POST" });
       const json = (await res.json()) as { success?: boolean; error?: string };
-      if (json.success) {
-        await fetchCampaign();
-      } else {
-        alert(json.error ?? "Action failed");
-      }
+      if (json.success) await fetchCampaign();
+      else alert(json.error ?? "Action failed");
     } finally {
       setActionLoading(false);
     }
@@ -177,7 +176,6 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
       </div>
     );
   }
-
   if (!campaign) {
     return <div className="text-muted-foreground py-24 text-center">Campaign not found.</div>;
   }
@@ -189,20 +187,34 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
   const clickToOpenRate = campaign.openCount > 0 ? Math.round((campaign.clickCount / campaign.openCount) * 100) : 0;
 
   const isSentOrSending = ["SENT", "SENDING", "PAUSED"].includes(campaign.status);
+  const isEditable = ["DRAFT", "SCHEDULED"].includes(campaign.status);
+  const sendProgress =
+    campaign.totalRecipients > 0
+      ? Math.round(((campaign.sentCount + campaign.failedCount) / campaign.totalRecipients) * 100)
+      : 0;
 
   return (
-    <div className="space-y-6 p-6 md:p-8">
+    <div className="space-y-5 p-6 md:p-8">
+      {/* Back */}
+      <button
+        onClick={() => router.push("/campaigns")}
+        className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-sm"
+      >
+        <ChevronLeft className="h-4 w-4" /> All campaigns
+      </button>
+
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold">{campaign.name}</h1>
-            <Badge variant={STATUS_COLORS[campaign.status] ?? "secondary"}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`h-2 w-2 rounded-full ${STATUS_DOT[campaign.status] ?? "bg-muted-foreground"}`} />
+            <h1 className="truncate text-xl font-bold">{campaign.name}</h1>
+            <Badge variant={STATUS_COLORS[campaign.status] ?? "secondary"} className="text-xs">
               {campaign.status}
               {batchRunning && campaign.status === "SENDING" && <Loader2 className="ml-1 h-3 w-3 animate-spin" />}
             </Badge>
           </div>
-          <p className="text-muted-foreground mt-1 text-sm">{campaign.subject}</p>
+          <p className="text-muted-foreground mt-0.5 text-sm">{campaign.subject}</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -210,154 +222,164 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
             <Button
               onClick={() => void doAction("send")}
               disabled={actionLoading || !campaign.templateId || campaign.totalRecipients === 0}
+              size="sm"
             >
-              {actionLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}
-              Send
+              {actionLoading ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Play className="mr-1.5 h-3.5 w-3.5" />
+              )}
+              Send now
             </Button>
           )}
           {campaign.status === "SENDING" && (
-            <Button variant="outline" onClick={() => void doAction("pause")} disabled={actionLoading}>
-              <Pause className="mr-2 h-4 w-4" /> Pause
+            <Button variant="outline" size="sm" onClick={() => void doAction("pause")} disabled={actionLoading}>
+              <Pause className="mr-1.5 h-3.5 w-3.5" /> Pause
             </Button>
           )}
-          {!["SENT", "CANCELED"].includes(campaign.status) && (
-            <Button variant="outline" onClick={() => void doAction("cancel")} disabled={actionLoading}>
-              <X className="mr-2 h-4 w-4" /> Cancel
-            </Button>
-          )}
-          {["DRAFT", "SCHEDULED"].includes(campaign.status) && (
-            <Button variant="outline" onClick={() => router.push(`/campaigns/${campaignId}/edit`)}>
-              <Pencil className="mr-2 h-4 w-4" /> Edit
+          {isEditable && (
+            <Button variant="outline" size="sm" onClick={() => router.push(`/campaigns/${campaignId}/edit`)}>
+              <Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit
             </Button>
           )}
           {campaign.status !== "CANCELED" && (
             <Button
               variant="outline"
+              size="sm"
               onClick={() => {
                 setTestEmailOpen(o => !o);
                 setTestEmailMsg(null);
               }}
             >
-              <FlaskConical className="mr-2 h-4 w-4" /> Send Test
+              <FlaskConical className="mr-1.5 h-3.5 w-3.5" /> Test
+            </Button>
+          )}
+          {!["SENT", "CANCELED"].includes(campaign.status) && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void doAction("cancel")}
+              disabled={actionLoading}
+              className="text-destructive hover:text-destructive"
+            >
+              <X className="mr-1.5 h-3.5 w-3.5" /> Cancel
             </Button>
           )}
         </div>
       </div>
 
+      {/* Warnings */}
+      {campaign.status === "DRAFT" && !campaign.templateId && (
+        <div className="rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-2.5 text-sm text-yellow-800">
+          No template selected — edit the campaign to pick one before sending.
+        </div>
+      )}
+      {campaign.status === "DRAFT" && campaign.totalRecipients === 0 && (
+        <div className="rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-2.5 text-sm text-yellow-800">
+          No recipients yet — add them below before sending.
+        </div>
+      )}
+
       {/* Test email panel */}
       {testEmailOpen && (
-        <div className="bg-muted/30 space-y-3 rounded-lg border p-4">
-          <p className="text-sm font-medium">Send a test email</p>
-          <div className="flex gap-2">
-            <Input
-              type="email"
-              placeholder="you@example.com"
-              value={testEmailTo}
-              onChange={e => setTestEmailTo(e.target.value)}
-              className="max-w-xs"
-            />
-            <Button
-              size="sm"
-              onClick={() => void sendTestEmail()}
-              disabled={testEmailLoading || !testEmailTo.includes("@")}
-            >
-              {testEmailLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Send"}
-            </Button>
+        <div className="bg-muted/30 flex flex-wrap items-start gap-4 rounded-lg border p-4">
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="text-sm font-medium">Send a test email</p>
+            <div className="flex max-w-sm gap-2">
+              <Input
+                type="email"
+                placeholder="you@example.com"
+                value={testEmailTo}
+                onChange={e => setTestEmailTo(e.target.value)}
+              />
+              <Button
+                size="sm"
+                onClick={() => void sendTestEmail()}
+                disabled={testEmailLoading || !testEmailTo.includes("@")}
+              >
+                {testEmailLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Send"}
+              </Button>
+            </div>
+            {testEmailMsg && (
+              <p className={`text-xs ${testEmailMsg.ok ? "text-green-600" : "text-destructive"}`}>
+                {testEmailMsg.text}
+              </p>
+            )}
+            <p className="text-muted-foreground text-xs">
+              Variables like <code>{"{{name}}"}</code> are replaced with preview values.
+            </p>
           </div>
-          {testEmailMsg && (
-            <p className={`text-xs ${testEmailMsg.ok ? "text-green-600" : "text-destructive"}`}>{testEmailMsg.text}</p>
-          )}
-          <p className="text-muted-foreground text-xs">
-            Template variables will be replaced with preview values (e.g. <code>{"{{name}}"}</code> → "Preview User").
-          </p>
         </div>
       )}
 
       {/* Progress bar (while sending) */}
       {campaign.status === "SENDING" && campaign.totalRecipients > 0 && (
-        <div className="space-y-2 rounded-lg border p-4">
+        <div className="space-y-2 rounded-lg border px-4 py-3">
           <div className="flex items-center justify-between text-sm">
-            <span className="font-medium">Sending…</span>
-            <span className="text-muted-foreground">
+            <span className="flex items-center gap-2 font-medium">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" /> Sending…
+            </span>
+            <span className="text-muted-foreground text-xs">
               {campaign.sentCount + campaign.failedCount} / {campaign.totalRecipients}
+              {batchProgress ? ` · ${batchProgress.remaining.toLocaleString()} remaining` : ""}
             </span>
           </div>
-          <div className="bg-muted h-2 overflow-hidden rounded-full">
+          <div className="bg-muted h-1.5 overflow-hidden rounded-full">
             <div
               className="bg-primary h-full rounded-full transition-all duration-300"
-              style={{
-                width: `${Math.round(((campaign.sentCount + campaign.failedCount) / campaign.totalRecipients) * 100)}%`,
-              }}
+              style={{ width: `${sendProgress}%` }}
             />
           </div>
-          {batchProgress && (
-            <p className="text-muted-foreground text-xs">{batchProgress.remaining.toLocaleString()} remaining…</p>
-          )}
         </div>
       )}
 
-      {/* Warnings */}
-      {campaign.status === "DRAFT" && !campaign.templateId && (
-        <div className="rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
-          No template selected. Edit the campaign to pick a template before sending.
-        </div>
-      )}
-      {campaign.status === "DRAFT" && campaign.totalRecipients === 0 && (
-        <div className="rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
-          No recipients added yet. Add recipients below before sending.
-        </div>
-      )}
-
-      {/* ── Overview metrics ── */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <MetricCard
+      {/* ── Stats row ── */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatCard
           icon={<Users className="h-4 w-4" />}
-          label="Total recipients"
+          label="Recipients"
           value={campaign.totalRecipients.toLocaleString()}
         />
-        <MetricCard
+        <StatCard
           icon={<Send className="h-4 w-4 text-green-600" />}
           label="Delivered"
           value={campaign.sentCount.toLocaleString()}
-          sub={campaign.totalRecipients > 0 ? `${deliveryRate}% delivery rate` : undefined}
+          sub={campaign.totalRecipients > 0 ? `${deliveryRate}%` : undefined}
           colorClass="text-green-600"
         />
-        <MetricCard
+        <StatCard
           icon={<XCircle className="h-4 w-4 text-red-500" />}
           label="Failed"
           value={campaign.failedCount.toLocaleString()}
           colorClass="text-red-500"
         />
-        <MetricCard icon={<BarChart3 className="h-4 w-4 text-violet-600" />} label="Status" value={campaign.status} />
+        <StatCard icon={<BarChart3 className="h-4 w-4 text-violet-600" />} label="Status" value={campaign.status} />
       </div>
 
-      {/* ── Engagement / tracking analytics ── */}
+      {/* ── Engagement analytics ── */}
       {isSentOrSending && (
-        <div className="space-y-5 rounded-xl border p-5">
-          <div className="flex items-center gap-2">
+        <div className="rounded-xl border">
+          <div className="flex items-center gap-2 border-b px-5 py-3">
             <TrendingUp className="h-4 w-4 text-violet-600" />
-            <h2 className="font-semibold">Engagement Analytics</h2>
+            <h2 className="text-sm font-semibold">Engagement</h2>
             {campaign.trackingType === "NONE" && (
               <span className="text-muted-foreground text-xs">(tracking disabled)</span>
             )}
           </div>
 
-          {/* Funnel bars */}
-          <div className="space-y-4">
-            {/* Delivery */}
+          <div className="space-y-4 p-5">
+            {/* Funnel bars */}
             <FunnelBar
-              icon={<Send className="h-3.5 w-3.5 text-green-600" />}
+              icon={<Send className="h-3 w-3 text-green-600" />}
               label="Delivered"
               count={campaign.sentCount}
               total={campaign.totalRecipients}
               pct={deliveryRate}
               color="bg-green-500"
             />
-
-            {/* Opens */}
             {["OPENS", "ALL"].includes(campaign.trackingType) && (
               <FunnelBar
-                icon={<Mail className="h-3.5 w-3.5 text-blue-600" />}
+                icon={<Mail className="h-3 w-3 text-blue-600" />}
                 label="Opened"
                 count={campaign.openCount}
                 total={campaign.sentCount}
@@ -366,11 +388,9 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
                 sub="of delivered"
               />
             )}
-
-            {/* Clicks */}
             {["CLICKS", "ALL"].includes(campaign.trackingType) && (
               <FunnelBar
-                icon={<MousePointerClick className="h-3.5 w-3.5 text-purple-600" />}
+                icon={<MousePointerClick className="h-3 w-3 text-purple-600" />}
                 label="Clicked"
                 count={campaign.clickCount}
                 total={campaign.sentCount}
@@ -379,79 +399,77 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
                 sub="of delivered"
               />
             )}
-
-            {/* CTOR — only show if both opens and clicks are tracked */}
-            {campaign.trackingType === "ALL" && campaign.openCount > 0 && (
-              <div className="border-t pt-4">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-orange-500" />
-                    Click-to-open rate
-                  </span>
-                  <span className="font-semibold text-orange-600">{clickToOpenRate}%</span>
-                </div>
-                <p className="text-muted-foreground mt-1 text-xs">
-                  {campaign.clickCount} clicks out of {campaign.openCount} opens
-                </p>
-              </div>
-            )}
           </div>
 
-          {/* Stat cards row */}
-          <div className="grid grid-cols-2 gap-3 border-t pt-4 sm:grid-cols-5">
-            <SmallStat
-              label="Open rate"
-              value={`${openRate}%`}
-              active={["OPENS", "ALL"].includes(campaign.trackingType)}
-            />
-            <SmallStat
-              label="Click rate"
-              value={`${clickRate}%`}
-              active={["CLICKS", "ALL"].includes(campaign.trackingType)}
-            />
-            <SmallStat label="CTOR" value={`${clickToOpenRate}%`} active={campaign.trackingType === "ALL"} />
-            <SmallStat
-              label="Fail rate"
-              value={
-                campaign.totalRecipients > 0
-                  ? `${Math.round((campaign.failedCount / campaign.totalRecipients) * 100)}%`
-                  : "0%"
-              }
-              active
-            />
-            <SmallStat label="Unsubscribed" value={campaign.unsubscribeCount.toLocaleString()} active />
+          {/* Stat pills */}
+          <div className="bg-border grid grid-cols-3 gap-px border-t sm:grid-cols-5">
+            {[
+              { label: "Open rate", value: `${openRate}%`, active: ["OPENS", "ALL"].includes(campaign.trackingType) },
+              {
+                label: "Click rate",
+                value: `${clickRate}%`,
+                active: ["CLICKS", "ALL"].includes(campaign.trackingType),
+              },
+              { label: "CTOR", value: `${clickToOpenRate}%`, active: campaign.trackingType === "ALL" },
+              {
+                label: "Fail rate",
+                value:
+                  campaign.totalRecipients > 0
+                    ? `${Math.round((campaign.failedCount / campaign.totalRecipients) * 100)}%`
+                    : "0%",
+                active: true,
+              },
+              { label: "Unsubscribed", value: campaign.unsubscribeCount.toLocaleString(), active: true },
+            ].map(s => (
+              <div
+                key={s.label}
+                className={`bg-background px-4 py-3 text-center first:rounded-bl-xl last:rounded-br-xl ${!s.active ? "opacity-40" : ""}`}
+              >
+                <div className="text-muted-foreground text-xs">{s.label}</div>
+                <div className="mt-0.5 text-base font-bold">{s.value}</div>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
-      {/* ── Campaign details ── */}
-      <div className="space-y-2 rounded-lg border p-4 text-sm">
-        <h2 className="mb-3 font-semibold">Details</h2>
-        <DetailRow label="Subject" value={campaign.subject} />
-        {campaign.fromName && <DetailRow label="From name" value={campaign.fromName} />}
-        {campaign.replyTo && <DetailRow label="Reply-to" value={campaign.replyTo} />}
-        <DetailRow label="Tracking" value={campaign.trackingType} />
-        {campaign.scheduledAt && (
-          <DetailRow label="Scheduled" value={new Date(campaign.scheduledAt).toLocaleString()} />
-        )}
-        {campaign.sentAt && <DetailRow label="Sent at" value={new Date(campaign.sentAt).toLocaleString()} />}
-        <DetailRow label="Created" value={new Date(campaign.createdAt).toLocaleString()} />
-      </div>
+      {/* ── Details + Recipients side by side on large screens ── */}
+      <div className="grid gap-5 lg:grid-cols-[280px_1fr]">
+        {/* Details card */}
+        <div className="h-fit rounded-xl border">
+          <div className="border-b px-4 py-3">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <FileText className="text-muted-foreground h-3.5 w-3.5" /> Details
+            </h2>
+          </div>
+          <div className="divide-y text-sm">
+            <DetailRow label="Subject" value={campaign.subject} />
+            {campaign.fromName && <DetailRow label="From" value={campaign.fromName} />}
+            {campaign.replyTo && <DetailRow label="Reply-to" value={campaign.replyTo} />}
+            <DetailRow label="Tracking" value={campaign.trackingType} />
+            {campaign.scheduledAt && (
+              <DetailRow label="Scheduled" value={new Date(campaign.scheduledAt).toLocaleString()} />
+            )}
+            {campaign.sentAt && <DetailRow label="Sent at" value={new Date(campaign.sentAt).toLocaleString()} />}
+            <DetailRow label="Created" value={new Date(campaign.createdAt).toLocaleDateString()} />
+          </div>
+        </div>
 
-      {/* ── Recipients ── */}
-      <CampaignRecipients
-        campaignId={campaignId}
-        campaignStatus={campaign.status}
-        totalRecipients={campaign.totalRecipients}
-        onRecipientsChanged={fetchCampaign}
-      />
+        {/* Recipients panel */}
+        <CampaignRecipients
+          campaignId={campaignId}
+          campaignStatus={campaign.status}
+          totalRecipients={campaign.totalRecipients}
+          onRecipientsChanged={fetchCampaign}
+        />
+      </div>
     </div>
   );
 }
 
 // ─── Sub-components ────────────────────────────────────────────────────────────
 
-function MetricCard({
+function StatCard({
   icon,
   label,
   value,
@@ -465,13 +483,13 @@ function MetricCard({
   colorClass?: string;
 }) {
   return (
-    <div className="rounded-lg border p-4">
+    <div className="rounded-lg border p-3.5">
       <div className="text-muted-foreground mb-1 flex items-center gap-1.5 text-xs">
         {icon}
         {label}
       </div>
-      <div className={`text-2xl font-bold ${colorClass}`}>{value}</div>
-      {sub && <p className="text-muted-foreground mt-1 text-xs">{sub}</p>}
+      <div className={`text-xl font-bold ${colorClass}`}>{value}</div>
+      {sub && <p className="text-muted-foreground mt-0.5 text-xs">{sub}</p>}
     </div>
   );
 }
@@ -494,39 +512,29 @@ function FunnelBar({
   sub?: string;
 }) {
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-sm">
+    <div className="space-y-1">
+      <div className="flex items-center justify-between text-xs">
         <span className="flex items-center gap-1.5 font-medium">
           {icon}
           {label}
         </span>
-        <span className="text-muted-foreground text-xs">
+        <span className="text-muted-foreground">
           {count.toLocaleString()} / {total.toLocaleString()}
-          {sub && <> · {sub}</>}
+          {sub ? ` · ${sub}` : ""} · <strong>{pct}%</strong>
         </span>
       </div>
-      <div className="bg-muted h-2.5 overflow-hidden rounded-full">
+      <div className="bg-muted h-2 overflow-hidden rounded-full">
         <div className={`h-full rounded-full transition-all duration-500 ${color}`} style={{ width: `${pct}%` }} />
       </div>
-      <div className="text-right text-xs font-semibold">{pct}%</div>
-    </div>
-  );
-}
-
-function SmallStat({ label, value, active }: { label: string; value: string; active: boolean }) {
-  return (
-    <div className={`rounded-lg p-3 text-center ${active ? "bg-muted/60" : "bg-muted/20 opacity-40"}`}>
-      <div className="text-muted-foreground text-xs">{label}</div>
-      <div className="mt-0.5 text-lg font-bold">{value}</div>
     </div>
   );
 }
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex gap-2">
-      <span className="text-muted-foreground w-24 shrink-0">{label}</span>
-      <span className="font-medium">{value}</span>
+    <div className="flex gap-2 px-4 py-2.5">
+      <span className="text-muted-foreground w-20 shrink-0 text-xs">{label}</span>
+      <span className="break-all text-xs font-medium">{value}</span>
     </div>
   );
 }
