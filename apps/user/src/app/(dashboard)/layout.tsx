@@ -24,6 +24,11 @@ const menuItemsConfig = [
         url: Routes.emailTemplates,
         iconName: "Mail",
       },
+      {
+        title: "Campaigns",
+        url: Routes.campaigns,
+        iconName: "Megaphone",
+      },
     ],
   },
   {

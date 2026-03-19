@@ -1,6 +1,17 @@
 "use client";
 
-import { Building2, Image, LayoutDashboard, Mail, Settings, Users, User } from "lucide-react";
+import {
+  BarChart3,
+  Building2,
+  Image,
+  LayoutDashboard,
+  Mail,
+  Megaphone,
+  Send,
+  Settings,
+  Users,
+  User,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ConditionalDashboardLayout } from "./conditional-dashboard-layout";
 import type { DashboardLayoutProps } from "./types";
@@ -14,6 +25,9 @@ const iconMap: Record<string, LucideIcon> = {
   Image,
   Mail,
   Settings,
+  Send,
+  BarChart3,
+  Megaphone,
 };
 
 interface MenuItemConfig {

@@ -44,3 +44,6 @@ export * from "./newsletter-subscriber";
 
 // Export contact submission service functions
 export * from "./contact-submission";
+
+// Export campaign service functions
+export * from "./campaign";

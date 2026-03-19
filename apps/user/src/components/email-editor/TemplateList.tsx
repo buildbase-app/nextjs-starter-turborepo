@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Mail, Trash2, Copy, Pencil, Loader2 } from "lucide-react";
+import { Plus, Mail, Trash2, Copy, Pencil, Loader2, Megaphone } from "lucide-react";
 import { Button } from "@cms/ui/components/ui/button";
 import { StarterTemplatesDialog } from "./StarterTemplatesDialog";
 
@@ -157,6 +157,9 @@ export function TemplateList() {
                 onEdit={() => router.push(`/email-templates/${t.id}`)}
                 onDuplicate={() => void handleDuplicate(t)}
                 onDelete={() => void handleDelete(t.id)}
+                onCreateCampaign={() =>
+                  router.push(`/campaigns/new?templateId=${t.id}&subject=${encodeURIComponent(t.subject ?? "")}`)
+                }
               />
             ))}
           </div>
@@ -177,9 +180,10 @@ interface TemplateCardProps {
   onEdit: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onCreateCampaign: () => void;
 }
 
-function TemplateCard({ template, onEdit, onDuplicate, onDelete }: TemplateCardProps) {
+function TemplateCard({ template, onEdit, onDuplicate, onDelete, onCreateCampaign }: TemplateCardProps) {
   return (
     <div
       className="bg-card group cursor-pointer overflow-hidden rounded-xl border transition-colors hover:border-violet-500"
@@ -214,6 +218,16 @@ function TemplateCard({ template, onEdit, onDuplicate, onDelete }: TemplateCardP
               className="text-muted-foreground hover:text-foreground rounded p-1 transition-colors"
             >
               <Copy className="h-3 w-3" />
+            </button>
+            <button
+              onClick={e => {
+                e.stopPropagation();
+                onCreateCampaign();
+              }}
+              title="Create campaign from this template"
+              className="text-muted-foreground hover:text-foreground rounded p-1 transition-colors"
+            >
+              <Megaphone className="h-3 w-3" />
             </button>
             <button
               onClick={e => {

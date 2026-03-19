@@ -27,6 +27,7 @@ export const Routes = {
   assets: "/assets",
   emailTemplates: "/email-templates",
   settingsEmailProviders: "/settings/email-providers",
+  campaigns: "/campaigns",
 
   /**
    * API routes

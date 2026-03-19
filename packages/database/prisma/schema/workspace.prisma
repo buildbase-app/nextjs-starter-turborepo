@@ -25,6 +25,9 @@ model Workspace {
   // API keys
   apiKeys ApiKey[]
 
+  // Campaigns
+  campaigns Campaign[]
+
   // Asset relationships
   assets       Asset[]
   assetFolders AssetFolder[]
