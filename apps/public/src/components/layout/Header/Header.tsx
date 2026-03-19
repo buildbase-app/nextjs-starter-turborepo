@@ -31,7 +31,7 @@ const Header = () => {
       id="header"
       key="header"
     >
-      <div className="flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className="max-w-[1280px] w-full flex items-center justify-between bg-white px-6 py-4 rounded gap-3">
         {/* Logo and Brand */}
         <div className="flex min-w-[133px] shrink-0 items-center">
           <div className="mr-2.5 size-8 overflow-hidden">

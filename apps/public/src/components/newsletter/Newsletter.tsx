@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { motion } from "framer-motion";
-import { CheckIcon, ChevronRightIcon, Send } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { CheckIcon, ChevronRightIcon } from "lucide-react";
 
 import { withPostLaunchOnly } from "@/components/hoc/launch/withLaunchStatus";
 import { AnimatedSubscribeButton } from "@cms/magicui/components/animated-subscribe-button";
@@ -10,6 +10,7 @@ import { Input } from "@cms/ui/input";
 
 import useSendNewsletterEmail from "@/hooks/use-send-newsletter-email";
 import { useToast } from "@cms/ui/hooks/use-toast";
+import { getMotionVariant, fadeUp } from "@/lib/animation-variants";
 
 interface IFormDetail {
   email: string;
@@ -22,6 +23,9 @@ const NewsletterComponent = () => {
   const { toast } = useToast();
   const { sendNewsletterEmail, isLoading } = useSendNewsletterEmail();
   const [success, setSuccess] = useState<boolean>(false);
+  const shouldReduce = useReducedMotion();
+
+  const headlineVariant = getMotionVariant(shouldReduce, fadeUp);
 
   const tempError = useMemo(() => {
     return validateInputObject({ email });
@@ -75,36 +79,41 @@ const NewsletterComponent = () => {
   };
 
   return (
-    <motion.section
-      className="px-4 py-16 sm:px-6"
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.6 }}
+    <section
+      className="w-full py-20 md:py-32 px-5 md:px-20 bg-white dark:bg-dark-surface"
+      aria-label="Newsletter signup"
     >
-      <div className="border-border/50 bg-card/50 mx-auto max-w-3xl rounded-2xl border p-8 text-center backdrop-blur-sm sm:p-12">
-        <div className="bg-brand-500/10 mb-5 inline-flex items-center justify-center rounded-xl p-2.5">
-          <Send className="text-brand-500 size-5" />
-        </div>
-
-        <h2 className="text-foreground mb-3 text-2xl font-bold sm:text-3xl">Stay in the loop</h2>
-        <p className="text-muted-foreground mx-auto mb-8 max-w-md text-base">
-          Get product updates, email design tips, and new feature announcements. No spam — just useful stuff for email
-          builders.
+      <motion.div
+        variants={headlineVariant}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, margin: "-100px" }}
+        className="mx-auto max-w-[600px] text-center"
+      >
+        <span className="mk-eyebrow mb-3 block">Newsletter</span>
+        <h2
+          className="mb-4 font-bold leading-tight text-2xl md:text-3xl text-slate-900 dark:text-slate-50"
+        >
+          Stay in the loop.
+        </h2>
+        <p
+          className="mb-8 leading-relaxed text-base text-slate-600 dark:text-slate-400"
+        >
+          Get product updates, email design tips, and new feature announcements. No spam — just useful stuff for email builders.
         </p>
 
-        <div className="mx-auto flex w-full max-w-md flex-col items-center gap-3 sm:flex-row">
+        <div className="mx-auto flex max-w-[420px] flex-col items-center gap-3 sm:flex-row">
           <Input
             type="email"
             placeholder="you@company.com"
-            className="bg-background h-11 flex-1 rounded-lg px-4"
+            className="flex-1 rounded-lg border px-4 py-2.5 text-sm bg-slate-100 dark:bg-dark-surface-elevated border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-50"
             value={email}
             disabled={isLoading}
             onChange={(e) => setEmail(e.target.value)}
           />
 
           <AnimatedSubscribeButton
-            className="min-w-36"
+            className="min-w-[130px]"
             isLoading={isLoading}
             isSubscribed={success}
             onClick={onSubscribeToNewsletter}
@@ -120,9 +129,9 @@ const NewsletterComponent = () => {
           </AnimatedSubscribeButton>
         </div>
 
-        <p className="text-muted-foreground mt-4 text-xs">No spam. Unsubscribe anytime.</p>
-      </div>
-    </motion.section>
+        <p className="mt-4 text-xs text-slate-400 dark:text-slate-600">No spam. Unsubscribe anytime.</p>
+      </motion.div>
+    </section>
   );
 };
 

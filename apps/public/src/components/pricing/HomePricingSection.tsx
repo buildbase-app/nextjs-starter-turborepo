@@ -1,47 +1,50 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+
+import { getMotionVariant, fadeUp } from "@/lib/animation-variants";
 
 import { PublicPricingProvider } from "./PublicPricingProvider";
 import { PublicPricing } from "./PublicPricing";
 
-/**
- * HomePricingSection
- *
- * Renders the pricing section on the homepage ("/").
- * Reuses PublicPricingProvider + PublicPricing from the /pricing page.
- */
 export function HomePricingSection() {
-  return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-      {/* Section header */}
-      <motion.div
-        className="mb-14 text-center"
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6 }}
-      >
-        <p className="text-brand-500 mb-3 text-sm font-semibold uppercase tracking-widest">Pricing</p>
-        <h2 className="text-foreground mb-4 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-          Start free, scale as you grow
-        </h2>
-        <p className="text-muted-foreground mx-auto max-w-2xl text-lg">
-          Build unlimited templates on the free tier. Upgrade for team collaboration, API access, and priority support.
-        </p>
-      </motion.div>
+  const shouldReduce = useReducedMotion();
+  const headlineVariant = getMotionVariant(shouldReduce, fadeUp);
 
-      {/* Plans — dynamic via usePublicPlans, static fallback if unavailable */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-60px" }}
-        transition={{ duration: 0.6, delay: 0.15 }}
-      >
+  return (
+    <section
+      id="pricing"
+      className="w-full py-20 md:py-32 px-5 md:px-20 bg-white dark:bg-dark-surface"
+      aria-labelledby="pricing-heading"
+    >
+      <div className="mx-auto w-full max-w-[1280px]">
+        {/* Section header */}
+        <motion.div
+          variants={headlineVariant}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-100px" }}
+          className="mb-12 text-center"
+        >
+          <span className="mk-eyebrow mb-3 block">Pricing</span>
+          <h2
+            id="pricing-heading"
+            className="font-bold leading-tight text-3xl md:text-4xl text-slate-900 dark:text-slate-50"
+          >
+            Start free, <span className="mk-gradient-text">scale as you grow.</span>
+          </h2>
+          <p
+            className="mx-auto mt-4 max-w-[480px] leading-relaxed text-base text-slate-600 dark:text-slate-400"
+          >
+            Build unlimited templates on the free tier. Upgrade for team collaboration, API access, and priority support.
+          </p>
+        </motion.div>
+
+        {/* Plans */}
         <PublicPricingProvider>
           <PublicPricing />
         </PublicPricingProvider>
-      </motion.div>
+      </div>
     </section>
   );
 }
