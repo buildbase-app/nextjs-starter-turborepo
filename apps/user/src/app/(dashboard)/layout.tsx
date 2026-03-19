@@ -16,6 +16,22 @@ const menuItemsConfig = [
     ],
   },
   {
+    title: "Audience",
+    url: "#",
+    items: [
+      {
+        title: "Contacts",
+        url: Routes.contacts,
+        iconName: "Users",
+      },
+      {
+        title: "Contact Lists",
+        url: Routes.contactLists,
+        iconName: "List",
+      },
+    ],
+  },
+  {
     title: "Email",
     url: "#",
     items: [

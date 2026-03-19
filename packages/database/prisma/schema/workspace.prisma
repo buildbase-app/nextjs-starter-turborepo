@@ -28,6 +28,10 @@ model Workspace {
   // Campaigns
   campaigns Campaign[]
 
+  // Contacts & lists
+  contacts     Contact[]
+  contactLists ContactList[]
+
   // Asset relationships
   assets       Asset[]
   assetFolders AssetFolder[]

@@ -81,6 +81,15 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
     void fetchCampaign();
   }, [fetchCampaign]);
 
+  // Poll campaign stats while sending so progress bar stays live
+  useEffect(() => {
+    if (campaign?.status !== "SENDING") return;
+    const interval = setInterval(() => {
+      void fetchCampaign();
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [campaign?.status, fetchCampaign]);
+
   // Auto-run batch processing when status=SENDING
   useEffect(() => {
     if (campaign?.status !== "SENDING" || batchRunning) return;

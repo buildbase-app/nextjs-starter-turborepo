@@ -13,9 +13,11 @@ import {
   XCircle,
   Clock,
   Trash2,
+  List,
 } from "lucide-react";
 import { Button } from "@cms/ui/components/ui/button";
 import { Badge } from "@cms/ui/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@cms/ui/components/ui/select";
 
 interface Recipient {
   id: string;
@@ -64,6 +66,9 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
   const [addingNewsletter, setAddingNewsletter] = useState(false);
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [contactLists, setContactLists] = useState<{ id: string; name: string; _count: { members: number } }[]>([]);
+  const [selectedListId, setSelectedListId] = useState("");
+  const [addingList, setAddingList] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const fetchRecipients = useCallback(async () => {
@@ -86,6 +91,25 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
   useEffect(() => {
     void fetchRecipients();
   }, [fetchRecipients]);
+
+  // Poll recipients while campaign is actively sending so statuses update in real-time
+  useEffect(() => {
+    if (campaignStatus !== "SENDING") return;
+    const interval = setInterval(() => {
+      void fetchRecipients();
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [campaignStatus, fetchRecipients]);
+
+  // Load contact lists once for the selector
+  useEffect(() => {
+    if (!isEditable(campaignStatus)) return;
+    void (async () => {
+      const res = await fetch("/api/contact-lists");
+      const json = (await res.json()) as { lists?: { id: string; name: string; _count: { members: number } }[] };
+      setContactLists(json.lists ?? []);
+    })();
+  }, [campaignStatus]);
 
   // Reset to page 1 when tab changes
   const handleTabChange = (tab: FilterTab) => {
@@ -123,6 +147,32 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
       setUploadMsg("Upload failed");
     }
     if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const handleAddFromList = async () => {
+    if (!selectedListId) return;
+    setAddingList(true);
+    setUploadMsg(null);
+    try {
+      const res = await fetch(`/api/campaigns/${campaignId}/recipients/add-list`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ listId: selectedListId }),
+      });
+      const json = (await res.json()) as { added?: number; skipped?: number; message?: string; error?: string };
+      if (json.error) {
+        setUploadMsg(`Error: ${json.error}`);
+      } else {
+        setUploadMsg(
+          json.message ?? `Added ${json.added ?? 0}${json.skipped ? `, skipped ${json.skipped} duplicates` : ""}`
+        );
+        setSelectedListId("");
+        onRecipientsChanged();
+        void fetchRecipients();
+      }
+    } finally {
+      setAddingList(false);
+    }
   };
 
   const handleDelete = async (recipientId: string) => {
@@ -201,6 +251,35 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
           </div>
         )}
       </div>
+
+      {/* Add from contact list */}
+      {isEditable(campaignStatus) && contactLists.length > 0 && (
+        <div className="bg-muted/40 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3">
+          <List className="text-muted-foreground h-4 w-4 shrink-0" />
+          <span className="text-sm font-medium">Add from contact list</span>
+          <Select value={selectedListId} onValueChange={setSelectedListId}>
+            <SelectTrigger className="h-8 w-56 text-xs">
+              <SelectValue placeholder="Choose a list…" />
+            </SelectTrigger>
+            <SelectContent>
+              {contactLists.map(l => (
+                <SelectItem key={l.id} value={l.id}>
+                  <span className="flex items-center gap-2">
+                    {l.name}
+                    <Badge variant="secondary" className="px-1.5 py-0 text-xs">
+                      {l._count.members}
+                    </Badge>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button size="sm" onClick={() => void handleAddFromList()} disabled={addingList || !selectedListId}>
+            {addingList ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : null}
+            Add contacts
+          </Button>
+        </div>
+      )}
 
       {uploadMsg && <div className="bg-muted rounded-lg px-4 py-2 text-sm">{uploadMsg}</div>}
 

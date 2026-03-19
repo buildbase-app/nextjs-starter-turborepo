@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import type {
   PrismaClient,
   CampaignStatus,
@@ -163,6 +164,7 @@ export async function addCampaignRecipients(
       name: r.name ?? "",
       status: "PENDING" as CampaignRecipientStatus,
       metadata: (r.metadata ?? null) as Prisma.InputJsonValue | null,
+      trackingId: randomUUID(),
     })),
   });
 

@@ -9,10 +9,18 @@ import { COMMON_DIALOG_KEYS } from "@cms/dialog-manager";
 import { MEDIA_LIBRARY_DIALOG_KEYS } from "@cms/dialog-manager/media-library";
 
 /**
+ * Contact dialog keys.
+ */
+export const CONTACT_DIALOG_KEYS = {
+  ADD_CONTACT: "add-contact",
+  CREATE_CONTACT_LIST: "create-contact-list",
+} as const;
+
+/**
  * User app specific dialog keys.
  */
 export const USER_DIALOG_KEYS = {
-  // Add app-specific dialog keys here as needed
+  ...CONTACT_DIALOG_KEYS,
 } as const;
 
 /**
@@ -35,4 +43,4 @@ export const ALL_DIALOG_KEYS = {
 export type AllDialogKey = (typeof ALL_DIALOG_KEYS)[keyof typeof ALL_DIALOG_KEYS];
 
 // Re-export for convenience
-export { COMMON_DIALOG_KEYS, MEDIA_LIBRARY_DIALOG_KEYS };
+export { COMMON_DIALOG_KEYS, MEDIA_LIBRARY_DIALOG_KEYS, CONTACT_DIALOG_KEYS };

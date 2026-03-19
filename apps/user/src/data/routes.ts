@@ -28,6 +28,8 @@ export const Routes = {
   emailTemplates: "/email-templates",
   settingsEmailProviders: "/settings/email-providers",
   campaigns: "/campaigns",
+  contacts: "/contacts",
+  contactLists: "/contact-lists",
 
   /**
    * API routes

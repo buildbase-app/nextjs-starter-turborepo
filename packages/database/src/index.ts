@@ -47,3 +47,6 @@ export * from "./contact-submission";
 
 // Export campaign service functions
 export * from "./campaign";
+
+// Export contact & contact-list service functions
+export * from "./contact";
