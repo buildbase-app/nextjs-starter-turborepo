@@ -52,8 +52,9 @@ model Campaign {
   totalRecipients Int @default(0)
   sentCount       Int @default(0)
   failedCount     Int @default(0)
-  openCount       Int @default(0)
-  clickCount      Int @default(0)
+  openCount        Int @default(0)
+  clickCount       Int @default(0)
+  unsubscribeCount Int @default(0)
 
   // Relations
   recipients CampaignRecipient[]
@@ -87,10 +88,11 @@ model CampaignRecipient {
   status CampaignRecipientStatus @default(PENDING)
 
   // Tracking
-  trackingId String?  @unique // Links to SentEmail.trackingId for event correlation
-  openedAt   DateTime?
-  clickedAt  DateTime?
-  sentAt     DateTime?
+  trackingId     String?   @unique // Links to SentEmail.trackingId for event correlation
+  openedAt       DateTime?
+  clickedAt      DateTime?
+  sentAt         DateTime?
+  unsubscribedAt DateTime?
 
   // Additional data (CSV columns, subscriber metadata, etc.)
   metadata Json?
