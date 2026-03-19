@@ -5,6 +5,19 @@ import type { EmailNode } from "@/types/email-editor";
 import { useEmailEditorStore } from "@/store/email-editor/email-editor.store";
 import { EmailEditor } from "@/components/email-editor/EmailEditor";
 
+/**
+ * Recursively ensure every node has a `children` array.
+ * Stored/imported JSON may omit `children` on leaf nodes, which crashes
+ * the store helpers that call `node.children.map(...)` unconditionally.
+ */
+function normalizeNodes(nodes: unknown): EmailNode[] {
+  if (!Array.isArray(nodes)) return [];
+  return nodes.map(n => ({
+    ...(n as EmailNode),
+    children: normalizeNodes((n as EmailNode).children),
+  }));
+}
+
 interface EmailEditorWrapperProps {
   templateId: string | undefined;
   templateName: string;
@@ -28,7 +41,7 @@ export function EmailEditorWrapper({ templateId, templateName, designJson }: Ema
     let nodes: EmailNode[] = [];
     if (designJson) {
       try {
-        nodes = JSON.parse(designJson) as EmailNode[];
+        nodes = normalizeNodes(JSON.parse(designJson) as EmailNode[]);
       } catch {
         nodes = [];
       }

@@ -82,7 +82,10 @@ export async function GET() {
       try {
         const filePath = path.join(dndDir, `${meta.id}.json`);
         const content = await fs.readFile(filePath, "utf-8");
-        const design = JSON.parse(content) as unknown;
+        const parsed = JSON.parse(content) as unknown;
+        // The editor store expects nodes as an array [rootNode].
+        // JSON files may be stored as a bare root object — wrap if needed.
+        const design = Array.isArray(parsed) ? parsed : [parsed];
         return { ...meta, design };
       } catch {
         return { ...meta, design: null };
