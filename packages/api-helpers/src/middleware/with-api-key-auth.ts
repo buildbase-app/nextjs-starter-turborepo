@@ -36,7 +36,7 @@ type ApiRouteHandler = (
  * ```
  */
 export function withApiKeyAuth(handler: ApiRouteHandler, requiredScope?: string) {
-  return async (req: NextRequest, routeCtx?: { params: Record<string, string> }) => {
+  return async (req: NextRequest, routeCtx?: { params: Promise<Record<string, string>> | Record<string, string> }) => {
     // Extract API key from headers
     const authHeader = req.headers.get("authorization");
     const apiKeyHeader = req.headers.get("x-api-key");
@@ -91,6 +91,7 @@ export function withApiKeyAuth(handler: ApiRouteHandler, requiredScope?: string)
       rateLimitPerMinute: result.rateLimitPerMinute,
     };
 
-    return handler(req, ctx, routeCtx?.params);
+    const params = routeCtx?.params instanceof Promise ? await routeCtx.params : routeCtx?.params;
+    return handler(req, ctx, params);
   };
 }

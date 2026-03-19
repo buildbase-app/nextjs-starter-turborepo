@@ -121,7 +121,7 @@ function SectionToReact({ node }: { node: EmailNode }) {
           // If the sole child for this column slot is a `column` node, merge its
           // styles into the outer <Column> wrapper to avoid double-nesting
           // <Column><Column>…</Column></Column> (WARN-2).
-          const singleCol = colNodes.length === 1 && colNodes[0].type === "column" ? colNodes[0] : null;
+          const singleCol = colNodes.length === 1 && colNodes[0]?.type === "column" ? colNodes[0] : null;
           const colProps = singleCol ? ((singleCol.props ?? {}) as Partial<ColumnProps>) : null;
 
           const mergedStyle: React.CSSProperties = {

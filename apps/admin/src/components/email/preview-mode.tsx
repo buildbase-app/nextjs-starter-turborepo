@@ -17,12 +17,7 @@ type ViewMode = "desktop" | "mobile";
 const DESKTOP_WIDTH = 600;
 const MOBILE_WIDTH = 375;
 
-export const PreviewMode: React.FC<PreviewModeProps> = ({
-  html,
-  variables = {},
-  subject,
-  templateName,
-}) => {
+export const PreviewMode: React.FC<PreviewModeProps> = ({ html, variables = {}, subject, templateName }) => {
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [renderedHtml, setRenderedHtml] = useState<string>(html);
   const [isLoading, setIsLoading] = useState(false);
@@ -72,16 +67,11 @@ export const PreviewMode: React.FC<PreviewModeProps> = ({
       <div className="flex items-center justify-between border-b pb-4">
         <div>
           <h3 className="font-semibold">{templateName || "Email Preview"}</h3>
-          {subject && <p className="text-sm text-muted-foreground">Subject: {subject}</p>}
+          {subject && <p className="text-muted-foreground text-sm">Subject: {subject}</p>}
         </div>
         <div className="flex items-center gap-2">
           {/* Copy to clipboard */}
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleCopyHtml}
-            className="gap-2"
-          >
+          <Button size="sm" variant="outline" onClick={handleCopyHtml} className="gap-2">
             {copied ? (
               <>
                 <Check className="h-4 w-4" />
@@ -96,7 +86,7 @@ export const PreviewMode: React.FC<PreviewModeProps> = ({
           </Button>
 
           {/* View mode toggle */}
-          <div className="flex items-center gap-1 rounded-md border bg-muted/50 p-1">
+          <div className="bg-muted/50 flex items-center gap-1 rounded-md border p-1">
             <Button
               size="sm"
               variant={viewMode === "desktop" ? "default" : "ghost"}
@@ -122,13 +112,13 @@ export const PreviewMode: React.FC<PreviewModeProps> = ({
       </div>
 
       {/* Preview container */}
-      <div className="flex justify-center bg-muted/30 py-8">
+      <div className="bg-muted/30 flex justify-center py-8">
         <div
           className="relative overflow-hidden rounded-lg border bg-white shadow-lg transition-all"
           style={{ width: `${containerWidth}px` }}
         >
           {isLoading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-white/80 backdrop-blur-sm z-10">
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80 backdrop-blur-sm">
               <div className="text-sm font-medium">Rendering...</div>
             </div>
           )}
@@ -139,14 +129,7 @@ export const PreviewMode: React.FC<PreviewModeProps> = ({
             style={{ minHeight: "600px" }}
             srcDoc={renderedHtml}
             title={`Email preview - ${viewMode} view`}
-            sandbox={{
-              scripts: false,
-              plugins: false,
-              topNavigation: false,
-              forms: false,
-              pointerLock: false,
-              popups: false,
-            }}
+            sandbox=""
           />
         </div>
       </div>
@@ -156,7 +139,7 @@ export const PreviewMode: React.FC<PreviewModeProps> = ({
         <Badge variant="secondary" className="text-xs">
           {viewMode === "desktop" ? "Desktop" : "Mobile"} • {containerWidth}px wide
         </Badge>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-muted-foreground text-xs">
           {viewMode === "desktop"
             ? "Optimal for desktop email clients (Outlook, Gmail)"
             : "Optimal for mobile devices (iPhone, Android)"}

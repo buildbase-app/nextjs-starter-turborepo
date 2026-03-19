@@ -75,22 +75,30 @@ export const Footer = () => {
   const isProductLive = isProductLaunched();
 
   return (
-    <footer className="border-border/40 mt-16 border-t">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
-        <div className="flex flex-col gap-12 lg:flex-row lg:gap-16">
-          {/* Brand column */}
-          <div className="flex max-w-xs flex-col">
-            <div className="mb-3 flex items-center gap-2.5">
-              <div className="size-8 overflow-hidden">
-                <Logo />
-              </div>
-              <span className="text-foreground text-lg font-bold tracking-tight">{SiteConfig.name}</span>
+    <footer
+      className="w-full bg-white dark:bg-dark-surface"
+      role="contentinfo"
+    >
+      <div
+        className="mx-auto max-w-[1280px] border-t border-slate-200 dark:border-slate-800 px-6 pt-12 pb-8"
+      >
+        <div className="flex flex-col justify-between gap-10 md:flex-row">
+          {/* Left Section — Logo + tagline */}
+          <div className="flex max-w-xs flex-col items-start">
+            <div className="mb-3 flex items-center gap-2">
+              <Logo />
+              <span className="text-base font-bold text-slate-900 dark:text-slate-50">
+                {SiteConfig.name}
+              </span>
             </div>
-            <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
-              Visual drag-and-drop email editor that outputs clean, cross-client HTML using react-email components. Open
-              source.
+            <p
+              className="mb-4 text-sm leading-relaxed text-slate-600 dark:text-slate-400"
+            >
+              Visual drag-and-drop email editor that outputs clean, cross-client HTML using react-email components. Open source.
             </p>
-            <div className="flex items-center gap-3">
+
+            {/* Social icons */}
+            <div className="mb-6 flex items-center gap-4">
               {FOOTER_CONFIG.socialLinks.map(({ name, url, icon: Icon }) =>
                 url ? (
                   <Link
@@ -98,50 +106,57 @@ export const Footer = () => {
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                    title={name}
+                    className="text-slate-400 dark:text-slate-600 hover:text-slate-900 dark:hover:text-slate-50 transition-colors duration-200"
+                    title={`Visit our ${name} page`}
                   >
-                    <Icon className="size-5" />
+                    <Icon className="h-5 w-5" />
                   </Link>
                 ) : null,
               )}
             </div>
           </div>
 
-          {/* Link columns */}
-          <div className="flex flex-1 flex-wrap gap-8 sm:gap-12">
+          {/* Right Section — Link columns */}
+          <div className="flex flex-1 flex-wrap gap-8 md:justify-end">
             {FOOTER_CONFIG.navItems.map((section) =>
               section.links.length === 0 ? null : (
-                <div key={section.label} className="min-w-[140px] flex-1">
-                  <p className="text-foreground mb-4 text-sm font-semibold">{section.label}</p>
-                  <ul className="space-y-2.5">
-                    {section.links.map((link: FooterLink) => {
-                      const { label, href, external, requiresProductLive } = link;
-                      return requiresProductLive && !isProductLive ? null : (
-                        <li key={label}>
-                          <Link
-                            href={href}
-                            className="text-muted-foreground hover:text-foreground text-sm transition-colors"
-                            {...(external && {
-                              target: "_blank",
-                              rel: "noopener noreferrer",
-                            })}
-                          >
-                            {label}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                <div key={section.label} className="flex min-w-[140px] flex-col gap-3">
+                  <p
+                    className="text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-600"
+                  >
+                    {section.label}
+                  </p>
+                  {section.links.map((link: FooterLink) => {
+                    const { label, href, external, requiresProductLive } = link;
+                    return requiresProductLive && !isProductLive ? null : (
+                      <Link
+                        key={label}
+                        href={href}
+                        className="text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-50 transition-colors duration-200"
+                        {...(external && {
+                          target: "_blank",
+                          rel: "noopener noreferrer",
+                        })}
+                      >
+                        {label}
+                      </Link>
+                    );
+                  })}
                 </div>
               ),
             )}
           </div>
         </div>
 
-        {/* Bottom bar */}
-        <div className="border-border/40 mt-12 border-t pt-6">
-          <p className="text-muted-foreground text-center text-xs">{FOOTER_CONFIG.copyright}</p>
+        {/* Copyright */}
+        <div
+          className="mt-10 border-t border-slate-200 dark:border-slate-800 pt-6 text-center"
+        >
+          <p
+            className="text-xs text-slate-400 dark:text-slate-600"
+          >
+            {FOOTER_CONFIG.copyright}
+          </p>
         </div>
       </div>
     </footer>

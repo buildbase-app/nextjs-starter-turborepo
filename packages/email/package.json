@@ -37,6 +37,10 @@
     "./queue": {
       "types": "./dist/queue/index.d.ts",
       "default": "./dist/queue/index.js"
+    },
+    "./templates/renderer": {
+      "types": "./dist/templates/renderer.d.ts",
+      "default": "./dist/templates/renderer.js"
     }
   },
   "dependencies": {

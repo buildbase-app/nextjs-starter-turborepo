@@ -24,7 +24,8 @@
     "./populate-prisma": "./dist/populate-prisma.js",
     "./summarize-prisma": "./dist/summarize-prisma.js",
     "./chartify-prisma": "./dist/chartify-prisma.js",
-    "./validate-request": "./dist/validate-request.js"
+    "./validate-request": "./dist/validate-request.js",
+    "./middleware/with-api-key-auth": "./dist/middleware/with-api-key-auth.js"
   },
   "dependencies": {
     "@cms/cache": "*",
