@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import type { EmailNode } from "@/types/email-editor";
 import { useEmailEditorStore } from "@/store/email-editor/email-editor.store";
 import { EmailEditor } from "@/components/email-editor/EmailEditor";
-import { useTemplateSave } from "@/hooks/useTemplateSave";
 
 interface EmailEditorWrapperProps {
   templateId: string | undefined;
@@ -14,13 +13,16 @@ interface EmailEditorWrapperProps {
 
 /**
  * Client wrapper that initialises the editor store from server-side data,
- * activates autosave, then renders the full EmailEditor.
+ * then renders the full EmailEditor.
+ *
+ * Autosave is managed by EditorToolbar via useTemplateSave — do NOT call
+ * useTemplateSave here, as it would create a second autosave timer that
+ * races with the one in EditorToolbar and triggers repeated saves.
  */
 export function EmailEditorWrapper({ templateId, templateName, designJson }: EmailEditorWrapperProps) {
-  const { init } = useEmailEditorStore();
-
-  // Activate autosave (hook registers effect internally)
-  useTemplateSave();
+  // Use a selector so this component only re-renders when `init` itself
+  // changes (which never happens), not on every store state update.
+  const init = useEmailEditorStore(s => s.init);
 
   useEffect(() => {
     let nodes: EmailNode[] = [];
@@ -32,7 +34,10 @@ export function EmailEditorWrapper({ templateId, templateName, designJson }: Ema
       }
     }
     init(templateId ?? "", templateName, nodes);
-  }, [templateId, templateName, designJson, init]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [templateId, templateName, designJson]);
+  // `init` is intentionally excluded: it's a stable store action (never
+  // changes reference), and including it would re-run on every store update.
 
   return <EmailEditor templateId={templateId} templateName={templateName} />;
 }

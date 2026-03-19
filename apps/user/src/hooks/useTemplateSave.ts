@@ -26,6 +26,7 @@ export function useTemplateSave() {
   const save = useCallback(async (): Promise<SaveResult> => {
     const state = useEmailEditorStore.getState();
     if (state.isSaving) return { success: false, message: "Save in progress" };
+    if (!state.isDirty) return { success: true };
 
     state.setIsSaving(true);
 
