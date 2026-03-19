@@ -2,8 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
-import { prisma, getCampaignById } from "@cms/database";
-import type { CampaignStatus } from "@prisma/client";
+import { prisma, getCampaignById, setCampaignStatus } from "@cms/database";
 
 type AuthedRequest = NextRequest & { authenticatedUser?: { workspaceId?: string } };
 type RouteContext = { params: Promise<{ id: string }> };
@@ -20,7 +19,7 @@ async function handlePOST(request: NextRequest, context: RouteContext): Promise<
     return NextResponse.json({ error: "Only a SENDING campaign can be paused" }, { status: 422 });
   }
 
-  await prisma.campaign.update({ where: { id }, data: { status: "PAUSED" as CampaignStatus } });
+  await setCampaignStatus(prisma, id, "PAUSED");
   return NextResponse.json({ success: true });
 }
 

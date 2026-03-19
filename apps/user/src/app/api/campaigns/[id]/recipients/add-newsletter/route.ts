@@ -5,7 +5,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
-import { prisma, getCampaignById, addCampaignRecipients } from "@cms/database";
+import {
+  prisma,
+  getCampaignById,
+  addCampaignRecipients,
+  getActiveNewsletterSubscribersForCampaign,
+} from "@cms/database";
 
 type AuthedRequest = NextRequest & { authenticatedUser?: { workspaceId?: string } };
 type RouteContext = { params: Promise<{ id: string }> };
@@ -23,10 +28,7 @@ async function handlePOST(request: NextRequest, context: RouteContext): Promise<
   }
 
   try {
-    const subscribers = await prisma.newsletterSubscriber.findMany({
-      where: { workspaceId: user.workspaceId, status: "ACTIVE" },
-      select: { email: true, metadata: true },
-    });
+    const subscribers = await getActiveNewsletterSubscribersForCampaign(prisma, user.workspaceId);
 
     if (subscribers.length === 0) {
       return NextResponse.json({ added: 0, skipped: 0, message: "No active subscribers found" });
@@ -38,7 +40,7 @@ async function handlePOST(request: NextRequest, context: RouteContext): Promise<
       user.workspaceId,
       subscribers.map(s => ({
         email: s.email,
-        metadata: (s.metadata as Record<string, unknown>) ?? undefined,
+        metadata: s.metadata ?? undefined,
       }))
     );
 

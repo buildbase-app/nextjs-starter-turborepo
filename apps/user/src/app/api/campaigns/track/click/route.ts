@@ -3,7 +3,7 @@
  * Records the first click and redirects to the original URL.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { prisma, incrementCampaignCount } from "@cms/database";
+import { prisma, recordFirstClick, incrementCampaignCount } from "@cms/database";
 
 export const runtime = "nodejs";
 
@@ -30,12 +30,8 @@ export async function GET(request: NextRequest) {
     // Fire-and-forget — redirect must not wait for DB
     void (async () => {
       try {
-        // Atomic: only count first click (clickedAt is currently null)
-        const updated = await prisma.campaignRecipient.updateMany({
-          where: { id: recipientId, campaignId, clickedAt: null },
-          data: { clickedAt: new Date() },
-        });
-        if (updated.count > 0) {
+        const wasFirst = await recordFirstClick(prisma, recipientId, campaignId);
+        if (wasFirst) {
           await incrementCampaignCount(prisma, campaignId, "clickCount");
         }
       } catch {

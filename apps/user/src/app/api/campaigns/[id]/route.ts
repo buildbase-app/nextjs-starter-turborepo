@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { prisma, getCampaignById, updateCampaign, deleteCampaign } from "@cms/database";
-import { isValidObjectId } from "@cms/api-helpers";
+import { isValidObjectId } from "@cms/api-helpers/validate-request";
 
 type AuthedRequest = NextRequest & {
   authenticatedUser?: { workspaceId?: string };

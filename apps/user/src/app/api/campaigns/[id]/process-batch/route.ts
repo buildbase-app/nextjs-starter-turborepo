@@ -16,8 +16,10 @@ import {
   updateCampaignRecipient,
   incrementCampaignCount,
   getEmailTemplateById,
+  countPendingRecipients,
+  markCampaignSent,
 } from "@cms/database";
-import type { CampaignStatus, CampaignRecipientStatus } from "@prisma/client";
+import type { CampaignRecipientStatus } from "@prisma/client";
 import { EmailService } from "@cms/email/service";
 
 export const runtime = "nodejs";
@@ -126,10 +128,7 @@ async function handlePOST(request: NextRequest, context: RouteContext): Promise<
   const recipients = await getPendingRecipients(prisma, campaignId, BATCH_SIZE);
 
   if (recipients.length === 0) {
-    await prisma.campaign.update({
-      where: { id: campaignId },
-      data: { status: "SENT" as CampaignStatus, sentAt: new Date() },
-    });
+    await markCampaignSent(prisma, campaignId);
     return NextResponse.json({ success: true, processed: 0, remaining: 0, completed: true });
   }
 
@@ -201,7 +200,7 @@ async function handlePOST(request: NextRequest, context: RouteContext): Promise<
           to: recipient.email,
           subject: campaign.subject,
           html,
-          ...(campaign.fromName ? { from: campaign.fromName } : {}),
+          // fromName is a display-name only — EmailAddress requires an email, so omit and let the provider use its default
           ...(campaign.replyTo ? { replyTo: campaign.replyTo } : {}),
           disableTracking: true, // campaign handles its own tracking above
         });
@@ -228,15 +227,10 @@ async function handlePOST(request: NextRequest, context: RouteContext): Promise<
   );
 
   // Check remaining
-  const remaining = await prisma.campaignRecipient.count({
-    where: { campaignId, status: "PENDING" },
-  });
+  const remaining = await countPendingRecipients(prisma, campaignId);
 
   if (remaining === 0) {
-    await prisma.campaign.update({
-      where: { id: campaignId },
-      data: { status: "SENT" as CampaignStatus, sentAt: new Date() },
-    });
+    await markCampaignSent(prisma, campaignId);
   }
 
   return NextResponse.json({

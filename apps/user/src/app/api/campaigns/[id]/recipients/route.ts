@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { prisma, getCampaignById, listCampaignRecipients, addCampaignRecipients } from "@cms/database";
-import type { CampaignRecipientStatus } from "@prisma/client";
+import type { ListRecipientsOptions } from "@cms/database";
 
 type AuthedRequest = NextRequest & { authenticatedUser?: { workspaceId?: string } };
 type RouteContext = { params: Promise<{ id: string }> };
@@ -14,7 +14,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 // Simple RFC 4180-compatible CSV parser (no external deps)
 function parseCSV(text: string): Record<string, string>[] {
   const lines = text.trim().split(/\r?\n/);
-  if (lines.length < 2) return [];
+  if (lines.length < 2 || !lines[0]) return [];
   const headers = parseCSVLine(lines[0]).map(h => h.trim().toLowerCase());
   return lines
     .slice(1)
@@ -66,42 +66,13 @@ async function handleGET(request: NextRequest, context: RouteContext): Promise<N
   const { searchParams } = new URL(request.url);
   const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10));
   const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") ?? "20", 10)));
-  const statusParam = searchParams.get("status");
+  const statusParam = searchParams.get("status") as ListRecipientsOptions["status"] | null;
 
-  // OPENED / CLICKED are virtual filters (openedAt / clickedAt not null) — handle at query level
-  let recipients: Awaited<ReturnType<typeof listCampaignRecipients>>["recipients"];
-  let total: number;
-
-  if (statusParam === "OPENED") {
-    const where = { campaignId: id, workspaceId: user.workspaceId, openedAt: { not: null } };
-    [recipients, total] = await Promise.all([
-      prisma.campaignRecipient.findMany({
-        where,
-        orderBy: { openedAt: "desc" },
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      prisma.campaignRecipient.count({ where }),
-    ]);
-  } else if (statusParam === "CLICKED") {
-    const where = { campaignId: id, workspaceId: user.workspaceId, clickedAt: { not: null } };
-    [recipients, total] = await Promise.all([
-      prisma.campaignRecipient.findMany({
-        where,
-        orderBy: { clickedAt: "desc" },
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      prisma.campaignRecipient.count({ where }),
-    ]);
-  } else {
-    const status = statusParam as CampaignRecipientStatus | null;
-    ({ recipients, total } = await listCampaignRecipients(prisma, id, user.workspaceId, {
-      skip: (page - 1) * limit,
-      take: limit,
-      status: status ?? undefined,
-    }));
-  }
+  const { recipients, total } = await listCampaignRecipients(prisma, id, user.workspaceId, {
+    skip: (page - 1) * limit,
+    take: limit,
+    status: statusParam ?? undefined,
+  });
 
   return NextResponse.json({
     recipients,
@@ -142,22 +113,23 @@ async function handlePOST(request: NextRequest, context: RouteContext): Promise<
     if (rows.length === 0) return NextResponse.json({ error: "No rows found in CSV" }, { status: 400 });
 
     const first = rows[0];
-    if (!("email" in first)) {
+    if (!first || !("email" in first)) {
       return NextResponse.json({ error: 'CSV must have an "email" column' }, { status: 400 });
     }
 
     // Filter rows with valid emails
     const valid = rows.filter(r => r.email?.includes("@"));
     const { name: _n, email: _e, ...rest } = first;
+    const hasExtraColumns = Object.keys(rest).length > 0;
 
     const { added, skipped } = await addCampaignRecipients(
       prisma,
       id,
       user.workspaceId,
       valid.map(r => ({
-        email: r.email,
+        email: r.email!,
         name: r.name ?? "",
-        metadata: Object.keys(rest).length > 0 ? (r as Record<string, unknown>) : undefined,
+        metadata: hasExtraColumns ? (r as Record<string, unknown>) : undefined,
       }))
     );
 

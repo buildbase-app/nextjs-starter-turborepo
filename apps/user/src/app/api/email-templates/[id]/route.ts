@@ -11,7 +11,7 @@ import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getEmailTemplateById, updateEmailTemplate, deleteEmailTemplate } from "@cms/database";
 import { prisma } from "@cms/database";
 import type { UpdateEmailTemplateInput } from "@cms/database";
-import { isValidObjectId } from "@cms/api-helpers";
+import { isValidObjectId } from "@cms/api-helpers/validate-request";
 
 type AuthedRequest = NextRequest & {
   authenticatedUser?: { workspaceId?: string; userId?: string };

@@ -3,7 +3,7 @@
  * Returns a 1×1 transparent GIF and records the first open event.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { prisma, incrementCampaignCount } from "@cms/database";
+import { prisma, recordFirstOpen, incrementCampaignCount } from "@cms/database";
 
 export const runtime = "nodejs";
 
@@ -19,12 +19,8 @@ export async function GET(request: NextRequest) {
     // Fire-and-forget — tracking must never delay the pixel response
     void (async () => {
       try {
-        // Atomic: only update if openedAt is currently null (first open only)
-        const updated = await prisma.campaignRecipient.updateMany({
-          where: { id: recipientId, campaignId, openedAt: null },
-          data: { openedAt: new Date() },
-        });
-        if (updated.count > 0) {
+        const wasFirst = await recordFirstOpen(prisma, recipientId, campaignId);
+        if (wasFirst) {
           await incrementCampaignCount(prisma, campaignId, "openCount");
         }
       } catch {

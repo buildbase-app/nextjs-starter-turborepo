@@ -7,7 +7,7 @@ import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { prisma, createCampaign, listCampaigns } from "@cms/database";
 import type { CreateCampaignInput } from "@cms/database";
-import { isValidObjectId } from "@cms/api-helpers";
+import { isValidObjectId } from "@cms/api-helpers/validate-request";
 
 type AuthedRequest = NextRequest & {
   authenticatedUser?: { workspaceId?: string; userId?: string };

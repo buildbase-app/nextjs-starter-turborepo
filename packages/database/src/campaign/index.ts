@@ -1,4 +1,10 @@
-import type { PrismaClient, CampaignStatus, CampaignRecipientStatus } from "@prisma/client";
+import type {
+  PrismaClient,
+  CampaignStatus,
+  CampaignRecipientStatus,
+  CampaignTrackingType,
+  Prisma,
+} from "@prisma/client";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -45,18 +51,20 @@ export interface ListCampaignsOptions {
 export interface ListRecipientsOptions {
   skip?: number;
   take?: number;
-  status?: CampaignRecipientStatus;
+  /** Prisma enum status OR virtual filter "OPENED" | "CLICKED" */
+  status?: CampaignRecipientStatus | "OPENED" | "CLICKED";
 }
 
 // ─── Campaign CRUD ────────────────────────────────────────────────────────────
 
 export async function createCampaign(prisma: PrismaClient, input: CreateCampaignInput) {
-  const { scheduledAt, ...rest } = input;
+  const { scheduledAt, trackingType, ...rest } = input;
   return prisma.campaign.create({
     data: {
       ...rest,
       status: scheduledAt ? ("SCHEDULED" as CampaignStatus) : ("DRAFT" as CampaignStatus),
       scheduledAt,
+      ...(trackingType ? { trackingType: trackingType as CampaignTrackingType } : {}),
     },
   });
 }
@@ -84,7 +92,14 @@ export async function listCampaigns(prisma: PrismaClient, workspaceId: string, o
 export async function updateCampaign(prisma: PrismaClient, id: string, workspaceId: string, data: UpdateCampaignInput) {
   const campaign = await prisma.campaign.findFirst({ where: { id, workspaceId } });
   if (!campaign) return null;
-  return prisma.campaign.update({ where: { id }, data });
+  const { trackingType, ...rest } = data;
+  return prisma.campaign.update({
+    where: { id },
+    data: {
+      ...rest,
+      ...(trackingType ? { trackingType: trackingType as CampaignTrackingType } : {}),
+    },
+  });
 }
 
 export async function deleteCampaign(prisma: PrismaClient, id: string, workspaceId: string) {
@@ -146,7 +161,7 @@ export async function addCampaignRecipients(
       email: r.email.toLowerCase().trim(),
       name: r.name ?? "",
       status: "PENDING" as CampaignRecipientStatus,
-      metadata: r.metadata ?? null,
+      metadata: (r.metadata ?? null) as Prisma.InputJsonValue | null,
     })),
   });
 
@@ -165,15 +180,33 @@ export async function listCampaignRecipients(
   options: ListRecipientsOptions = {}
 ) {
   const { skip = 0, take = 20, status } = options;
-  const where = { campaignId, workspaceId, ...(status ? { status } : {}) };
 
+  // "OPENED" and "CLICKED" are virtual filters based on timestamp presence
+  if (status === "OPENED") {
+    const where = { campaignId, workspaceId, openedAt: { not: null } };
+    const [recipients, total] = await Promise.all([
+      prisma.campaignRecipient.findMany({ where, orderBy: { openedAt: "desc" }, skip, take }),
+      prisma.campaignRecipient.count({ where }),
+    ]);
+    return { recipients, total };
+  }
+
+  if (status === "CLICKED") {
+    const where = { campaignId, workspaceId, clickedAt: { not: null } };
+    const [recipients, total] = await Promise.all([
+      prisma.campaignRecipient.findMany({ where, orderBy: { clickedAt: "desc" }, skip, take }),
+      prisma.campaignRecipient.count({ where }),
+    ]);
+    return { recipients, total };
+  }
+
+  const where = {
+    campaignId,
+    workspaceId,
+    ...(status ? { status: status as CampaignRecipientStatus } : {}),
+  };
   const [recipients, total] = await Promise.all([
-    prisma.campaignRecipient.findMany({
-      where,
-      orderBy: { createdAt: "asc" },
-      skip,
-      take,
-    }),
+    prisma.campaignRecipient.findMany({ where, orderBy: { createdAt: "asc" }, skip, take }),
     prisma.campaignRecipient.count({ where }),
   ]);
   return { recipients, total };
@@ -223,4 +256,54 @@ export async function incrementCampaignCount(
     where: { id: campaignId },
     data: { [field]: { increment: 1 } },
   });
+}
+
+// ─── Campaign status transitions ──────────────────────────────────────────────
+
+/** Set campaign status (ownership must be verified by the caller first). */
+export async function setCampaignStatus(prisma: PrismaClient, id: string, status: CampaignStatus) {
+  return prisma.campaign.update({ where: { id }, data: { status } });
+}
+
+/** Mark campaign as fully sent: status=SENT + sentAt=now. */
+export async function markCampaignSent(prisma: PrismaClient, id: string) {
+  return prisma.campaign.update({
+    where: { id },
+    data: { status: "SENT" as CampaignStatus, sentAt: new Date() },
+  });
+}
+
+// ─── Recipient tracking helpers ───────────────────────────────────────────────
+
+/** Count recipients still waiting to be sent. */
+export async function countPendingRecipients(prisma: PrismaClient, campaignId: string): Promise<number> {
+  return prisma.campaignRecipient.count({ where: { campaignId, status: "PENDING" } });
+}
+
+/**
+ * Record the first open for a recipient (atomic: only updates when openedAt is null).
+ * Returns true if this was the first open (i.e. the row was actually updated).
+ */
+export async function recordFirstOpen(prisma: PrismaClient, recipientId: string, campaignId: string): Promise<boolean> {
+  const result = await prisma.campaignRecipient.updateMany({
+    where: { id: recipientId, campaignId, openedAt: null },
+    data: { openedAt: new Date() },
+  });
+  return result.count > 0;
+}
+
+/**
+ * Record the first click for a recipient (atomic: only updates when clickedAt is null).
+ * Returns true if this was the first click.
+ */
+export async function recordFirstClick(
+  prisma: PrismaClient,
+  recipientId: string,
+  campaignId: string
+): Promise<boolean> {
+  const result = await prisma.campaignRecipient.updateMany({
+    where: { id: recipientId, campaignId, clickedAt: null },
+    data: { clickedAt: new Date() },
+  });
+  return result.count > 0;
 }
