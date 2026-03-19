@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@cms/ui/components/ui/button";
 import { Badge } from "@cms/ui/components/ui/badge";
@@ -62,6 +63,7 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
   const [activeTab, setActiveTab] = useState<FilterTab>("ALL");
   const [addingNewsletter, setAddingNewsletter] = useState(false);
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const fetchRecipients = useCallback(async () => {
@@ -121,6 +123,17 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
       setUploadMsg("Upload failed");
     }
     if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const handleDelete = async (recipientId: string) => {
+    setDeletingId(recipientId);
+    try {
+      await fetch(`/api/campaigns/${campaignId}/recipients/${recipientId}`, { method: "DELETE" });
+      onRecipientsChanged();
+      void fetchRecipients();
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const handleAddNewsletter = async () => {
@@ -251,6 +264,7 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
                       <MousePointerClick className="h-3 w-3 text-purple-500" /> Clicked
                     </span>
                   </th>
+                  {isEditable(campaignStatus) && <th className="px-4 py-2.5" />}
                 </tr>
               </thead>
               <tbody>
@@ -286,6 +300,22 @@ export function CampaignRecipients({ campaignId, campaignStatus, totalRecipients
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
+                    {isEditable(campaignStatus) && (
+                      <td className="px-4 py-2.5 text-right">
+                        <button
+                          onClick={() => void handleDelete(r.id)}
+                          disabled={deletingId === r.id}
+                          className="text-muted-foreground hover:text-destructive transition-colors disabled:opacity-40"
+                          title="Remove recipient"
+                        >
+                          {deletingId === r.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

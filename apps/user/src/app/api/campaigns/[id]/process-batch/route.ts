@@ -174,6 +174,7 @@ async function handlePOST(request: NextRequest, context: RouteContext): Promise<
           name: recipient.name ?? "",
           first_name: (recipient.name ?? "").split(" ")[0] ?? "",
           email: recipient.email,
+          unsubscribe_url: `${appUrl}/api/campaigns/track/unsubscribe?cid=${campaignId}&rid=${recipient.id}`,
           ...metadata,
         };
 

@@ -16,9 +16,11 @@ import {
   TrendingUp,
   Send,
   BarChart3,
+  FlaskConical,
 } from "lucide-react";
 import { Button } from "@cms/ui/components/ui/button";
 import { Badge } from "@cms/ui/components/ui/badge";
+import { Input } from "@cms/ui/components/ui/input";
 import { CampaignRecipients } from "./CampaignRecipients";
 
 interface Campaign {
@@ -59,6 +61,10 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
   const [batchRunning, setBatchRunning] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ processed: number; remaining: number } | null>(null);
   const batchStopRef = useRef(false);
+  const [testEmailOpen, setTestEmailOpen] = useState(false);
+  const [testEmailTo, setTestEmailTo] = useState("");
+  const [testEmailLoading, setTestEmailLoading] = useState(false);
+  const [testEmailMsg, setTestEmailMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const fetchCampaign = useCallback(async () => {
     try {
@@ -112,6 +118,29 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
 
     void runBatches();
   }, [campaign?.status, campaignId, fetchCampaign, batchRunning]);
+
+  const sendTestEmail = async () => {
+    if (!testEmailTo.includes("@")) return;
+    setTestEmailLoading(true);
+    setTestEmailMsg(null);
+    try {
+      const res = await fetch(`/api/campaigns/${campaignId}/test-email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to: testEmailTo }),
+      });
+      const json = (await res.json()) as { success?: boolean; error?: string };
+      setTestEmailMsg(
+        json.success
+          ? { ok: true, text: `Test email sent to ${testEmailTo}` }
+          : { ok: false, text: json.error ?? "Failed to send test email" }
+      );
+    } catch {
+      setTestEmailMsg({ ok: false, text: "Network error" });
+    } finally {
+      setTestEmailLoading(false);
+    }
+  };
 
   const doAction = async (action: "send" | "pause" | "resume" | "cancel") => {
     if (!campaign) return;
@@ -191,8 +220,48 @@ export function CampaignDetail({ campaignId }: { campaignId: string }) {
               <Pencil className="mr-2 h-4 w-4" /> Edit
             </Button>
           )}
+          {campaign.status !== "CANCELED" && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setTestEmailOpen(o => !o);
+                setTestEmailMsg(null);
+              }}
+            >
+              <FlaskConical className="mr-2 h-4 w-4" /> Send Test
+            </Button>
+          )}
         </div>
       </div>
+
+      {/* Test email panel */}
+      {testEmailOpen && (
+        <div className="bg-muted/30 space-y-3 rounded-lg border p-4">
+          <p className="text-sm font-medium">Send a test email</p>
+          <div className="flex gap-2">
+            <Input
+              type="email"
+              placeholder="you@example.com"
+              value={testEmailTo}
+              onChange={e => setTestEmailTo(e.target.value)}
+              className="max-w-xs"
+            />
+            <Button
+              size="sm"
+              onClick={() => void sendTestEmail()}
+              disabled={testEmailLoading || !testEmailTo.includes("@")}
+            >
+              {testEmailLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Send"}
+            </Button>
+          </div>
+          {testEmailMsg && (
+            <p className={`text-xs ${testEmailMsg.ok ? "text-green-600" : "text-destructive"}`}>{testEmailMsg.text}</p>
+          )}
+          <p className="text-muted-foreground text-xs">
+            Template variables will be replaced with preview values (e.g. <code>{"{{name}}"}</code> → "Preview User").
+          </p>
+        </div>
+      )}
 
       {/* Progress bar (while sending) */}
       {campaign.status === "SENDING" && campaign.totalRecipients > 0 && (

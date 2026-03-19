@@ -35,6 +35,7 @@ export interface UpdateCampaignInput {
   failedCount?: number;
   openCount?: number;
   clickCount?: number;
+  unsubscribeCount?: number;
 }
 
 export interface CampaignRecipientRow {
@@ -250,7 +251,7 @@ export async function findRecipientByTrackingId(prisma: PrismaClient, trackingId
 export async function incrementCampaignCount(
   prisma: PrismaClient,
   campaignId: string,
-  field: "sentCount" | "failedCount" | "openCount" | "clickCount"
+  field: "sentCount" | "failedCount" | "openCount" | "clickCount" | "unsubscribeCount"
 ) {
   return prisma.campaign.update({
     where: { id: campaignId },
@@ -306,4 +307,57 @@ export async function recordFirstClick(
     data: { clickedAt: new Date() },
   });
   return result.count > 0;
+}
+
+/**
+ * Record first unsubscribe for a recipient (atomic: only updates when unsubscribedAt is null).
+ * Returns true if this was the first unsubscribe.
+ */
+export async function recordUnsubscribe(
+  prisma: PrismaClient,
+  recipientId: string,
+  campaignId: string
+): Promise<boolean> {
+  const result = await prisma.campaignRecipient.updateMany({
+    where: { id: recipientId, campaignId, unsubscribedAt: null },
+    data: { unsubscribedAt: new Date() },
+  });
+  return result.count > 0;
+}
+
+/**
+ * Delete a single recipient from a campaign (ownership verified).
+ * Decrements campaign.totalRecipients by 1.
+ * Returns false if the recipient doesn't exist or doesn't belong to the campaign.
+ */
+export async function deleteCampaignRecipient(
+  prisma: PrismaClient,
+  recipientId: string,
+  campaignId: string,
+  workspaceId: string
+): Promise<boolean> {
+  const recipient = await prisma.campaignRecipient.findFirst({
+    where: { id: recipientId, campaignId, workspaceId },
+  });
+  if (!recipient) return false;
+
+  await prisma.campaignRecipient.delete({ where: { id: recipientId } });
+  await prisma.campaign.update({
+    where: { id: campaignId },
+    data: { totalRecipients: { decrement: 1 } },
+  });
+  return true;
+}
+
+/**
+ * Find all SCHEDULED campaigns whose scheduledAt is in the past.
+ * Used by the cron job to auto-trigger sending.
+ */
+export async function getDueScheduledCampaigns(prisma: PrismaClient) {
+  return prisma.campaign.findMany({
+    where: {
+      status: "SCHEDULED" as CampaignStatus,
+      scheduledAt: { lte: new Date() },
+    },
+  });
 }
