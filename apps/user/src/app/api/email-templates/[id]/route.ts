@@ -3,12 +3,12 @@
  * PATCH  /api/email-templates/[id]  — update (save from editor)
  * DELETE /api/email-templates/[id]  — delete
  */
-import { NextRequest, NextResponse } from 'next/server';
-import { withPermissionCheck } from '@cms/helpers/auth';
-import { WORKSPACE_ROLES } from '@cms/database/user';
-import { getEmailTemplateById, updateEmailTemplate, deleteEmailTemplate } from '@cms/database';
-import { prisma } from '@cms/database';
-import type { UpdateEmailTemplateInput } from '@cms/database';
+import { NextRequest, NextResponse } from "next/server";
+import { withPermissionCheck } from "@cms/helpers/auth";
+import { WORKSPACE_ROLES } from "@cms/database/user";
+import { getEmailTemplateById, updateEmailTemplate, deleteEmailTemplate } from "@cms/database";
+import { prisma } from "@cms/database";
+import type { UpdateEmailTemplateInput } from "@cms/database";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -16,11 +16,11 @@ async function handleGET(request: NextRequest, context: RouteContext): Promise<N
   try {
     const { id } = await context.params;
     const template = await getEmailTemplateById(prisma, id);
-    if (!template) return NextResponse.json({ success: false, message: 'Not found' }, { status: 404 });
+    if (!template) return NextResponse.json({ success: false, message: "Not found" }, { status: 404 });
     return NextResponse.json({ success: true, data: template });
   } catch (err) {
-    console.error('[email-templates/:id GET]', err);
-    return NextResponse.json({ success: false, message: 'Failed to get template' }, { status: 500 });
+    console.error("[email-templates/:id GET]", err);
+    return NextResponse.json({ success: false, message: "Failed to get template" }, { status: 500 });
   }
 }
 
@@ -30,16 +30,16 @@ async function handlePATCH(request: NextRequest, context: RouteContext): Promise
     const body = (await request.json()) as Partial<UpdateEmailTemplateInput & { design?: string }>;
 
     const updates: UpdateEmailTemplateInput = {};
-    if (body.name)    updates.name    = body.name;
+    if (body.name) updates.name = body.name;
     if (body.subject) updates.subject = body.subject;
-    if (body.design)  updates.design  = body.design;
-    if (body.html)    updates.html    = body.html;
+    if (body.design) updates.design = body.design;
+    if (body.html) updates.html = body.html;
 
     const template = await updateEmailTemplate(prisma, id, updates);
     return NextResponse.json({ success: true, data: template });
   } catch (err) {
-    console.error('[email-templates/:id PATCH]', err);
-    return NextResponse.json({ success: false, message: 'Failed to update template' }, { status: 500 });
+    console.error("[email-templates/:id PATCH]", err);
+    return NextResponse.json({ success: false, message: "Failed to update template" }, { status: 500 });
   }
 }
 
@@ -49,11 +49,19 @@ async function handleDELETE(request: NextRequest, context: RouteContext): Promis
     await deleteEmailTemplate(prisma, id);
     return NextResponse.json({ success: true });
   } catch (err) {
-    console.error('[email-templates/:id DELETE]', err);
-    return NextResponse.json({ success: false, message: 'Failed to delete template' }, { status: 500 });
+    console.error("[email-templates/:id DELETE]", err);
+    return NextResponse.json({ success: false, message: "Failed to delete template" }, { status: 500 });
   }
 }
 
-export const GET    = withPermissionCheck(handleGET,    [WORKSPACE_ROLES.OWNER, WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.MEMBER]);
-export const PATCH  = withPermissionCheck(handlePATCH,  [WORKSPACE_ROLES.OWNER, WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.MEMBER]);
-export const DELETE = withPermissionCheck(handleDELETE, [WORKSPACE_ROLES.OWNER, WORKSPACE_ROLES.ADMIN]);
+export const GET = withPermissionCheck(handleGET, [
+  WORKSPACE_ROLES.ADMIN,
+  WORKSPACE_ROLES.EDITOR,
+  WORKSPACE_ROLES.VIEWER,
+]);
+export const PATCH = withPermissionCheck(handlePATCH, [
+  WORKSPACE_ROLES.ADMIN,
+  WORKSPACE_ROLES.EDITOR,
+  WORKSPACE_ROLES.VIEWER,
+]);
+export const DELETE = withPermissionCheck(handleDELETE, [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]);
