@@ -9,7 +9,8 @@
     "./client": "@prisma/client",
     "./user": "./src/user/index.ts",
     "./assets": "./src/assets/index.ts",
-    "./asset/server": "./src/asset/server.ts"
+    "./asset/server": "./src/asset/server.ts",
+    "./api-key": "./src/api-key/index.ts"
   },
   "scripts": {
     "build": "prisma generate",
