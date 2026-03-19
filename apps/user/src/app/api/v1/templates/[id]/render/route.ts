@@ -52,7 +52,7 @@ export const POST = withApiKeyAuth(async (req, ctx, params) => {
       const { renderEmailTree, renderEmailTreeText } = await import("@/components/email-editor/ReactEmailRenderer");
       const designNodes = JSON.parse(template.design);
       // Apply variables to design nodes
-      const processedNodes = applyVariablesToNodes(designNodes, variables);
+      const processedNodes = applyVariablesToNodes(designNodes, variables) as Parameters<typeof renderEmailTree>[0];
       html = await renderEmailTree(processedNodes);
       text = await renderEmailTreeText(processedNodes);
     } catch {

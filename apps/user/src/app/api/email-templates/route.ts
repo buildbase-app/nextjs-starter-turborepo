@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
-import { listEmailTemplates } from "@cms/database";
+import { listEmailTemplates, createEmailTemplate } from "@cms/database";
 import { prisma } from "@cms/database";
 import type { CreateEmailTemplateInput } from "@cms/database";
 import slugify from "slugify";
@@ -43,10 +43,9 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
       html: "", // populated on export/send
       design: body.design ?? "[]",
       workspaceId: user.workspaceId,
-      createdById: user.userId,
     };
 
-    const template = await prisma.emailTemplate.create({ data: input });
+    const template = await createEmailTemplate(prisma, input, user.userId);
     return NextResponse.json({ success: true, data: template }, { status: 201 });
   } catch (err) {
     console.error("[email-templates POST]", err);
