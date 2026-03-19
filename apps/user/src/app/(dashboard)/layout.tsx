@@ -38,6 +38,17 @@ const menuItemsConfig = [
     ],
   },
   {
+    title: "Settings",
+    url: "#",
+    items: [
+      {
+        title: "Email Providers",
+        url: Routes.settingsEmailProviders,
+        iconName: "Settings",
+      },
+    ],
+  },
+  {
     title: "Account",
     url: "#",
     items: [

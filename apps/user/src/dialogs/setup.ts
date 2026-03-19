@@ -22,6 +22,9 @@ import {
   MEDIA_LIBRARY_DIALOG_KEYS,
 } from "@cms/dialog-manager/media-library";
 
+// Email Dialogs
+import { initializeEmailDialogs } from "@cms/components/email";
+
 /**
  * Setup dialogs for the user app
  * This function should be called once when the app initializes
@@ -46,6 +49,9 @@ export function setupUserDialogs() {
     dialogs,
     initializeCommon: true, // Initialize confirmation & alert dialogs
   });
+
+  // Initialize email dialogs (EmailProviderDialog, TestEmailDialog, etc.)
+  initializeEmailDialogs();
 }
 
 // Re-export dialog keys for convenience
