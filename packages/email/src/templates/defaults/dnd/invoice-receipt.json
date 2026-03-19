@@ -1,0 +1,304 @@
+{
+  "id": "root",
+  "type": "root",
+  "props": {
+    "backgroundColor": "#ffffff",
+    "fontFamily": "Arial, sans-serif",
+    "contentWidth": 600,
+    "subject": "Invoice #{{invoiceNumber}} — {{companyName}}",
+    "previewText": "Your invoice is ready for payment"
+  },
+  "children": [
+    {
+      "id": "section-header",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#ffffff",
+        "paddingTop": 40,
+        "paddingRight": 30,
+        "paddingBottom": 40,
+        "paddingLeft": 30,
+        "columns": 2
+      },
+      "children": [
+        {
+          "id": "col-company",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 15,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "heading-company",
+              "type": "heading",
+              "props": {
+                "level": 2,
+                "content": "{{companyName}}",
+                "fontSize": 24,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#1e293b",
+                "textAlign": "left",
+                "lineHeight": 1.2,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 10,
+                "paddingLeft": 0,
+                "linkColor": "#1e293b"
+              }
+            }
+          ]
+        },
+        {
+          "id": "col-invoice",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 15,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "text-invoice",
+              "type": "text",
+              "props": {
+                "content": "Invoice #{{invoiceNumber}}<br/>Date: {{invoiceDate}}",
+                "fontSize": 14,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#64748b",
+                "textAlign": "right",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#1e293b"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-divider",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#ffffff",
+        "paddingTop": 0,
+        "paddingRight": 30,
+        "paddingBottom": 20,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-divider",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "divider-1",
+              "type": "divider",
+              "props": {
+                "borderColor": "#e2e8f0",
+                "borderWidth": 1,
+                "borderStyle": "solid"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-items",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#ffffff",
+        "paddingTop": 20,
+        "paddingRight": 30,
+        "paddingBottom": 20,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-items",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "heading-items",
+              "type": "heading",
+              "props": {
+                "level": 3,
+                "content": "Order Details",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#1e293b",
+                "textAlign": "left",
+                "lineHeight": 1.2,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 15,
+                "paddingLeft": 0,
+                "linkColor": "#1e293b"
+              }
+            },
+            {
+              "id": "text-item1",
+              "type": "text",
+              "props": {
+                "content": "<strong>Item 1 - {{quantity1}} x ${{price1}}</strong><br/>{{description1}}<br/><br/><strong>Item 2 - {{quantity2}} x ${{price2}}</strong><br/>{{description2}}<br/><br/>",
+                "fontSize": 14,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#333333",
+                "textAlign": "left",
+                "lineHeight": 1.8,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 20,
+                "paddingLeft": 0,
+                "linkColor": "#1e293b"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-totals",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#f8fafc",
+        "paddingTop": 20,
+        "paddingRight": 30,
+        "paddingBottom": 20,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-totals",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "text-subtotal",
+              "type": "text",
+              "props": {
+                "content": "<strong>Subtotal:</strong> ${{subtotal}}<br/><strong>Tax:</strong> ${{tax}}<br/><strong style='font-size: 18px'>Total: ${{total}}</strong>",
+                "fontSize": 14,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#1e293b",
+                "textAlign": "right",
+                "lineHeight": 1.8,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#1e293b"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-footer",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#ffffff",
+        "paddingTop": 40,
+        "paddingRight": 30,
+        "paddingBottom": 30,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-footer",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "text-thanks",
+              "type": "text",
+              "props": {
+                "content": "Thank you for your business!",
+                "fontSize": 14,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#666666",
+                "textAlign": "center",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 10,
+                "paddingLeft": 0,
+                "linkColor": "#1e293b"
+              }
+            },
+            {
+              "id": "text-contact",
+              "type": "text",
+              "props": {
+                "content": "Questions? Contact support@{{domain}} or visit {{companyUrl}}",
+                "fontSize": 12,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#94a3b8",
+                "textAlign": "center",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#64748b"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

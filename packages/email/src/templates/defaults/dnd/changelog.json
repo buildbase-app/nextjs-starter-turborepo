@@ -1,0 +1,319 @@
+{
+  "id": "root",
+  "type": "root",
+  "props": {
+    "backgroundColor": "#ffffff",
+    "fontFamily": "Arial, sans-serif",
+    "contentWidth": 600,
+    "subject": "What's New in {{companyName}} — {{version}}",
+    "previewText": "Check out the latest features and improvements"
+  },
+  "children": [
+    {
+      "id": "section-header",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#7c3aed",
+        "paddingTop": 50,
+        "paddingRight": 30,
+        "paddingBottom": 50,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-header",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "heading-new",
+              "type": "heading",
+              "props": {
+                "level": 1,
+                "content": "What's New 🚀",
+                "fontSize": 32,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#ffffff",
+                "textAlign": "center",
+                "lineHeight": 1.2,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 10,
+                "paddingLeft": 0,
+                "linkColor": "#7c3aed"
+              }
+            },
+            {
+              "id": "text-version",
+              "type": "text",
+              "props": {
+                "content": "{{companyName}} {{version}}",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#e9d5ff",
+                "textAlign": "center",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#7c3aed"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-features",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#ffffff",
+        "paddingTop": 40,
+        "paddingRight": 30,
+        "paddingBottom": 20,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-features",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "heading-features",
+              "type": "heading",
+              "props": {
+                "level": 2,
+                "content": "New Features",
+                "fontSize": 24,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#1e293b",
+                "textAlign": "left",
+                "lineHeight": 1.2,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 20,
+                "paddingLeft": 0,
+                "linkColor": "#7c3aed"
+              }
+            },
+            {
+              "id": "text-feature1",
+              "type": "text",
+              "props": {
+                "content": "✨ <strong>Feature 1:</strong> {{featureName1}}<br/>{{featureDesc1}}<br/><br/>✨ <strong>Feature 2:</strong> {{featureName2}}<br/>{{featureDesc2}}<br/><br/>✨ <strong>Feature 3:</strong> {{featureName3}}<br/>{{featureDesc3}}",
+                "fontSize": 15,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#333333",
+                "textAlign": "left",
+                "lineHeight": 1.8,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 30,
+                "paddingLeft": 0,
+                "linkColor": "#7c3aed"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-improvements",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#f9f3ff",
+        "paddingTop": 30,
+        "paddingRight": 30,
+        "paddingBottom": 30,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-improvements",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "heading-improvements",
+              "type": "heading",
+              "props": {
+                "level": 3,
+                "content": "Improvements & Bug Fixes",
+                "fontSize": 18,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#1e293b",
+                "textAlign": "left",
+                "lineHeight": 1.2,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 15,
+                "paddingLeft": 0,
+                "linkColor": "#7c3aed"
+              }
+            },
+            {
+              "id": "text-improvements",
+              "type": "text",
+              "props": {
+                "content": "• {{improvement1}}<br/>• {{improvement2}}<br/>• {{improvement3}}<br/>• {{improvement4}}<br/>• {{improvement5}}",
+                "fontSize": 14,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#64748b",
+                "textAlign": "left",
+                "lineHeight": 1.8,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#7c3aed"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-cta",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#ffffff",
+        "paddingTop": 40,
+        "paddingRight": 30,
+        "paddingBottom": 40,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-cta",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "text-explore",
+              "type": "text",
+              "props": {
+                "content": "Ready to explore all the new possibilities?",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#333333",
+                "textAlign": "center",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 20,
+                "paddingLeft": 0,
+                "linkColor": "#7c3aed"
+              }
+            },
+            {
+              "id": "button-learn",
+              "type": "button",
+              "props": {
+                "content": "View Full Release Notes",
+                "href": "{{releaseNotesUrl}}",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#ffffff",
+                "backgroundColor": "#7c3aed",
+                "textAlign": "center",
+                "paddingTop": 15,
+                "paddingRight": 30,
+                "paddingBottom": 15,
+                "paddingLeft": 30,
+                "borderRadius": 5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-footer",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#f1f5f9",
+        "paddingTop": 30,
+        "paddingRight": 30,
+        "paddingBottom": 30,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-footer",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "text-footer",
+              "type": "text",
+              "props": {
+                "content": "The {{companyName}} Team",
+                "fontSize": 14,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#666666",
+                "textAlign": "center",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#7c3aed"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

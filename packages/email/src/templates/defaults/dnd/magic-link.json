@@ -1,0 +1,214 @@
+{
+  "id": "root",
+  "type": "root",
+  "props": {
+    "backgroundColor": "#ffffff",
+    "fontFamily": "Arial, sans-serif",
+    "contentWidth": 600,
+    "subject": "Your Login Link {{companyName}}",
+    "previewText": "Click the link to sign in without a password"
+  },
+  "children": [
+    {
+      "id": "section-1",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#6366f1",
+        "paddingTop": 40,
+        "paddingRight": 30,
+        "paddingBottom": 40,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-1",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "heading-title",
+              "type": "heading",
+              "props": {
+                "level": 1,
+                "content": "Sign In Instantly ✨",
+                "fontSize": 28,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#ffffff",
+                "textAlign": "center",
+                "lineHeight": 1.2,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#6366f1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-2",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#ffffff",
+        "paddingTop": 40,
+        "paddingRight": 30,
+        "paddingBottom": 40,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-2",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "text-greeting",
+              "type": "text",
+              "props": {
+                "content": "Hi {{email}},",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#333333",
+                "textAlign": "left",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 20,
+                "paddingLeft": 0,
+                "linkColor": "#6366f1"
+              }
+            },
+            {
+              "id": "text-intro",
+              "type": "text",
+              "props": {
+                "content": "Use the link below to sign in to your {{companyName}} account. No password needed!",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#333333",
+                "textAlign": "left",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 30,
+                "paddingLeft": 0,
+                "linkColor": "#6366f1"
+              }
+            },
+            {
+              "id": "button-login",
+              "type": "button",
+              "props": {
+                "content": "Sign In Now",
+                "href": "{{magicLink}}",
+                "fontSize": 16,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "bold",
+                "color": "#ffffff",
+                "backgroundColor": "#6366f1",
+                "textAlign": "center",
+                "paddingTop": 15,
+                "paddingRight": 30,
+                "paddingBottom": 15,
+                "paddingLeft": 30,
+                "borderRadius": 5
+              }
+            },
+            {
+              "id": "spacer-1",
+              "type": "spacer",
+              "props": {
+                "height": 30
+              }
+            },
+            {
+              "id": "text-note",
+              "type": "text",
+              "props": {
+                "content": "This link expires in 1 hour. If you didn't request a sign-in link, please disregard this email.",
+                "fontSize": 13,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#888888",
+                "textAlign": "left",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#6366f1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "section-3",
+      "type": "section",
+      "props": {
+        "backgroundColor": "#f8f8f8",
+        "paddingTop": 30,
+        "paddingRight": 30,
+        "paddingBottom": 30,
+        "paddingLeft": 30,
+        "columns": 1
+      },
+      "children": [
+        {
+          "id": "col-3",
+          "type": "column",
+          "props": {
+            "backgroundColor": "transparent",
+            "paddingTop": 0,
+            "paddingRight": 0,
+            "paddingBottom": 0,
+            "paddingLeft": 0,
+            "verticalAlign": "top"
+          },
+          "children": [
+            {
+              "id": "text-footer",
+              "type": "text",
+              "props": {
+                "content": "{{companyName}} Authentication",
+                "fontSize": 14,
+                "fontFamily": "Arial, sans-serif",
+                "fontWeight": "normal",
+                "color": "#666666",
+                "textAlign": "center",
+                "lineHeight": 1.6,
+                "paddingTop": 0,
+                "paddingRight": 0,
+                "paddingBottom": 0,
+                "paddingLeft": 0,
+                "linkColor": "#6366f1"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
