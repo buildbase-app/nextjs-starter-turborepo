@@ -43,4 +43,4 @@ export const ALL_DIALOG_KEYS = {
 export type AllDialogKey = (typeof ALL_DIALOG_KEYS)[keyof typeof ALL_DIALOG_KEYS];
 
 // Re-export for convenience
-export { COMMON_DIALOG_KEYS, MEDIA_LIBRARY_DIALOG_KEYS, CONTACT_DIALOG_KEYS };
+export { COMMON_DIALOG_KEYS, MEDIA_LIBRARY_DIALOG_KEYS };

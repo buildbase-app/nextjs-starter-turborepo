@@ -76,7 +76,7 @@ export function ContactsTable() {
         if (!res.ok) throw new Error(json.error ?? "Failed to add contact");
       },
       onSuccess: () => void fetchContacts(),
-    });
+    } as never);
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -49,7 +49,7 @@ export function ContactListsTable() {
         if (!res.ok) throw new Error(json.error ?? "Failed to create list");
       },
       onSuccess: () => void fetchLists(),
-    });
+    } as never);
   };
 
   const handleDelete = async (id: string, name: string) => {

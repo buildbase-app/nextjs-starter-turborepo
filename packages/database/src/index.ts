@@ -50,3 +50,6 @@ export * from "./campaign";
 
 // Export contact & contact-list service functions
 export * from "./contact";
+
+// Export workflow service functions
+export * from "./workflow";

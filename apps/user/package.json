@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@cms/api-helpers": "*",
+    "@cms/qstash": "*",
     "@cms/components": "*",
     "@cms/database": "*",
     "@cms/dialog-manager": "*",
@@ -33,6 +34,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@react-email/components": "0.0.31",
     "@react-email/render": "^1.0.5",
+    "@xyflow/react": "^12.10.1",
     "immer": "^10.1.1",
     "nanoid": "^5.1.5",
     "newrelic": "^12.0.0",
@@ -43,10 +45,10 @@
     "zustand": "^5.0.3"
   },
   "devDependencies": {
-    "@next/eslint-plugin-next": "^15.4.6",
     "@cms/eslint-config": "*",
     "@cms/tailwind-config": "*",
     "@cms/typescript-config": "*",
+    "@next/eslint-plugin-next": "^15.4.6",
     "@tailwindcss/container-queries": "^0.1.1",
     "@types/node": "^22.15.30",
     "@types/react": "^19.1.0",

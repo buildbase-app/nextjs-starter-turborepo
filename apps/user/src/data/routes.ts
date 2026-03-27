@@ -30,6 +30,8 @@ export const Routes = {
   campaigns: "/campaigns",
   contacts: "/contacts",
   contactLists: "/contact-lists",
+  workflows: "/workflows",
+  workflowsNew: "/workflows/new",
 
   /**
    * API routes

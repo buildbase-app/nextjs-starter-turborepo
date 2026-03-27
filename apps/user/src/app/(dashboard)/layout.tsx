@@ -45,6 +45,11 @@ const menuItemsConfig = [
         url: Routes.campaigns,
         iconName: "Megaphone",
       },
+      {
+        title: "Workflows",
+        url: Routes.workflows,
+        iconName: "GitFork",
+      },
     ],
   },
   {
