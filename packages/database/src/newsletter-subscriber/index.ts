@@ -21,6 +21,7 @@ export {
   listNewsletterSubscribers,
   getNewsletterSubscriberStats,
   getActiveNewsletterEmails,
+  getActiveNewsletterSubscribersForCampaign,
 } from "./list-newsletter-subscribers";
 
 // Update

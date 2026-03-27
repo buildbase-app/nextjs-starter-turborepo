@@ -1,45 +1,50 @@
 /**
  * API Key Management: /api/v1/api-keys
  *
- * These routes use session auth (not API key auth) since they manage keys.
+ * Uses session auth — workspaceId is taken from the authenticated user's session,
+ * not from a client-supplied header.
  *
- * GET  — List API keys for current workspace
- * POST — Create a new API key
- *
- * Task #282
+ * GET    — List API keys for the current workspace
+ * POST   — Create a new API key
+ * DELETE — Revoke an API key (id in query param)
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { withPermissionCheck } from "@cms/helpers/auth";
+import { WORKSPACE_ROLES } from "@cms/database/user";
 import { createApiKey, listApiKeys, revokeApiKey } from "@cms/database/api-key";
 
-// Note: These routes should be protected by session auth middleware.
-// For now, workspace ID comes from a header or session.
-// TODO: Wire into existing auth middleware when integrating.
+type AuthedRequest = NextRequest & { authenticatedUser?: { workspaceId?: string } };
 
-export async function GET(req: NextRequest) {
-  const workspaceId = req.headers.get("x-workspace-id");
-  if (!workspaceId) {
-    return NextResponse.json({ error: "Missing workspace ID" }, { status: 400 });
+async function handleGET(request: NextRequest): Promise<NextResponse> {
+  const user = (request as AuthedRequest).authenticatedUser;
+  if (!user?.workspaceId) {
+    return NextResponse.json({ error: "No workspace selected" }, { status: 400 });
   }
 
-  const keys = await listApiKeys(workspaceId);
+  const keys = await listApiKeys(user.workspaceId);
   return NextResponse.json({ data: keys });
 }
 
-export async function POST(req: NextRequest) {
-  const workspaceId = req.headers.get("x-workspace-id");
-  if (!workspaceId) {
-    return NextResponse.json({ error: "Missing workspace ID" }, { status: 400 });
+async function handlePOST(request: NextRequest): Promise<NextResponse> {
+  const user = (request as AuthedRequest).authenticatedUser;
+  if (!user?.workspaceId) {
+    return NextResponse.json({ error: "No workspace selected" }, { status: 400 });
   }
 
-  const body = await req.json();
+  const body = (await request.json()) as {
+    name?: string;
+    scopes?: string[];
+    rateLimitPerMinute?: number;
+  };
+
   if (!body.name) {
     return NextResponse.json({ error: "name is required" }, { status: 400 });
   }
 
   const result = await createApiKey({
     name: body.name,
-    workspaceId,
+    workspaceId: user.workspaceId,
     scopes: body.scopes,
     rateLimitPerMinute: body.rateLimitPerMinute,
   });
@@ -53,15 +58,26 @@ export async function POST(req: NextRequest) {
   );
 }
 
-export async function DELETE(req: NextRequest) {
-  const workspaceId = req.headers.get("x-workspace-id");
-  const url = new URL(req.url);
-  const id = url.searchParams.get("id");
-
-  if (!workspaceId || !id) {
-    return NextResponse.json({ error: "Missing workspace ID or key ID" }, { status: 400 });
+async function handleDELETE(request: NextRequest): Promise<NextResponse> {
+  const user = (request as AuthedRequest).authenticatedUser;
+  if (!user?.workspaceId) {
+    return NextResponse.json({ error: "No workspace selected" }, { status: 400 });
   }
 
-  await revokeApiKey(id, workspaceId);
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id");
+  if (!id) {
+    return NextResponse.json({ error: "Missing key ID" }, { status: 400 });
+  }
+
+  await revokeApiKey(id, user.workspaceId);
   return NextResponse.json({ message: "API key revoked" });
 }
+
+export const GET = withPermissionCheck(handleGET, [
+  WORKSPACE_ROLES.ADMIN,
+  WORKSPACE_ROLES.EDITOR,
+  WORKSPACE_ROLES.VIEWER,
+]);
+export const POST = withPermissionCheck(handlePOST, [WORKSPACE_ROLES.ADMIN]);
+export const DELETE = withPermissionCheck(handleDELETE, [WORKSPACE_ROLES.ADMIN]);

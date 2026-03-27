@@ -25,6 +25,13 @@ export const Routes = {
   dashboard: "/",
   profile: "/profile",
   assets: "/assets",
+  emailTemplates: "/email-templates",
+  settingsEmailProviders: "/settings/email-providers",
+  campaigns: "/campaigns",
+  contacts: "/contacts",
+  contactLists: "/contact-lists",
+  workflows: "/workflows",
+  workflowsNew: "/workflows/new",
 
   /**
    * API routes

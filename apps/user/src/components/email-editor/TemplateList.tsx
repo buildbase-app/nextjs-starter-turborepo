@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Mail, Trash2, Copy, Pencil, Loader2 } from "lucide-react";
+import { Plus, Mail, Trash2, Copy, Pencil, Loader2, Megaphone } from "lucide-react";
+import { Button } from "@cms/ui/components/ui/button";
+import { StarterTemplatesDialog } from "./StarterTemplatesDialog";
 
 interface TemplateItem {
   id: string;
@@ -11,6 +13,7 @@ interface TemplateItem {
   category: string;
   updatedAt: string;
   isActive: boolean;
+  html?: string;
 }
 
 export function TemplateList() {
@@ -18,6 +21,7 @@ export function TemplateList() {
   const [templates, setTemplates] = useState<TemplateItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showStarterDialog, setShowStarterDialog] = useState(false);
 
   const fetchTemplates = useCallback(async () => {
     setLoading(true);
@@ -26,7 +30,7 @@ export function TemplateList() {
       const res = await fetch("/api/email-templates");
       const json = await res.json();
       if (json.success) {
-        setTemplates(json.data ?? []);
+        setTemplates(json.data?.data ?? []);
       } else {
         setError(json.message ?? "Failed to load templates");
       }
@@ -41,41 +45,47 @@ export function TemplateList() {
     void fetchTemplates();
   }, [fetchTemplates]);
 
-  const handleCreate = async () => {
-    try {
-      const res = await fetch("/api/email-templates", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: "Untitled email" }),
-      });
-      const json = await res.json();
-      if (json.success && json.data?.id) {
-        router.push(`/email-templates/${json.data.id}`);
+  const createBlank = useCallback(
+    async (design?: unknown, name?: string) => {
+      try {
+        const res = await fetch("/api/email-templates", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: name ?? "Untitled email",
+            design: design ? JSON.stringify(design) : "[]",
+          }),
+        });
+        const json = await res.json();
+        if (json.success && json.data?.id) {
+          router.push(`/email-templates/${json.data.id}`);
+        }
+      } catch {
+        /* swallow */
       }
-    } catch {
-      /* swallow */
-    }
-  };
+    },
+    [router]
+  );
+
+  const handleStarterSelect = useCallback(
+    (design: unknown, name: string) => {
+      setShowStarterDialog(false);
+      void createBlank(design, name);
+    },
+    [createBlank]
+  );
 
   const handleDuplicate = async (t: TemplateItem) => {
     try {
-      // Fetch full template to get design
       const full = await fetch(`/api/email-templates/${t.id}`).then(r => r.json());
       if (!full.success) return;
-
       const res = await fetch("/api/email-templates", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: `${t.name} (copy)`,
-          subject: t.subject,
-          design: full.data.design,
-        }),
+        body: JSON.stringify({ name: `${t.name} (copy)`, subject: t.subject, design: full.data.design }),
       });
       const json = await res.json();
-      if (json.success) {
-        void fetchTemplates();
-      }
+      if (json.success) void fetchTemplates();
     } catch {
       /* swallow */
     }
@@ -93,8 +103,8 @@ export function TemplateList() {
 
   if (loading) {
     return (
-      <div style={{ padding: 64, textAlign: "center", color: "#94A3B8" }}>
-        <Loader2 size={24} style={{ animation: "spin 1s linear infinite", margin: "0 auto 12px", display: "block" }} />
+      <div className="text-muted-foreground flex items-center justify-center gap-2 py-24">
+        <Loader2 className="h-5 w-5 animate-spin" />
         Loading templates…
       </div>
     );
@@ -102,195 +112,171 @@ export function TemplateList() {
 
   if (error) {
     return (
-      <div style={{ padding: 32, textAlign: "center", color: "#ef4444" }}>
-        <p>{error}</p>
-        <button onClick={fetchTemplates} style={retryBtnStyle}>
+      <div className="py-16 text-center">
+        <p className="text-destructive mb-4">{error}</p>
+        <Button variant="outline" onClick={fetchTemplates}>
           Retry
-        </button>
+        </Button>
       </div>
     );
   }
 
   return (
-    <div style={{ padding: 32, maxWidth: 1000, margin: "0 auto" }}>
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 32 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0, color: "#F8FAFC" }}>Email Templates</h1>
-          <p style={{ fontSize: 14, color: "#94A3B8", marginTop: 4 }}>
-            {templates.length} template{templates.length !== 1 ? "s" : ""}
-          </p>
+    <>
+      <div className="p-6 md:p-8">
+        {/* Header */}
+        <div className="mb-8 flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold">Email Templates</h1>
+            <p className="text-muted-foreground mt-1 text-sm">
+              {templates.length} template{templates.length !== 1 ? "s" : ""}
+            </p>
+          </div>
+          <Button onClick={() => setShowStarterDialog(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            New template
+          </Button>
         </div>
-        <button onClick={handleCreate} style={createBtnStyle}>
-          <Plus size={16} /> New template
-        </button>
+
+        {templates.length === 0 ? (
+          <div className="rounded-xl border-2 border-dashed py-20 text-center">
+            <Mail className="text-muted-foreground/40 mx-auto mb-4 h-10 w-10" />
+            <p className="mb-1 font-medium">No templates yet</p>
+            <p className="text-muted-foreground mb-6 text-sm">Create your first email template to get started</p>
+            <Button onClick={() => setShowStarterDialog(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Create template
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {templates.map(t => (
+              <TemplateCard
+                key={t.id}
+                template={t}
+                onEdit={() => router.push(`/email-templates/${t.id}`)}
+                onDuplicate={() => void handleDuplicate(t)}
+                onDelete={() => void handleDelete(t.id)}
+                onCreateCampaign={() =>
+                  router.push(`/campaigns/new?templateId=${t.id}&subject=${encodeURIComponent(t.subject ?? "")}`)
+                }
+              />
+            ))}
+          </div>
+        )}
       </div>
 
-      {templates.length === 0 ? (
-        /* Empty state */
-        <div
-          style={{
-            border: "2px dashed #1E293B",
-            borderRadius: 12,
-            padding: 64,
-            textAlign: "center",
-            color: "#475569",
-          }}
-        >
-          <Mail size={36} style={{ margin: "0 auto 12px", display: "block", color: "#334155" }} />
-          <p style={{ fontSize: 15, fontWeight: 500, color: "#94A3B8", margin: "0 0 8px" }}>No templates yet</p>
-          <p style={{ fontSize: 13, margin: "0 0 20px" }}>Create your first email template to get started</p>
-          <button onClick={handleCreate} style={secondaryBtnStyle}>
-            <Plus size={14} /> Create template
-          </button>
-        </div>
-      ) : (
-        /* Template grid */
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 16 }}>
-          {templates.map(t => (
-            <div
-              key={t.id}
-              style={{
-                background: "#111118",
-                border: "1px solid #1E293B",
-                borderRadius: 12,
-                overflow: "hidden",
-                transition: "border-color 0.15s",
-                cursor: "pointer",
-              }}
-              onClick={() => router.push(`/email-templates/${t.id}`)}
-              onMouseEnter={e => (e.currentTarget.style.borderColor = "#6366F1")}
-              onMouseLeave={e => (e.currentTarget.style.borderColor = "#1E293B")}
-            >
-              {/* Preview placeholder */}
-              <div
-                style={{
-                  height: 120,
-                  background: "#0A0A0F",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Mail size={28} style={{ color: "#1E293B" }} />
-              </div>
-
-              <div style={{ padding: "12px 16px" }}>
-                <h3
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 600,
-                    color: "#F8FAFC",
-                    margin: 0,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {t.name}
-                </h3>
-                {t.subject && (
-                  <p
-                    style={{
-                      fontSize: 12,
-                      color: "#64748B",
-                      margin: "4px 0 0",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {t.subject}
-                  </p>
-                )}
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 10 }}>
-                  <span style={{ fontSize: 11, color: "#475569" }}>{new Date(t.updatedAt).toLocaleDateString()}</span>
-                  <div style={{ display: "flex", gap: 4 }}>
-                    <button
-                      onClick={e => {
-                        e.stopPropagation();
-                        router.push(`/email-templates/${t.id}`);
-                      }}
-                      title="Edit"
-                      style={actionBtnStyle}
-                    >
-                      <Pencil size={12} />
-                    </button>
-                    <button
-                      onClick={e => {
-                        e.stopPropagation();
-                        void handleDuplicate(t);
-                      }}
-                      title="Duplicate"
-                      style={actionBtnStyle}
-                    >
-                      <Copy size={12} />
-                    </button>
-                    <button
-                      onClick={e => {
-                        e.stopPropagation();
-                        void handleDelete(t.id);
-                      }}
-                      title="Delete"
-                      style={{ ...actionBtnStyle, color: "#ef4444" }}
-                    >
-                      <Trash2 size={12} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+      {showStarterDialog && (
+        <StarterTemplatesDialog onSelect={handleStarterSelect} onClose={() => setShowStarterDialog(false)} />
       )}
+    </>
+  );
+}
+
+// ─── Template card ────────────────────────────────────────────────────────────
+
+interface TemplateCardProps {
+  template: TemplateItem;
+  onEdit: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+  onCreateCampaign: () => void;
+}
+
+function TemplateCard({ template, onEdit, onDuplicate, onDelete, onCreateCampaign }: TemplateCardProps) {
+  return (
+    <div
+      className="bg-card group cursor-pointer overflow-hidden rounded-xl border transition-colors hover:border-violet-500"
+      onClick={onEdit}
+    >
+      {/* Thumbnail */}
+      <TemplateThumbnail html={template.html} />
+
+      {/* Info */}
+      <div className="p-3">
+        <h3 className="truncate text-sm font-semibold">{template.name}</h3>
+        {template.subject && <p className="text-muted-foreground mt-0.5 truncate text-xs">{template.subject}</p>}
+        <div className="mt-2 flex items-center justify-between">
+          <span className="text-muted-foreground text-xs">{new Date(template.updatedAt).toLocaleDateString()}</span>
+          <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+            <button
+              onClick={e => {
+                e.stopPropagation();
+                onEdit();
+              }}
+              title="Edit"
+              className="text-muted-foreground hover:text-foreground rounded p-1 transition-colors"
+            >
+              <Pencil className="h-3 w-3" />
+            </button>
+            <button
+              onClick={e => {
+                e.stopPropagation();
+                onDuplicate();
+              }}
+              title="Duplicate"
+              className="text-muted-foreground hover:text-foreground rounded p-1 transition-colors"
+            >
+              <Copy className="h-3 w-3" />
+            </button>
+            <button
+              onClick={e => {
+                e.stopPropagation();
+                onCreateCampaign();
+              }}
+              title="Create campaign from this template"
+              className="text-muted-foreground hover:text-foreground rounded p-1 transition-colors"
+            >
+              <Megaphone className="h-3 w-3" />
+            </button>
+            <button
+              onClick={e => {
+                e.stopPropagation();
+                onDelete();
+              }}
+              title="Delete"
+              className="text-muted-foreground hover:text-destructive rounded p-1 transition-colors"
+            >
+              <Trash2 className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
-const createBtnStyle: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 8,
-  background: "#6366F1",
-  color: "#fff",
-  padding: "10px 18px",
-  borderRadius: 8,
-  fontSize: 13,
-  fontWeight: 600,
-  border: "none",
-  cursor: "pointer",
-};
+// ─── Thumbnail ────────────────────────────────────────────────────────────────
 
-const secondaryBtnStyle: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 6,
-  background: "#1A1A24",
-  color: "#94A3B8",
-  padding: "8px 16px",
-  borderRadius: 8,
-  fontSize: 13,
-  border: "1px solid #1E293B",
-  cursor: "pointer",
-};
+function TemplateThumbnail({ html }: { html?: string }) {
+  if (!html) {
+    return (
+      <div className="bg-muted flex h-36 items-center justify-center">
+        <Mail className="text-muted-foreground/30 h-8 w-8" />
+      </div>
+    );
+  }
 
-const actionBtnStyle: React.CSSProperties = {
-  background: "none",
-  border: "none",
-  color: "#64748B",
-  padding: 4,
-  borderRadius: 4,
-  cursor: "pointer",
-  display: "flex",
-  alignItems: "center",
-};
+  const SCALE = 0.45;
+  const PREVIEW_HEIGHT = 144; // h-36
+  const IFRAME_W = 600;
+  const IFRAME_H = Math.round(PREVIEW_HEIGHT / SCALE);
 
-const retryBtnStyle: React.CSSProperties = {
-  background: "#6366F1",
-  color: "#fff",
-  border: "none",
-  padding: "8px 16px",
-  borderRadius: 8,
-  cursor: "pointer",
-  marginTop: 12,
-};
+  return (
+    <div className="relative h-36 overflow-hidden bg-white">
+      <iframe
+        srcDoc={html}
+        sandbox=""
+        title="Email preview"
+        style={{
+          width: IFRAME_W,
+          height: IFRAME_H,
+          border: "none",
+          transform: `scale(${SCALE})`,
+          transformOrigin: "top left",
+          pointerEvents: "none",
+        }}
+      />
+    </div>
+  );
+}

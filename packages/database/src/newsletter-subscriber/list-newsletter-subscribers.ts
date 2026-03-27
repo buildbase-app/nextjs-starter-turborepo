@@ -115,3 +115,20 @@ export async function getActiveNewsletterEmails(prisma: PrismaClient, workspaceI
 
   return subscribers.map(s => s.email);
 }
+
+/**
+ * Get all active subscribers with email + metadata for campaign recipient import.
+ */
+export async function getActiveNewsletterSubscribersForCampaign(
+  prisma: PrismaClient,
+  workspaceId: string
+): Promise<{ email: string; metadata: Record<string, unknown> | null }[]> {
+  const subscribers = await prisma.newsletterSubscriber.findMany({
+    where: { workspaceId, status: "ACTIVE" },
+    select: { email: true, metadata: true },
+  });
+  return subscribers.map(s => ({
+    email: s.email,
+    metadata: (s.metadata as Record<string, unknown>) ?? null,
+  }));
+}

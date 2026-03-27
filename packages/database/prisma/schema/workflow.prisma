@@ -1,0 +1,71 @@
+// Workflow automation models
+
+enum WorkflowAssignmentStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum WorkflowExecutionStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+model Workflow {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  workspaceId String   @db.ObjectId
+  name        String
+  description String?
+  flow        Json
+  isActive    Boolean  @default(true)
+  createdById String?  @db.ObjectId
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  assignments WorkflowAssignment[]
+
+  @@index([workspaceId])
+  @@map("workflows")
+}
+
+model WorkflowAssignment {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  workspaceId String   @db.ObjectId
+  workflowId  String   @db.ObjectId
+  userEmail   String
+  userName    String?
+  status      WorkflowAssignmentStatus @default(ACTIVE)
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+
+  workflow   Workflow            @relation(fields: [workflowId], references: [id])
+  executions WorkflowExecution[]
+
+  @@index([workspaceId])
+  @@index([workflowId])
+  @@index([status])
+  @@map("workflow_assignments")
+}
+
+model WorkflowExecution {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  workspaceId  String   @db.ObjectId
+  assignmentId String   @db.ObjectId
+  stepIndex    Int
+  stepName     String?
+  templateId   String?  @db.ObjectId
+  scheduledAt  DateTime
+  sentAt       DateTime?
+  status       WorkflowExecutionStatus @default(PENDING)
+  errorMessage String?
+
+  assignment WorkflowAssignment @relation(fields: [assignmentId], references: [id])
+
+  @@index([workspaceId])
+  @@index([assignmentId])
+  @@index([status, scheduledAt])
+  @@map("workflow_executions")
+}

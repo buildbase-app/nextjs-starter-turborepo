@@ -1,0 +1,55 @@
+// Contact & ContactList models — workspace-scoped reusable audience management
+
+model Contact {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  workspaceId String    @db.ObjectId
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+
+  email String
+  name  String?
+
+  // Custom fields (company, phone, any CSV column, etc.) — used as {{variable}} in templates
+  metadata Json?
+
+  // List memberships
+  listMemberships ContactListMember[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([workspaceId, email])
+  @@index([workspaceId])
+  @@map("contacts")
+}
+
+model ContactList {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  workspaceId String    @db.ObjectId
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+
+  name        String
+  description String?
+
+  members ContactListMember[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([workspaceId])
+  @@map("contact_lists")
+}
+
+model ContactListMember {
+  id        String      @id @default(auto()) @map("_id") @db.ObjectId
+  listId    String      @db.ObjectId
+  list      ContactList @relation(fields: [listId], references: [id])
+  contactId String      @db.ObjectId
+  contact   Contact     @relation(fields: [contactId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([listId, contactId])
+  @@index([listId])
+  @@index([contactId])
+  @@map("contact_list_members")
+}

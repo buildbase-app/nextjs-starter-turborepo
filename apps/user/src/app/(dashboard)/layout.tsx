@@ -16,6 +16,43 @@ const menuItemsConfig = [
     ],
   },
   {
+    title: "Audience",
+    url: "#",
+    items: [
+      {
+        title: "Contacts",
+        url: Routes.contacts,
+        iconName: "Users",
+      },
+      {
+        title: "Contact Lists",
+        url: Routes.contactLists,
+        iconName: "List",
+      },
+    ],
+  },
+  {
+    title: "Email",
+    url: "#",
+    items: [
+      {
+        title: "Email Templates",
+        url: Routes.emailTemplates,
+        iconName: "Mail",
+      },
+      {
+        title: "Campaigns",
+        url: Routes.campaigns,
+        iconName: "Megaphone",
+      },
+      {
+        title: "Workflows",
+        url: Routes.workflows,
+        iconName: "GitFork",
+      },
+    ],
+  },
+  {
     title: "Content",
     url: "#",
     items: [
@@ -23,6 +60,17 @@ const menuItemsConfig = [
         title: "Media Library",
         url: Routes.assets,
         iconName: "Image",
+      },
+    ],
+  },
+  {
+    title: "Settings",
+    url: "#",
+    items: [
+      {
+        title: "Email Providers",
+        url: Routes.settingsEmailProviders,
+        iconName: "Settings",
       },
     ],
   },

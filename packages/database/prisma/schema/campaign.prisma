@@ -1,0 +1,106 @@
+// Campaign models — workspace-scoped email marketing campaigns
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  FAILED
+  PAUSED
+  CANCELED
+}
+
+enum CampaignTrackingType {
+  NONE
+  OPENS
+  CLICKS
+  ALL
+}
+
+enum CampaignRecipientStatus {
+  PENDING
+  SENT
+  FAILED
+  BOUNCED
+}
+
+model Campaign {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  // Workspace scoping
+  workspaceId String    @db.ObjectId
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+
+  // Campaign details
+  name     String
+  subject  String
+  fromName String?
+  replyTo  String?
+
+  // Template reference
+  templateId String? @db.ObjectId
+
+  // Config
+  status       CampaignStatus       @default(DRAFT)
+  trackingType CampaignTrackingType @default(ALL)
+
+  // Scheduling
+  scheduledAt DateTime?
+  sentAt      DateTime?
+
+  // Metrics (denormalized for fast reads)
+  totalRecipients Int @default(0)
+  sentCount       Int @default(0)
+  failedCount     Int @default(0)
+  openCount        Int @default(0)
+  clickCount       Int @default(0)
+  unsubscribeCount Int @default(0)
+
+  // Relations
+  recipients CampaignRecipient[]
+
+  // Audit
+  createdById String?  @db.ObjectId
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([workspaceId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("campaigns")
+}
+
+model CampaignRecipient {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  // Campaign reference
+  campaignId String   @db.ObjectId
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+
+  // Workspace scoping (redundant but avoids join for scoping checks)
+  workspaceId String @db.ObjectId
+
+  // Recipient info
+  email String
+  name  String?
+
+  // Status
+  status CampaignRecipientStatus @default(PENDING)
+
+  // Tracking
+  trackingId     String?   @unique // Links to SentEmail.trackingId for event correlation
+  openedAt       DateTime?
+  clickedAt      DateTime?
+  sentAt         DateTime?
+  unsubscribedAt DateTime?
+
+  // Additional data (CSV columns, subscriber metadata, etc.)
+  metadata Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([campaignId])
+  @@index([campaignId, status])
+  @@index([workspaceId])
+  @@map("campaign_recipients")
+}

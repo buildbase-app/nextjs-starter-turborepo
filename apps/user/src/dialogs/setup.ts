@@ -22,6 +22,14 @@ import {
   MEDIA_LIBRARY_DIALOG_KEYS,
 } from "@cms/dialog-manager/media-library";
 
+// Contact Dialogs
+import { AddContactDialog } from "./contacts/AddContactDialog";
+import { CreateContactListDialog } from "./contacts/CreateContactListDialog";
+import { CONTACT_DIALOG_KEYS } from "./constants";
+
+// Email Dialogs
+import { initializeEmailDialogs } from "@cms/components/email";
+
 /**
  * Setup dialogs for the user app
  * This function should be called once when the app initializes
@@ -40,12 +48,18 @@ export function setupUserDialogs() {
     [MEDIA_LIBRARY_DIALOG_KEYS.MOVE_ASSET]: MoveAssetDialog,
     [MEDIA_LIBRARY_DIALOG_KEYS.MEDIA_UPLOAD]: MediaUploadDialog,
     [MEDIA_LIBRARY_DIALOG_KEYS.ASSET_PREVIEW]: AssetPreviewDialog,
+    // Contact dialogs
+    [CONTACT_DIALOG_KEYS.ADD_CONTACT]: AddContactDialog,
+    [CONTACT_DIALOG_KEYS.CREATE_CONTACT_LIST]: CreateContactListDialog,
   } as unknown as DialogComponentMap;
 
   setupAppDialogs({
     dialogs,
     initializeCommon: true, // Initialize confirmation & alert dialogs
   });
+
+  // Initialize email dialogs (EmailProviderDialog, TestEmailDialog, etc.)
+  initializeEmailDialogs();
 }
 
 // Re-export dialog keys for convenience

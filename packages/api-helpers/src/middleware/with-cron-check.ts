@@ -103,8 +103,10 @@ export function withCronCheck(
       cacheService = defaultCacheService,
     } = options || {};
 
-    // Get cron secret from header
-    const providedSecret = req.headers.get(headerName);
+    // Get cron secret from header — check custom header first, then Vercel's Authorization: Bearer <secret>
+    const rawHeader = req.headers.get(headerName);
+    const authHeader = req.headers.get("authorization");
+    const providedSecret = rawHeader ?? (authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null);
     const expectedSecret = cronSecret || getCronSecret();
 
     // Validate cron secret
