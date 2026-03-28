@@ -20,6 +20,7 @@ describe("EMAIL_TEMPLATES", () => {
 
     it("should have newsletter templates", () => {
       expect(EMAIL_TEMPLATES).toHaveProperty("NEWSLETTER_WELCOME");
+      expect(EMAIL_TEMPLATES).toHaveProperty("NEWSLETTER_CONFIRMATION");
       expect(EMAIL_TEMPLATES).toHaveProperty("NEWSLETTER_UNSUBSCRIBE");
       expect(EMAIL_TEMPLATES).toHaveProperty("NEWSLETTER_ADMIN_NOTIFICATION");
     });
@@ -33,6 +34,10 @@ describe("EMAIL_TEMPLATES", () => {
   describe("values", () => {
     it("NEWSLETTER_WELCOME should be newsletter-welcome", () => {
       expect(EMAIL_TEMPLATES.NEWSLETTER_WELCOME).toBe("newsletter-welcome");
+    });
+
+    it("NEWSLETTER_CONFIRMATION should be newsletter-confirmation", () => {
+      expect(EMAIL_TEMPLATES.NEWSLETTER_CONFIRMATION).toBe("newsletter-confirmation");
     });
 
     it("NEWSLETTER_UNSUBSCRIBE should be newsletter-unsubscribe", () => {
@@ -82,6 +87,7 @@ describe("ALL_EMAIL_TEMPLATE_SLUGS", () => {
 
   it("should contain all template slugs", () => {
     expect(ALL_EMAIL_TEMPLATE_SLUGS).toContain("newsletter-welcome");
+    expect(ALL_EMAIL_TEMPLATE_SLUGS).toContain("newsletter-confirmation");
     expect(ALL_EMAIL_TEMPLATE_SLUGS).toContain("newsletter-unsubscribe");
     expect(ALL_EMAIL_TEMPLATE_SLUGS).toContain("newsletter-admin-notification");
     expect(ALL_EMAIL_TEMPLATE_SLUGS).toContain("contact-confirmation");
@@ -105,6 +111,10 @@ describe("isValidTemplateSlug", () => {
   describe("valid slugs", () => {
     it("should return true for newsletter-welcome", () => {
       expect(isValidTemplateSlug("newsletter-welcome")).toBe(true);
+    });
+
+    it("should return true for newsletter-confirmation", () => {
+      expect(isValidTemplateSlug("newsletter-confirmation")).toBe(true);
     });
 
     it("should return true for newsletter-unsubscribe", () => {
@@ -186,7 +196,7 @@ describe("Use Cases", () => {
       slugList.push(slug);
     }
 
-    expect(slugList.length).toBe(5);
+    expect(slugList.length).toBe(6);
   });
 
   it("should support using constants for template lookup", () => {

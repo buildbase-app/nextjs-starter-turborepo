@@ -31,6 +31,7 @@ export async function createNewsletterSubscriber(
   if (existing) {
     // If previously unsubscribed, resubscribe
     if (existing.status === "UNSUBSCRIBED") {
+      const confirmToken = data.requireConfirmation ? generateConfirmToken() : null;
       const updated = await prisma.newsletterSubscriber.update({
         where: { id: existing.id },
         data: {
@@ -43,7 +44,22 @@ export async function createNewsletterSubscriber(
           ...(data.utmSource && { utmSource: data.utmSource }),
           ...(data.utmMedium && { utmMedium: data.utmMedium }),
           ...(data.utmCampaign && { utmCampaign: data.utmCampaign }),
+          // Reset confirmation state when requireConfirmation is true
+          ...(data.requireConfirmation && {
+            confirmToken,
+            isConfirmed: false,
+            confirmedAt: null,
+          }),
         },
+      });
+      return { subscriber: updated, isNew: false };
+    }
+    // If active but unconfirmed and requireConfirmation, regenerate token
+    if (data.requireConfirmation && !existing.isConfirmed) {
+      const confirmToken = generateConfirmToken();
+      const updated = await prisma.newsletterSubscriber.update({
+        where: { id: existing.id },
+        data: { confirmToken },
       });
       return { subscriber: updated, isNew: false };
     }

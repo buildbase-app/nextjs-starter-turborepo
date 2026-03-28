@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     const utmMedium = url.searchParams.get("utm_medium") || undefined;
     const utmCampaign = url.searchParams.get("utm_campaign") || undefined;
 
-    // Save to database
+    // Save to database with double opt-in
     const { subscriber, isNew } = await createNewsletterSubscriber(prisma, {
       email: data.email,
       source: "website",
@@ -43,34 +43,52 @@ export async function POST(request: NextRequest) {
       utmSource,
       utmMedium,
       utmCampaign,
+      requireConfirmation: true,
     });
 
     console.log("[Newsletter API] Subscriber created/found:", {
       email: subscriber.email,
       isNew,
+      isConfirmed: subscriber.isConfirmed,
       id: subscriber.id,
     });
+
+    // Already confirmed — nothing more to do
+    if (!isNew && subscriber.isConfirmed) {
+      return NextResponse.json(
+        {
+          success: true,
+          message: "You are already subscribed to our newsletter",
+        },
+        { status: 200 }
+      );
+    }
 
     // Initialize email service
     await initEmail();
 
-    // Send welcome email to subscriber
+    // Build confirmation URL
+    const baseUrl = env.NEXT_PUBLIC_PUBLIC_APP_URL || "";
+    const confirmationUrl = `${baseUrl}/api/public/newsletter/confirm?token=${subscriber.confirmToken}`;
+
+    // Send confirmation email (new subscriber or unconfirmed re-subscriber)
     try {
-      await EmailService.sendTemplate(EMAIL_TEMPLATES.NEWSLETTER_WELCOME, {
+      await EmailService.sendTemplate(EMAIL_TEMPLATES.NEWSLETTER_CONFIRMATION, {
         to: subscriber.email,
         variables: {
           email: subscriber.email,
           companyName: env.COMPANY_NAME || "Our Company",
-          siteUrl: env.NEXT_PUBLIC_PUBLIC_APP_URL || "#",
+          confirmationUrl,
+          siteUrl: baseUrl || "#",
         },
       });
-      console.log("[Newsletter API] Welcome email sent to:", subscriber.email);
+      console.log("[Newsletter API] Confirmation email sent to:", subscriber.email);
     } catch (emailError) {
       // Log but don't fail the subscription
-      console.error("[Newsletter API] Failed to send welcome email:", emailError);
+      console.error("[Newsletter API] Failed to send confirmation email:", emailError);
     }
 
-    // Send admin notification (optional - only if ADMIN_EMAIL is set)
+    // Send admin notification for new subscribers
     const adminEmail = env.ADMIN_EMAIL;
     if (adminEmail && isNew) {
       try {
@@ -92,9 +110,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        message: isNew
-          ? "Successfully subscribed to newsletter"
-          : "You are already subscribed to our newsletter",
+        message: "Please check your email to confirm your subscription",
       },
       { status: 200 }
     );
@@ -110,4 +126,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-

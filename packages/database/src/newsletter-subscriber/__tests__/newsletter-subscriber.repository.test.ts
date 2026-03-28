@@ -187,6 +187,68 @@ describe("Newsletter Subscriber Repository", () => {
         }),
       });
     });
+
+    it("should regenerate confirmToken for existing active unconfirmed subscriber when requireConfirmation is true", async () => {
+      const unconfirmedSubscriber = {
+        ...mockSubscriber,
+        isConfirmed: false,
+        confirmedAt: null,
+        confirmToken: "old-token",
+      };
+      const updatedSubscriber = { ...unconfirmedSubscriber, confirmToken: "new-token" };
+
+      vi.mocked(mockPrisma.newsletterSubscriber.findUnique).mockResolvedValue(unconfirmedSubscriber);
+      vi.mocked(mockPrisma.newsletterSubscriber.update).mockResolvedValue(updatedSubscriber);
+
+      const result = await createNewsletterSubscriber(mockPrisma, {
+        email: mockEmail,
+        requireConfirmation: true,
+      });
+
+      expect(mockPrisma.newsletterSubscriber.update).toHaveBeenCalledWith({
+        where: { id: mockSubscriberId },
+        data: { confirmToken: expect.any(String) },
+      });
+      expect(result.isNew).toBe(false);
+      expect(result.subscriber.isConfirmed).toBe(false);
+    });
+
+    it("should resubscribe unsubscribed user with new confirmToken when requireConfirmation is true", async () => {
+      const unsubscribedSubscriber = {
+        ...mockSubscriber,
+        status: "UNSUBSCRIBED" as const,
+        unsubscribedAt: new Date(),
+        isConfirmed: true,
+      };
+      const resubscribedSubscriber = {
+        ...mockSubscriber,
+        status: "ACTIVE" as const,
+        unsubscribedAt: null,
+        isConfirmed: false,
+        confirmedAt: null,
+        confirmToken: "new-token",
+      };
+
+      vi.mocked(mockPrisma.newsletterSubscriber.findUnique).mockResolvedValue(unsubscribedSubscriber);
+      vi.mocked(mockPrisma.newsletterSubscriber.update).mockResolvedValue(resubscribedSubscriber);
+
+      const result = await createNewsletterSubscriber(mockPrisma, {
+        email: mockEmail,
+        requireConfirmation: true,
+      });
+
+      expect(mockPrisma.newsletterSubscriber.update).toHaveBeenCalledWith({
+        where: { id: mockSubscriberId },
+        data: expect.objectContaining({
+          status: "ACTIVE",
+          unsubscribedAt: null,
+          isConfirmed: false,
+          confirmedAt: null,
+          confirmToken: expect.any(String),
+        }),
+      });
+      expect(result.isNew).toBe(false);
+    });
   });
 
   describe("getNewsletterSubscriberById", () => {
