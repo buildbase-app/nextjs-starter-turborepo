@@ -139,6 +139,10 @@ export interface SendEmailOptions {
   // Provider selection
   /** Use specific provider by ID (default: use default provider) */
   providerId?: string;
+
+  // Compliance
+  /** Email category for opt-out checking (transactional emails bypass unsubscribedAll) */
+  category?: "marketing" | "transactional" | "newsletter" | "notifications";
 }
 
 /**

@@ -4,6 +4,7 @@
  */
 
 import { randomUUID } from "crypto";
+import { env } from "@cms/env";
 import type { PrismaClient } from "@cms/database";
 import { createSentEmail, updateSentEmailByTrackingId } from "@cms/database";
 import type { SendEmailOptions, SendResult, BulkSendResult } from "../core/types.js";
@@ -13,6 +14,8 @@ import { EmailFactory } from "../factory/email.factory.js";
 import { TemplateService } from "../templates/template.service.js";
 import { EmailQueue } from "../queue/queue.service.js";
 import { getTrackingService } from "../tracking/tracking.service.js";
+import { getUnsubscribeService } from "../compliance/unsubscribe.js";
+import { addComplianceHeaders } from "../compliance/headers.js";
 
 /**
  * Main email service for sending emails
@@ -65,22 +68,68 @@ export class EmailService {
     const provider = await factory.getProvider(options.providerId);
     const prisma = factory.getPrisma();
 
+    // Resolve recipient email
+    const recipientEmail = Array.isArray(options.to) ? (options.to[0] ?? "") : options.to;
+
+    // --- Compliance: unsubscribe preference check and link injection ---
+    let complianceHeaders: Record<string, string> = {};
+    let html = options.html;
+
+    try {
+      const unsubscribeService = getUnsubscribeService(prisma);
+      const prefs = await unsubscribeService.getPreferences(recipientEmail);
+
+      // Skip sending if recipient has opted out of all emails (unless transactional)
+      if (prefs.unsubscribedAll && options.category !== "transactional") {
+        return {
+          success: false,
+          messageId: "",
+          provider: provider.name,
+          providerId: provider.id,
+          timestamp: new Date(),
+          trackingId: `skipped_${randomUUID()}`,
+          errors: ["Recipient has unsubscribed from all emails"],
+        };
+      }
+
+      // Build compliance URLs
+      const baseUrl = env.NEXT_PUBLIC_PUBLIC_APP_URL ?? "";
+      const unsubscribeUrl = `${baseUrl}/api/preferences/${prefs.token}/unsubscribe`;
+      const managePreferencesUrl = `${baseUrl}/api/preferences/${prefs.token}/manage`;
+
+      // Inject unsubscribe links into HTML template placeholders
+      if (html?.includes("{{unsubscribeLink}}")) {
+        html = html.replaceAll("{{unsubscribeLink}}", unsubscribeUrl);
+      }
+      if (html?.includes("{{managePreferencesLink}}")) {
+        html = html.replaceAll("{{managePreferencesLink}}", managePreferencesUrl);
+      }
+
+      // Build compliance headers (will be merged below)
+      const trackingIdForHeaders = options.trackingId ?? `trk_${randomUUID().replace(/-/g, "")}`;
+      complianceHeaders = addComplianceHeaders(options.headers ?? {}, {
+        unsubscribeUrl,
+        trackingId: trackingIdForHeaders,
+      });
+    } catch {
+      // Non-critical - don't fail the send if compliance setup fails
+      console.error("[EmailService] Failed to set up compliance features");
+    }
+
     // Generate tracking ID if not provided and tracking not disabled
     const trackingId = options.disableTracking
       ? `notrack_${randomUUID()}`
       : (options.trackingId ?? `trk_${randomUUID().replace(/-/g, "")}`);
 
     // Prepare email options with tracking
-    let html = options.html;
     const trackingEnabled = !options.disableTracking && html;
 
     // Add tracking pixel and link rewriting if tracking is enabled
     if (trackingEnabled) {
       const trackingService = getTrackingService(prisma);
-      const recipientEmail = Array.isArray(options.to) ? options.to[0] : options.to;
       html = trackingService.addTracking(html!, {
         trackingId,
-        email: recipientEmail ?? "",
+        email: recipientEmail,
       });
     }
 
@@ -88,6 +137,7 @@ export class EmailService {
       ...options,
       html,
       trackingId,
+      headers: Object.keys(complianceHeaders).length > 0 ? complianceHeaders : options.headers,
     });
 
     // Store sent email record
