@@ -8,6 +8,7 @@ import { EMAIL_TEMPLATES } from "../constants.js";
 
 // Import JSON templates (resolveJsonModule enabled)
 import newsletterWelcome from "./newsletter-welcome.json";
+import newsletterConfirmation from "./newsletter-confirmation.json";
 import newsletterUnsubscribe from "./newsletter-unsubscribe.json";
 import newsletterAdminNotification from "./newsletter-admin-notification.json";
 import contactConfirmation from "./contact-confirmation.json";
@@ -33,6 +34,7 @@ export interface DefaultTemplate {
  */
 export const defaultTemplates: Record<string, DefaultTemplate> = {
   [EMAIL_TEMPLATES.NEWSLETTER_WELCOME]: newsletterWelcome as unknown as DefaultTemplate,
+  [EMAIL_TEMPLATES.NEWSLETTER_CONFIRMATION]: newsletterConfirmation as unknown as DefaultTemplate,
   [EMAIL_TEMPLATES.NEWSLETTER_UNSUBSCRIBE]: newsletterUnsubscribe as unknown as DefaultTemplate,
   [EMAIL_TEMPLATES.NEWSLETTER_ADMIN_NOTIFICATION]: newsletterAdminNotification as unknown as DefaultTemplate,
   [EMAIL_TEMPLATES.CONTACT_CONFIRMATION]: contactConfirmation as unknown as DefaultTemplate,

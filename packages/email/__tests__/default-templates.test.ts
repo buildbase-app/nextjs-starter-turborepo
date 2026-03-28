@@ -3,7 +3,7 @@
  * Tests for the fallback email templates registry
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import {
   getDefaultTemplate,
   hasDefaultTemplate,
@@ -18,14 +18,15 @@ describe("Default Templates Registry", () => {
   describe("defaultTemplates", () => {
     it("should contain all expected templates", () => {
       expect(defaultTemplates).toHaveProperty(EMAIL_TEMPLATES.NEWSLETTER_WELCOME);
+      expect(defaultTemplates).toHaveProperty(EMAIL_TEMPLATES.NEWSLETTER_CONFIRMATION);
       expect(defaultTemplates).toHaveProperty(EMAIL_TEMPLATES.NEWSLETTER_UNSUBSCRIBE);
       expect(defaultTemplates).toHaveProperty(EMAIL_TEMPLATES.NEWSLETTER_ADMIN_NOTIFICATION);
       expect(defaultTemplates).toHaveProperty(EMAIL_TEMPLATES.CONTACT_CONFIRMATION);
       expect(defaultTemplates).toHaveProperty(EMAIL_TEMPLATES.CONTACT_ADMIN_NOTIFICATION);
     });
 
-    it("should have exactly 5 default templates", () => {
-      expect(Object.keys(defaultTemplates)).toHaveLength(5);
+    it("should have exactly 6 default templates", () => {
+      expect(Object.keys(defaultTemplates)).toHaveLength(6);
     });
   });
 
@@ -67,13 +68,14 @@ describe("Default Templates Registry", () => {
       const slugs = getDefaultTemplateSlugs();
 
       expect(Array.isArray(slugs)).toBe(true);
-      expect(slugs).toHaveLength(5);
+      expect(slugs).toHaveLength(6);
     });
 
     it("should contain all expected slugs", () => {
       const slugs = getDefaultTemplateSlugs();
 
       expect(slugs).toContain(EMAIL_TEMPLATES.NEWSLETTER_WELCOME);
+      expect(slugs).toContain(EMAIL_TEMPLATES.NEWSLETTER_CONFIRMATION);
       expect(slugs).toContain(EMAIL_TEMPLATES.NEWSLETTER_UNSUBSCRIBE);
       expect(slugs).toContain(EMAIL_TEMPLATES.NEWSLETTER_ADMIN_NOTIFICATION);
       expect(slugs).toContain(EMAIL_TEMPLATES.CONTACT_CONFIRMATION);
@@ -86,7 +88,7 @@ describe("Default Templates Registry", () => {
       const templates = getAllDefaultTemplates();
 
       expect(Array.isArray(templates)).toBe(true);
-      expect(templates).toHaveLength(5);
+      expect(templates).toHaveLength(6);
     });
 
     it("should return templates with valid structure", () => {
@@ -145,6 +147,34 @@ describe("Default Template Structure", () => {
     it("should have text version", () => {
       expect(template?.text).toBeDefined();
       expect(template?.text).toContain("{{companyName}}");
+    });
+  });
+
+  describe("newsletter-confirmation", () => {
+    let template: DefaultTemplate | null;
+
+    beforeAll(() => {
+      template = getDefaultTemplate(EMAIL_TEMPLATES.NEWSLETTER_CONFIRMATION);
+    });
+
+    it("should have correct metadata", () => {
+      expect(template?.slug).toBe("newsletter-confirmation");
+      expect(template?.name).toBe("Newsletter Confirmation");
+      expect(template?.category).toBe("TRANSACTIONAL");
+    });
+
+    it("should have confirmationUrl variable", () => {
+      const confirmationUrlVar = template?.variables.find(v => v.name === "confirmationUrl");
+      expect(confirmationUrlVar).toBeDefined();
+      expect(confirmationUrlVar?.required).toBe(true);
+    });
+
+    it("should have confirmationUrl in HTML", () => {
+      expect(template?.html).toContain("{{confirmationUrl}}");
+    });
+
+    it("should have text version with confirmationUrl", () => {
+      expect(template?.text).toContain("{{confirmationUrl}}");
     });
   });
 

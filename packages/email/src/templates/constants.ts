@@ -24,6 +24,7 @@
 export const EMAIL_TEMPLATES = {
   // Newsletter templates
   NEWSLETTER_WELCOME: "newsletter-welcome",
+  NEWSLETTER_CONFIRMATION: "newsletter-confirmation",
   NEWSLETTER_UNSUBSCRIBE: "newsletter-unsubscribe",
   NEWSLETTER_ADMIN_NOTIFICATION: "newsletter-admin-notification",
 
