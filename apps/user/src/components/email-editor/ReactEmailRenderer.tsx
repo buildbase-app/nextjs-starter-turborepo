@@ -28,7 +28,6 @@ import {
   Button,
   Img,
   Hr,
-  Html as RawHtml,
   Font,
 } from "@react-email/components";
 

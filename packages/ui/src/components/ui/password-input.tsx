@@ -29,6 +29,7 @@ const getPasswordStrength = (password: string) => {
 export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
   ({ className, value = "", onChange, showStrength = false, ...props }, ref) => {
     const [showPassword, setShowPassword] = React.useState(false);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [focused, setFocused] = React.useState(false);
 
     const strength = showStrength ? getPasswordStrength(value) : null;

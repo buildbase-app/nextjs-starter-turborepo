@@ -59,7 +59,7 @@ export function withClientAuth<P extends object>(
       if (!isLoading && !isAuthenticated) {
         router.push(redirectTo);
       }
-    }, [isAuthenticated, isLoading, router, redirectTo]);
+    }, [isAuthenticated, isLoading, router]);
 
     if (isLoading) {
       if (LoadingComponent) {

@@ -6,7 +6,7 @@
 import { randomUUID } from "crypto";
 import { env } from "@cms/env";
 import type { PrismaClient } from "@cms/database";
-import { createSentEmail, updateSentEmailByTrackingId } from "@cms/database";
+import { createSentEmail } from "@cms/database";
 import type { SendEmailOptions, SendResult, BulkSendResult } from "../core/types.js";
 import type { SendTemplateOptions } from "../templates/types.js";
 import type { SendWithQueueOptions, QueueResult, BulkQueueResult } from "../queue/types.js";
@@ -52,6 +52,7 @@ export class EmailService {
   static async send(options: SendWithQueueOptions): Promise<SendResult | QueueResult> {
     // Check if should queue
     if (options.queue || options.delay || options.scheduledAt) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { queue, delay, scheduledAt, maxRetries, ...emailOptions } = options;
       return EmailQueue.enqueue(emailOptions, { delay, scheduledAt, maxRetries });
     }

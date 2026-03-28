@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { Routes } from "@/data/routes";
 import { shareContent } from "@/utils/browser";
-import { format, parseISO } from "date-fns";
+import { format } from "date-fns";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -17,8 +17,6 @@ import { IBlogPost, IBlogTag } from "@/services/blogs";
 
 import { BlogAuthor } from "./BlogAuthor";
 import { Badge } from "@cms/ui/components/ui/badge";
-import { Button } from "@cms/ui/components/ui/button";
-import { Card, CardContent } from "@cms/ui/components/ui/card";
 import { LazyImage } from "@cms/ui/components/ui/lazy-image";
 
 import { getBlogTags } from "@/lib/blogs/blog-adapter";

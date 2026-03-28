@@ -43,7 +43,7 @@ export function CTA({
       <div className="flex flex-col gap-4 sm:flex-row">
         <Button size="lg" className="group" asChild={!!primaryAction.href}>
           {primaryAction.href ? (
-            <a href={primaryAction.href} target={primaryAction.external ? "_blank" : undefined}>
+            <a href={primaryAction.href} target={primaryAction.external ? "_blank" : undefined} rel="noreferrer">
               {primaryAction.label}
               {primaryAction.external ? (
                 <ExternalLink className="ml-2 h-4 w-4" />
@@ -62,7 +62,7 @@ export function CTA({
         {secondaryAction && (
           <Button variant="outline" size="lg" asChild={!!secondaryAction.href}>
             {secondaryAction.href ? (
-              <a href={secondaryAction.href} target={secondaryAction.external ? "_blank" : undefined}>
+              <a href={secondaryAction.href} target={secondaryAction.external ? "_blank" : undefined} rel="noreferrer">
                 {secondaryAction.label}
                 {secondaryAction.external && <ExternalLink className="ml-2 h-4 w-4" />}
               </a>

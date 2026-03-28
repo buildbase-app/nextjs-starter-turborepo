@@ -16,6 +16,7 @@ import {
   ColumnProperties,
   HtmlProperties,
 } from "./properties";
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { ColorField, NumberField, TextField, SectionTitle, inputStyle, labelStyle } from "./properties/shared";
 
 // ─── Action bar — delete / duplicate / reorder ───────────────────────────────

@@ -28,7 +28,7 @@ const PRESET_COLORS = [
 export function EditTagDialog({
   open,
   onOpenChange,
-  tagId,
+  tagId, // eslint-disable-line @typescript-eslint/no-unused-vars
   currentName,
   currentColor,
   isLoading = false,

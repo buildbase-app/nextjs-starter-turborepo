@@ -108,7 +108,7 @@ export function AssetsPage({ api, initialFolderId = null, className, workspaceId
               try {
                 await deleteAssetMutation.mutateAsync({ assetId: asset.id });
                 return { success: true, message: "Asset deleted successfully" };
-              } catch (error) {
+              } catch {
                 return { success: false, message: "Failed to delete asset" };
               }
             },

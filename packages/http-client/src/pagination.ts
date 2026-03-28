@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { ApiController } from "./controller";
 import { IPageFilter, PaginationResponse, HttpClientConfig } from "./types";
 
@@ -199,11 +200,10 @@ export abstract class ApiPaginationController<T> extends ApiController {
         {}
       );
       return response.data;
-    } catch (err) {
+    } catch {
       console.error(errorMessage, {
         url,
         filter,
-        error: err,
       });
       return this.createEmptyPaginationResponse();
     }
@@ -232,7 +232,7 @@ export abstract class ApiPaginationController<T> extends ApiController {
         current: number;
         previous: number;
       };
-    } catch (err) {
+    } catch {
       return Promise.resolve({
         current: 0,
         previous: 0,

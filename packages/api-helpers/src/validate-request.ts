@@ -11,7 +11,7 @@ export async function parseRequestBody<T = any>(
   try {
     const data = await request.json();
     return { data, error: null };
-  } catch (_error) {
+  } catch {
     return {
       data: null,
       error: NextResponse.json(

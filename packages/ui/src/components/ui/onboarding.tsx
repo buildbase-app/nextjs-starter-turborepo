@@ -2,7 +2,7 @@ import * as React from "react";
 import { X, ArrowRight, ArrowLeft, Check } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./card";
+import { Card, CardContent } from "./card";
 import { Badge } from "./badge";
 import { Progress } from "./progress";
 
@@ -48,6 +48,7 @@ export function Onboarding({
   allowSkip = true,
   showCloseButton = true,
 }: OnboardingProps) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [completedSteps, setCompletedSteps] = React.useState<Set<number>>(new Set());
 
   const progress = ((currentStep + 1) / steps.length) * 100;

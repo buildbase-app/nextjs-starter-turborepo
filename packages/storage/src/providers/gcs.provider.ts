@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Storage, Bucket } from "@google-cloud/storage";
 import { v4 as uuid } from "uuid";
 import { BaseStorageProvider } from "./base.provider";

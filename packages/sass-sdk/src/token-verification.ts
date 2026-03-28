@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * SDK Token Verification
  * Common utility for verifying authentication codes with the Buildbase SDK

@@ -81,9 +81,9 @@ export function AddressAutocomplete({
   onAddressSelect,
   placeholder = "Enter an address...",
   className,
-  apiKey,
-  country = "us",
-  types = ["address"],
+  apiKey, // eslint-disable-line @typescript-eslint/no-unused-vars
+  country = "us", // eslint-disable-line @typescript-eslint/no-unused-vars
+  types = ["address"], // eslint-disable-line @typescript-eslint/no-unused-vars
 }: AddressAutocompleteProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [selectedAddress, setSelectedAddress] = React.useState<AddressSuggestion | null>(null);

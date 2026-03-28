@@ -2,7 +2,7 @@
  * @cms/email - Queue Types
  */
 
-import type { SendEmailOptions, SendResult } from "../core/types.js";
+import type { SendEmailOptions } from "../core/types.js";
 
 /**
  * Options for queuing an email

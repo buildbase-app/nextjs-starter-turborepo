@@ -37,7 +37,7 @@ export interface UnlayerEditorProps {
  */
 export function UnlayerEditor({
   initialDesign,
-  initialHtml,
+  initialHtml, // eslint-disable-line @typescript-eslint/no-unused-vars
   onSave,
   isLoading = false,
   minHeight = "600px",

@@ -26,7 +26,6 @@ import {
   updateWorkflowExecution,
   checkAndCompleteAssignment,
   getEmailTemplateById,
-  parseFlowToSteps,
 } from "@cms/database";
 import type { WorkflowExecutionStatus, WorkflowFlow } from "@cms/database";
 import { EmailService } from "@cms/email/service";

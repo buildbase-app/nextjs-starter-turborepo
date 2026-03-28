@@ -8,7 +8,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { prisma } from "@cms/database";
-import { getEmailProviderById, updateEmailProvider, deleteEmailProvider, setDefaultEmailProvider } from "@cms/database";
+import { getEmailProviderById, deleteEmailProvider, setDefaultEmailProvider } from "@cms/database";
 import { encryptConfig, decryptConfig } from "@cms/email";
 
 type AuthedRequest = NextRequest & {

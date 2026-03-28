@@ -3,7 +3,7 @@
  * Each app should create a dialogs setup file that registers its dialogs.
  */
 
-import React from "react";
+import React from "react"; // eslint-disable-line @typescript-eslint/no-unused-vars
 import { dialogRegistry } from "./registry";
 import { initializeCommonDialogs } from "./initialize";
 import type { DialogComponentMap } from "./types";

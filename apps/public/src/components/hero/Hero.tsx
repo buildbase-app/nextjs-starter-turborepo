@@ -16,7 +16,6 @@ import {
   heroCta,
   heroSocialProof,
   heroVisual,
-  fadeOpacity,
 } from "@/lib/animation-variants";
 
 // ─── Types ────────────────────────────────────────────────────────────────────

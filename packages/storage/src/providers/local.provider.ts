@@ -149,6 +149,7 @@ export class LocalStorageProvider extends BaseStorageProvider {
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async getSignedUrl(filePath: string, _options: SignedUrlOptions = {}): Promise<string> {
     // Local storage doesn't support signed URLs
     // Just return the regular URL

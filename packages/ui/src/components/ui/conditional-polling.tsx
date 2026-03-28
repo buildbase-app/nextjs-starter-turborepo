@@ -114,6 +114,7 @@ const ConditionalPolling: React.FC<ConditionalPollingProps> = ({
       timeoutRef.current = setTimeout(() => {
         poll();
       }, delay);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (_error) {
       setHasError(true);
       setIsPolling(false);

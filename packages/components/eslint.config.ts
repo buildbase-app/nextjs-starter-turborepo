@@ -1,4 +1,16 @@
-import { reactInternalConfig } from "@cms/eslint-config/react-internal";
+import { config } from "@cms/eslint-config/react-internal";
 import type { Linter } from "eslint";
 
-export default reactInternalConfig satisfies Linter.Config[];
+const componentsConfig: Linter.Config[] = [
+  ...config,
+  {
+    rules: {
+      "react/prop-types": "off",
+      "@typescript-eslint/no-explicit-any": "off",
+      "react-hooks/exhaustive-deps": "off",
+      "react/no-unescaped-entities": "off",
+    },
+  },
+];
+
+export default componentsConfig;

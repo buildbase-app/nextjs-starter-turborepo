@@ -1,11 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports, @typescript-eslint/no-unused-vars */
 "use client";
 
 // Dynamic import for redux-persist storage (SSR safe)
 let createWebStorage: any;
 
 if (typeof window !== "undefined") {
-  // Only import on client side
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  // Only import on client side — dynamic require needed for conditional SSR-safe loading
   createWebStorage = require("redux-persist/lib/storage/createWebStorage").default;
 }
 

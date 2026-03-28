@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { ColumnDef } from "@tanstack/react-table";
 import { ArrowUpDown } from "lucide-react";
 
@@ -17,9 +18,9 @@ export function ColumnCreateAt<
     [key: string]: any;
   },
 >(props?: ColumnCreateAtProps): ColumnDef<T> {
-  let key = props?.key ?? "createdAt";
-  let title = props?.title ?? "Created On";
-  let align = props?.align ?? "center";
+  const key = props?.key ?? "createdAt";
+  const title = props?.title ?? "Created On";
+  const align = props?.align ?? "center";
   return {
     accessorKey: key,
     header: ({ column }) => {

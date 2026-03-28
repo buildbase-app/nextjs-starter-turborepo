@@ -4,8 +4,7 @@
  */
 
 import { API } from "@/services";
-import type { IDocPost, IDocListResponse } from "@/services/docs";
-import type { PaginationResponse } from "@cms/http-client/types";
+import type { IDocPost } from "@/services/docs";
 
 export interface CreateDocPostInput {
   title: string;

@@ -67,7 +67,16 @@
     "ADMIN_URL",
 
     "EMAIL_ENCRYPTION_KEY",
-    "VERCEL_ENV"
+    "VERCEL_ENV",
+
+    "NEXT_PUBLIC_PLAN_GROUP_SLUG",
+
+    "ELEVENLABS_API_KEY",
+    "ELEVENLABS_VOICE_ID",
+    "VOICEOVER_OUTPUT_DIR",
+
+    "npm_package_version",
+    "NEXTAUTH_URL"
   ],
   "globalDependencies": [],
   "tasks": {

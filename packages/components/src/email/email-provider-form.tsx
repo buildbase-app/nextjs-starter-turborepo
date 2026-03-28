@@ -7,7 +7,7 @@ import { Button } from "@cms/ui/button";
 import { Label } from "@cms/ui/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@cms/ui/components/ui/select";
 import { Checkbox } from "@cms/ui/components/ui/checkbox";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@cms/ui/card";
+import { Card, CardContent } from "@cms/ui/card";
 
 /**
  * Provider types with their configuration fields

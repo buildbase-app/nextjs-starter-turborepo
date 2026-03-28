@@ -2,7 +2,7 @@
 
 import type { EmailNode, SectionProps } from "@/types/email-editor";
 import { DEFAULT_SECTION_PROPS } from "@/types/email-editor";
-import { ColorField, NumberField, SelectField, TextField, PaddingField, SectionTitle } from "./shared";
+import { ColorField, SelectField, PaddingField, SectionTitle } from "./shared";
 
 interface Props {
   node: EmailNode;

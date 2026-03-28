@@ -58,6 +58,7 @@ function CanvasDropRoot({ children, isEmpty }: { children: React.ReactNode; isEm
 // ─── Main canvas ──────────────────────────────────────────────────────────────
 
 export function EditorCanvas() {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { previewMode, selectNode, nodes } = useEmailEditorStore();
   const rootNode = useRootNode();
 

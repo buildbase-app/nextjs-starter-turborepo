@@ -1,10 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { dialogRegistry } from "./registry";
-import { DIALOG_AUTO_CLEANUP_DELAY_MS, DIALOG_URL_PARAMS, DIALOG_URL_BLACKLIST, COMMON_DIALOG_KEYS } from "./config";
+import { DIALOG_AUTO_CLEANUP_DELAY_MS, DIALOG_URL_PARAMS, DIALOG_URL_BLACKLIST } from "./config";
 import { DialogContext } from "./context";
 import type {
   DialogInstance,

@@ -10,7 +10,7 @@
  * Task #282
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { withApiKeyAuth } from "@cms/api-helpers/middleware/with-api-key-auth";
 import { prisma } from "@cms/database";
 

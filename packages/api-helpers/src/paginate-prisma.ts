@@ -341,22 +341,8 @@ export async function paginatePrisma<T>(
       nextPage: page < totalPages ? page + 1 : null,
       groups,
     };
-  } catch (e) {
-    // Safely extract error information to avoid source map issues
-    const errorInfo =
-      e instanceof Error
-        ? {
-            name: e.name,
-            message: e.message,
-            stack: e.stack,
-          }
-        : String(e);
-
-    // logger.error({
-    //   tag: logTags.API,
-    //   msg: `Error in paginatePrisma`,
-    //   error: errorInfo,
-    // });
+  } catch {
+    // logger.error({ tag: logTags.API, msg: `Error in paginatePrisma` });
     return {
       docs: [],
       totalDocs: 0,
@@ -947,7 +933,7 @@ function parseFilterValue(value: string, operation: string): any {
     case "$gt":
     case "$gte":
     case "$lt":
-    case "$lte":
+    case "$lte": {
       // Only parse as date if it looks like a date string (ISO format or contains date separators)
       // This prevents numbers like "123" from being parsed as dates
       if (
@@ -968,6 +954,7 @@ function parseFilterValue(value: string, operation: string): any {
       }
       // If it's not a valid date or number, return undefined
       return undefined;
+    }
     default:
       if (value.toLowerCase() === "true") return true;
       if (value.toLowerCase() === "false") return false;

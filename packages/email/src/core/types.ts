@@ -64,9 +64,8 @@ export interface SesConfig extends Record<string, unknown> {
 /**
  * Console provider (no config needed)
  */
-export interface ConsoleConfig extends Record<string, unknown> {
-  // Empty - no config needed for console provider
-}
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface ConsoleConfig extends Record<string, unknown> {}
 
 /**
  * Union of all provider configs

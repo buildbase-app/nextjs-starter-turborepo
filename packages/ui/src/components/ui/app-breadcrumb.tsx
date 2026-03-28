@@ -283,6 +283,7 @@ export const AppBreadcrumb = React.forwardRef<HTMLElement, AppBreadcrumbProps>(
       return generateBreadcrumbsFromPath(pathname, includeHome, homeConfig, formatTitle, excludeSegments);
     }, [items, pathname, includeHome, homeConfig, formatTitle, excludeSegments]);
 
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { displayItems, hiddenItems } = React.useMemo(() => {
       if (!generatedItems || generatedItems.length === 0) {
         return { displayItems: [], hiddenItems: [] };

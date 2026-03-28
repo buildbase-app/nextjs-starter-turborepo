@@ -38,6 +38,7 @@ const userSlice = createSlice({
         ...action.payload,
       };
     },
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     clearUser: (state: UserState) => {
       return initialState;
     },

@@ -144,6 +144,7 @@ export function isAudioContentType(contentType: string): boolean {
  * Get preview URL for an asset (might use transformations for images)
  */
 export function getAssetPreviewUrl(url: string, contentType: string): string {
+  // eslint-disable-line @typescript-eslint/no-unused-vars
   // For now, just return the original URL
   // In the future, this could add image transformations
   return url;

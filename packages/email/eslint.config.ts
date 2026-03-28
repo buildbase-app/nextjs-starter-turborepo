@@ -1,3 +1,3 @@
-import baseConfig from "@cms/eslint-config/base";
+import { config } from "@cms/eslint-config/base";
 
-export default [...baseConfig];
+export default config;

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Calendar, User, ArrowRight, Tag } from "lucide-react";
+import { Calendar, ArrowRight, Tag } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./card";

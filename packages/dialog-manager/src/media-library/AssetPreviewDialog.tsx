@@ -27,7 +27,6 @@ import {
   FileText,
   File,
   Tag,
-  Pencil,
   Trash2,
   Move,
   ZoomIn,

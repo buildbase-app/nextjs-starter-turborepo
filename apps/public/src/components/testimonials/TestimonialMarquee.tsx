@@ -5,7 +5,6 @@ import { Heart, MessageCircle, X } from "lucide-react";
 import { Marquee } from "@cms/magicui/components/marquee";
 import { Avatar, AvatarFallback, AvatarImage } from "@cms/ui/avatar";
 import { Badge } from "@cms/ui/badge";
-import { Card, CardContent } from "@cms/ui/card";
 
 import { useIsMobile } from "@cms/ui/hooks/use-mobile";
 

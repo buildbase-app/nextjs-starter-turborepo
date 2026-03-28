@@ -46,7 +46,7 @@ export const AccessDenied: React.FC<AccessDeniedProps> = ({ userRole, allowedRol
           {/* Content */}
           <div className="space-y-2">
             <h1 className="text-2xl font-semibold tracking-tight">Access Denied</h1>
-            <p className="text-muted-foreground text-sm">You don't have permission to access this page.</p>
+            <p className="text-muted-foreground text-sm">You don&apos;t have permission to access this page.</p>
             {userRole && allowedRoles.length > 0 && (
               <p className="text-muted-foreground mt-4 text-xs">
                 Your role: <span className="font-medium">{userRole}</span>

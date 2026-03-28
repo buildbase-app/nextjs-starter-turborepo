@@ -1,22 +1,7 @@
 import * as React from "react";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
-import {
-  Bold,
-  Italic,
-  Underline,
-  Strikethrough,
-  Code,
-  Quote,
-  List,
-  ListOrdered,
-  Link,
-  Image,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  AlignJustify,
-} from "lucide-react";
+import { Bold, Italic, Underline, Strikethrough, Code, Quote, List, ListOrdered, Link, Image } from "lucide-react";
 
 export interface EditorProps extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange"> {
   value?: string;

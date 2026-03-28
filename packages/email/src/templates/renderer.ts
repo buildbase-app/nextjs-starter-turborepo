@@ -105,7 +105,6 @@ export function validateVariables(
     received: string;
   }> = [];
 
-  const requiredVars = new Set(templateVariables.filter(v => v.required).map(v => v.name));
   const allVars = new Set(templateVariables.map(v => v.name));
 
   // Check for missing required variables

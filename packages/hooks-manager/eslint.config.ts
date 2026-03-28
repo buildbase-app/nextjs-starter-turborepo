@@ -1,4 +1,3 @@
-import { reactInternalConfig } from "@cms/eslint-config/react-internal";
-import type { Linter } from "eslint";
+import { config } from "@cms/eslint-config/react-internal";
 
-export default reactInternalConfig satisfies Linter.Config[];
+export default config;

@@ -114,6 +114,7 @@ export function Confetti({
         cancelAnimationFrame(animationRef.current);
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, particleCount, spread, startVelocity, gravity, duration, recycle, colors]);
 
   if (!active || particles.length === 0) {

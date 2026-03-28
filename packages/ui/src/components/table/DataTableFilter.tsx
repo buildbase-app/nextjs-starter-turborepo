@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
 import { PlusCircleIcon } from "lucide-react";
 import { Table } from "@tanstack/react-table";
@@ -237,6 +238,7 @@ interface IDateRangeFilterProps extends IDataTableFilterType {
   onChange?: (value: DateRange) => void;
 }
 function IDateRangeFilter(props: IDateRangeFilterProps) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { key, label, defaultRange, onChange, children } = props;
   const [value, setValue] = useState<DateRange | null>(null);
   function reset() {
@@ -268,6 +270,7 @@ interface ITextFilterProps extends IDataTableFilterType {
   onChange?: (value: string) => void;
 }
 function ITextFilter(props: ITextFilterProps) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { key, label, onChange, children } = props;
   const [value, setValue] = useState("");
   function reset() {
@@ -297,6 +300,7 @@ interface ISelectFilterProps extends IDataTableFilterType {
 }
 
 function ISelectFilter(props: ISelectFilterProps) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { key, label, selectOptions, children, onChange } = props;
   const options = selectOptions!;
   const [selectedValues, setSelectedValues] = useState<Set<string>>(new Set<string>());

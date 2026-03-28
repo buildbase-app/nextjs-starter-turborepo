@@ -117,7 +117,7 @@ describe("AssetCard", () => {
   });
 
   it("should handle click to preview", () => {
-    const mockOnAssetAction = vi.fn();
+    const mockOnAssetAction = vi.fn(); // eslint-disable-line @typescript-eslint/no-unused-vars
 
     render(
       <MediaLibraryProvider

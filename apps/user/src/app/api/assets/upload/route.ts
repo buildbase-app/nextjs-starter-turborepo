@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getStorage } from "@cms/storage";
-import { AssetsRepository } from "@cms/database/assets";
 import { randomUUID } from "crypto";
 
 /**

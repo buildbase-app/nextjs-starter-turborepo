@@ -8,7 +8,7 @@ import { API } from "@/services";
 import type { IDocPost } from "@/services/docs";
 import { DocFolderService } from "@/lib/docs/doc-folder.service";
 
-import DynamicDocPage from "@/components/doc/DocPage";
+
 import DocRenderer from "@/components/doc/DocRenderer";
 import GroupRender from "@/components/doc/GroupRender";
 
