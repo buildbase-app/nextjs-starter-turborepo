@@ -21,24 +21,16 @@ function syntaxHighlight(code: string) {
     // Keywords
     highlighted = highlighted
       .replace(
-        /\b(import|export|function|return|from|const|let)\b/g,
+        /\b(const|await|fetch|method|true|false|null)\b/g,
         '<k>$1</k>'
       )
       .replace(
-        /(<\/?[A-Z][a-zA-Z]*)/g,
-        '<t>$1</t>'
-      )
-      .replace(
-        /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)/g,
+        /("(?:[^"\\]|\\.)*")/g,
         '<s>$1</s>'
-      )
-      .replace(
-        /\{([a-zA-Z]+)\}/g,
-        '{<v>$1</v>}'
       );
 
     // Parse tags into spans
-    const parts = highlighted.split(/(<k>.*?<\/k>|<t>.*?<\/t>|<s>.*?<\/s>|<v>.*?<\/v>)/g);
+    const parts = highlighted.split(/(<k>.*?<\/k>|<s>.*?<\/s>)/g);
 
     return (
       <span key={i}>
@@ -50,24 +42,10 @@ function syntaxHighlight(code: string) {
               </span>
             );
           }
-          if (part.startsWith("<t>")) {
-            return (
-              <span key={j} style={{ color: "#818CF8" }}>
-                {part.replace(/<\/?t>/g, "")}
-              </span>
-            );
-          }
           if (part.startsWith("<s>")) {
             return (
               <span key={j} style={{ color: "#10B981" }}>
                 {part.replace(/<\/?s>/g, "")}
-              </span>
-            );
-          }
-          if (part.startsWith("<v>")) {
-            return (
-              <span key={j} style={{ color: "#06B6D4" }}>
-                {part.replace(/<\/?v>/g, "")}
               </span>
             );
           }
@@ -100,18 +78,18 @@ export function CodePreview() {
           viewport={{ once: true, margin: "-100px" }}
           className="mb-12 text-center"
         >
-          <span className="mk-eyebrow mb-3 block">Developer Experience</span>
+          <span className="mk-eyebrow mb-3 block">For Developers</span>
           <h2
             id="code-heading"
             className="font-bold leading-tight text-3xl md:text-4xl text-slate-900 dark:text-slate-50"
           >
-            Design visually. <span className="mk-gradient-text">Export as code.</span>
+            Integrate with <span className="mk-gradient-text">one API call.</span>
           </h2>
           <p
             className="mx-auto mt-4 max-w-[560px] leading-relaxed text-base text-slate-600 dark:text-slate-400"
           >
-            Every template exports as clean react-email TSX components. Drop them
-            into your codebase, or render to cross-client HTML via the API.
+            Send templated emails, track delivery, and manage contacts
+            programmatically with our REST API.
           </p>
         </motion.div>
 
@@ -141,7 +119,7 @@ export function CodePreview() {
               <span
                 className="ml-2 font-mono text-xs text-slate-400 dark:text-slate-600"
               >
-                WelcomeEmail.tsx
+                send-email.js
               </span>
             </div>
 

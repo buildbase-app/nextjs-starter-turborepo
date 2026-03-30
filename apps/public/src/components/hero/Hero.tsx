@@ -116,7 +116,7 @@ function HeroVisualMockup() {
             Email Editor
           </p>
           <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-            react-email Alternative
+            ReactMail
           </p>
         </div>
         <span
@@ -189,8 +189,8 @@ function HeroVisualMockup() {
       <div
         className="mt-4 flex items-center justify-between border-t pt-3 text-[10px] border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-600"
       >
-        <span>react-email powered</span>
-        <span className="text-cyan-600 dark:text-cyan-400">Open source →</span>
+        <span>Cross-client compatible</span>
+        <span className="text-cyan-600 dark:text-cyan-400">Try it free →</span>
       </div>
     </div>
   );
@@ -232,7 +232,7 @@ export const Hero = ({
           className="mk-eyebrow flex items-center"
         >
           <PulsingDot shouldReduce={shouldReduce} />
-          Open-source drag &amp; drop email builder
+          Visual drag &amp; drop email builder
         </motion.div>
 
         {/* Headline */}
@@ -242,10 +242,10 @@ export const Hero = ({
           animate="visible"
           className="font-extrabold leading-[1.05] tracking-tight text-4xl md:text-6xl lg:text-7xl text-slate-900 dark:text-slate-50"
         >
-          Build emails{" "}
-          <span className="mk-gradient-text">visually,</span>
+          Build, send &amp; track{" "}
+          <span className="mk-gradient-text">emails</span>
           <br />
-          ship as <span className="mk-gradient-text">react-email.</span>
+          that <span className="mk-gradient-text">convert.</span>
         </motion.h1>
 
         {/* Sub-headline */}
@@ -255,8 +255,8 @@ export const Hero = ({
           animate="visible"
           className="max-w-[560px] leading-relaxed text-lg text-slate-600 dark:text-slate-400"
         >
-          Drag-and-drop email editor that outputs clean, cross-client HTML using react-email components.
-          No more table-based layouts or Outlook debugging.
+          Design beautiful emails with drag-and-drop, send through any provider,
+          and track every open and click — all from one platform.
         </motion.p>
 
         {/* CTA row */}

@@ -13,8 +13,6 @@ import { SalesNotifications } from "@/components/marketing/SalesNotifications";
 import Testimonials from "@/components/testimonial/Testimonials";
 
 import { StatsBar } from "@/components/landing/StatsBar";
-import { ArchitectureVisual } from "@/components/landing/ArchitectureVisual";
-import { TechStackGrid } from "@/components/landing/TechStackGrid";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { CodePreview } from "@/components/landing/CodePreview";
 import { ComparisonTable } from "@/components/landing/ComparisonTable";
@@ -33,9 +31,7 @@ export default function Home() {
     <PageWithHeaderFooter noWrapper>
       <Hero showCta={true} showBookDemo={true} showUsers={true} />
       <StatsBar />
-      <ArchitectureVisual />
       <Features />
-      <TechStackGrid />
       <HowItWorks />
       <CodePreview />
       <ComparisonTable />
