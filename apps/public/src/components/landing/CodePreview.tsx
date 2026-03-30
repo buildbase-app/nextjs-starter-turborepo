@@ -21,42 +21,53 @@ function syntaxHighlight(code: string) {
     // Keywords
     highlighted = highlighted
       .replace(
-        /\b(model|String|Boolean|DateTime|Int|Float)\b/g,
+        /\b(import|export|function|return|from|const|let)\b/g,
         '<k>$1</k>'
       )
       .replace(
-        /(@id|@default|@unique|@relation|@db\.Text|@updatedAt)/g,
-        '<a>$1</a>'
+        /(<\/?[A-Z][a-zA-Z]*)/g,
+        '<t>$1</t>'
       )
       .replace(
-        /(cuid|now|false|true)/g,
-        '<f>$1</f>'
+        /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)/g,
+        '<s>$1</s>'
+      )
+      .replace(
+        /\{([a-zA-Z]+)\}/g,
+        '{<v>$1</v>}'
       );
 
     // Parse tags into spans
-    const parts = highlighted.split(/(<k>.*?<\/k>|<a>.*?<\/a>|<f>.*?<\/f>)/g);
+    const parts = highlighted.split(/(<k>.*?<\/k>|<t>.*?<\/t>|<s>.*?<\/s>|<v>.*?<\/v>)/g);
 
     return (
       <span key={i}>
         {parts.map((part, j) => {
           if (part.startsWith("<k>")) {
             return (
-              <span key={j} style={{ color: "#818CF8" }}>
+              <span key={j} style={{ color: "#C084FC" }}>
                 {part.replace(/<\/?k>/g, "")}
               </span>
             );
           }
-          if (part.startsWith("<a>")) {
+          if (part.startsWith("<t>")) {
             return (
-              <span key={j} style={{ color: "#06B6D4" }}>
-                {part.replace(/<\/?a>/g, "")}
+              <span key={j} style={{ color: "#818CF8" }}>
+                {part.replace(/<\/?t>/g, "")}
               </span>
             );
           }
-          if (part.startsWith("<f>")) {
+          if (part.startsWith("<s>")) {
             return (
               <span key={j} style={{ color: "#10B981" }}>
-                {part.replace(/<\/?f>/g, "")}
+                {part.replace(/<\/?s>/g, "")}
+              </span>
+            );
+          }
+          if (part.startsWith("<v>")) {
+            return (
+              <span key={j} style={{ color: "#06B6D4" }}>
+                {part.replace(/<\/?v>/g, "")}
               </span>
             );
           }
@@ -94,13 +105,13 @@ export function CodePreview() {
             id="code-heading"
             className="font-bold leading-tight text-3xl md:text-4xl text-slate-900 dark:text-slate-50"
           >
-            Define your content. <span className="mk-gradient-text">Ship it.</span>
+            Design visually. <span className="mk-gradient-text">Export as code.</span>
           </h2>
           <p
             className="mx-auto mt-4 max-w-[560px] leading-relaxed text-base text-slate-600 dark:text-slate-400"
           >
-            Type-safe content models powered by Prisma. Your schema becomes your API,
-            your types, and your admin forms — automatically.
+            Every template exports as clean react-email TSX components. Drop them
+            into your codebase, or render to cross-client HTML via the API.
           </p>
         </motion.div>
 
@@ -130,7 +141,7 @@ export function CodePreview() {
               <span
                 className="ml-2 font-mono text-xs text-slate-400 dark:text-slate-600"
               >
-                schema.prisma
+                WelcomeEmail.tsx
               </span>
             </div>
 

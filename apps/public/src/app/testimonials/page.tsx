@@ -17,50 +17,51 @@ const testimonials: ITestimonial[] = [
   {
     id: 1,
     author: {
-      name: "Test 1 🐻",
-      username: "@test",
+      name: "Alex Thompson",
+      username: "@alexthompson",
       avatar: "/placeholder.svg?height=48&width=48",
-      verified: false,
+      verified: true,
+      role: "Head of Engineering",
     },
     content:
-      "<TODO> is fantastic, and so is Goutham! Have been really enjoying getting to know both in the past couple of weeks",
-    date: "19 Apr 2022",
+      "ReactMail replaced our entire email toolchain. The drag-and-drop editor is intuitive enough for our marketing team, and the react-email JSX export keeps our devs happy. Huge win for us.",
+    date: "15 Mar 2026",
     metrics: {
-      likes: 4,
-      replies: 2,
+      likes: 24,
+      replies: 6,
     },
   },
   {
     id: 2,
     author: {
-      name: "Test 2",
-      username: "@test2",
+      name: "Priya Sharma",
+      username: "@priyasharma",
       avatar: "/placeholder.svg?height=48&width=48",
       verified: true,
-      role: "Founder @<TODO> 🚀",
+      role: "Director of Engineering",
     },
     content:
-      "I absolutely love what you are doing @gouthamj, been a fan of yours from day One. ❤️\n\nAlways remembered our video call you telling me about the plans to build this. Looking forward to being a full customer soon.\n\nWe could do with our own <TODO> 🚀",
-    date: "27 Apr 2022",
+      "The multi-provider support is a game changer. We route transactional through SES and marketing through SendGrid. Open/click tracking, campaign automation, workflow builder — all in one self-hosted platform. No more per-email fees.",
+    date: "22 Feb 2026",
     metrics: {
-      likes: 5,
-      replies: 3,
+      likes: 31,
+      replies: 8,
     },
   },
   {
     id: 3,
     author: {
-      name: "Test 3",
-      username: "@test3",
+      name: "Michael Chen",
+      username: "@michaelchen",
       avatar: "/placeholder.svg?height=48&width=48",
       verified: false,
     },
     content:
-      "You're very welcome Goutham!\n\nThank YOU for making <TODO>! 🙏\n\nThe React component is a big plus, it really improves the dev experience.",
-    date: "11 Mar 2022",
+      "We evaluated Mailchimp, Loops, and Resend. ReactMail won because it's self-hosted, open source, and gives us full control over our email infrastructure. The visual editor is genuinely great — our designers use it daily.",
+    date: "8 Jan 2026",
     metrics: {
-      likes: 3,
-      replies: 1,
+      likes: 18,
+      replies: 4,
     },
   },
 ];

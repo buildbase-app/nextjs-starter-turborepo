@@ -64,7 +64,7 @@ export function ComparisonTable() {
           <p
             className="mx-auto mt-4 max-w-[560px] leading-relaxed text-base text-slate-600 dark:text-slate-400"
           >
-            See how CMS Monorepo compares to popular CMS platforms.
+            See how ReactMail compares to popular email tools.
           </p>
         </motion.div>
 
