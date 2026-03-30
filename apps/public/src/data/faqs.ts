@@ -5,44 +5,44 @@ export interface FAQQuestionProps {
 
 const DUMMY_FAQS: FAQQuestionProps[] = [
   {
-    question: "What is this email editor?",
+    question: "What is ReactMail?",
     answer:
-      "It's an open-source, drag-and-drop email template builder that outputs clean, cross-client HTML using react-email components. You design visually and get production-ready code — no more fighting with table layouts or Outlook quirks.",
+      "ReactMail is a visual drag-and-drop email editor and sending platform. Design beautiful, cross-client emails without coding, send them through any major email provider, and track opens, clicks, and unsubscribes — all from one dashboard.",
   },
   {
     question: "Is it free to use?",
     answer:
-      "Yes! The core editor is free with generous limits. Build, preview, and export email templates at no cost. Paid plans unlock team collaboration, API access, and higher usage limits.",
+      "Yes! The core editor is free with generous limits. Build, preview, and export email templates at no cost. Paid plans unlock team collaboration, API access, campaign automation, and higher usage limits.",
   },
   {
     question: "What email clients are supported?",
     answer:
-      "Our editor is built on react-email's battle-tested rendering engine. Templates work across Gmail, Outlook (desktop & web), Apple Mail, Yahoo Mail, and all major email clients — including dark mode support.",
+      "Templates built with ReactMail work across Gmail, Outlook (desktop & web), Apple Mail, Yahoo Mail, and all major email clients — including dark mode support. Our rendering engine ensures cross-client compatibility.",
   },
   {
-    question: "Can I export as react-email JSX?",
+    question: "Which email providers can I send through?",
     answer:
-      "Absolutely. Every template can be exported as clean, copy-pasteable react-email TSX components. Drop them directly into your Next.js or Node.js project. You can also export as raw HTML or plain text.",
+      "ReactMail supports multiple providers including Resend, SendGrid, Amazon SES, Mailgun, and SMTP. You can configure different providers for different use cases — for example, transactional via SES and marketing via SendGrid.",
   },
   {
     question: "Do I need to know how to code?",
     answer:
-      "Not at all. The drag-and-drop editor is designed for non-technical users — marketers, designers, and founders. Developers get the bonus of JSX export and API access for programmatic template management.",
+      "Not at all. The drag-and-drop editor is designed for non-technical users — marketers, designers, and founders. Developers can also use the REST API for programmatic template management and email sending.",
   },
   {
     question: "Can I use template variables?",
     answer:
-      "Yes. Insert dynamic variables like {{firstName}}, {{companyName}}, or {{resetLink}} into any text block. Preview with sample data in the editor, and they'll be replaced at send time by your email service.",
+      "Yes. Insert dynamic variables like {{firstName}}, {{companyName}}, or {{resetLink}} into any text block. Preview with sample data in the editor, and they'll be replaced at send time automatically.",
   },
   {
     question: "Is there an API?",
     answer:
-      "Yes. Our REST API lets you manage templates programmatically — create, update, render to HTML, and send emails via your configured provider (Resend, SendGrid, SES, etc.). API keys are managed from your dashboard.",
+      "Yes. Our REST API lets you send emails, manage templates, render HTML, and track delivery programmatically. API keys are managed from your dashboard — perfect for transactional emails from your app.",
   },
   {
-    question: "Can I self-host this?",
+    question: "Can I track email performance?",
     answer:
-      "Yes — it's open source. The entire platform runs as a Turborepo monorepo with Next.js apps. Clone the repo, configure your database and email provider, and deploy to Vercel, Railway, or your own infrastructure.",
+      "Absolutely. ReactMail automatically tracks email opens, link clicks, bounces, and unsubscribes. View analytics per campaign or per template from your dashboard to optimize your email performance.",
   },
 ];
 

@@ -3,11 +3,11 @@
 import { useReducedMotion, motion } from "framer-motion";
 import {
   MousePointerClick,
-  Code2,
+  Send,
   Monitor,
-  Palette,
+  BarChart3,
   Layers,
-  Download,
+  Workflow,
 } from "lucide-react";
 
 import {
@@ -38,18 +38,18 @@ const FEATURES: BentoFeature[] = [
     label: "Editor",
     title: "Drag & Drop Editor",
     description:
-      "Build emails visually with an intuitive canvas. Drag blocks from the palette, reorder with ease, and see changes instantly.",
+      "Build emails visually with an intuitive canvas. Drag blocks from the palette, reorder with ease, and see changes instantly. No coding required.",
     icon: MousePointerClick,
     visual: null,
     gridArea: "core",
   },
   {
-    id: "react-email-output",
-    label: "Export",
-    title: "react-email Output",
+    id: "multi-provider",
+    label: "Sending",
+    title: "Multi-Provider Sending",
     description:
-      "Every template exports clean react-email JSX components. Copy into your codebase or render to cross-client HTML.",
-    icon: Code2,
+      "Send emails through Resend, SendGrid, Amazon SES, Mailgun, or SMTP. Switch providers anytime — your templates stay the same.",
+    icon: Send,
     visual: null,
     gridArea: "analytics",
   },
@@ -58,7 +58,7 @@ const FEATURES: BentoFeature[] = [
     label: "Preview",
     title: "Live Preview",
     description:
-      "Toggle between desktop and mobile views in real-time. What you see is what your recipients get.",
+      "Toggle between desktop and mobile views in real-time. What you see is exactly what your recipients get in their inbox.",
     icon: Monitor,
     visual: null,
     gridArea: "geo",
@@ -68,28 +68,28 @@ const FEATURES: BentoFeature[] = [
     label: "Blocks",
     title: "13+ Block Types",
     description:
-      "Text, headings, buttons, images, dividers, sections, columns, containers, HTML — everything you need for professional emails.",
+      "Text, headings, buttons, images, dividers, sections, columns, containers — everything you need for professional emails.",
     icon: Layers,
     visual: null,
     gridArea: "device",
   },
   {
-    id: "styling-control",
-    label: "Design",
-    title: "Full Styling Control",
+    id: "tracking",
+    label: "Analytics",
+    title: "Open & Click Tracking",
     description:
-      "Per-block properties panel with fonts, colors, padding, borders, and alignment. Pixel-perfect control over every element.",
-    icon: Palette,
+      "Automatic tracking for every email. See who opened, what they clicked, bounce rates, and unsubscribes — all in real-time from your dashboard.",
+    icon: BarChart3,
     visual: null,
     gridArea: "api",
   },
   {
-    id: "export",
-    label: "Export",
-    title: "One-Click Export",
+    id: "automation",
+    label: "Automation",
+    title: "Campaign Workflows",
     description:
-      "Export as HTML, react-email JSX, or plain text. Send test emails directly from the editor to verify rendering.",
-    icon: Download,
+      "Build multi-step automation workflows visually. Welcome sequences, drip campaigns, follow-ups — schedule and automate your entire email strategy.",
+    icon: Workflow,
     visual: null,
     gridArea: "ab",
   },
@@ -176,13 +176,13 @@ export const Features = ({ showCta: _showCta = true }: FeaturesProps) => {
             id="features-heading"
             className="font-bold leading-tight text-3xl md:text-4xl text-slate-900 dark:text-slate-50"
           >
-            Everything you need to build{" "}
+            Build, send, and track{" "}
             <span className="mk-gradient-text">beautiful emails.</span>
           </h2>
           <p
             className="mx-auto mt-4 max-w-[560px] leading-relaxed text-base text-slate-600 dark:text-slate-400"
           >
-            A complete visual editor powered by react-email. No more fighting with table-based layouts.
+            A complete email platform — from visual design to multi-provider sending to real-time analytics.
           </p>
         </motion.div>
 

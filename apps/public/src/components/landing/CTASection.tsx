@@ -39,14 +39,14 @@ export function CTASection() {
         <h2
           className="font-extrabold leading-tight text-3xl md:text-4xl text-slate-900 dark:text-slate-50"
         >
-          Start building your CMS{" "}
+          Start building beautiful emails{" "}
           <span className="mk-gradient-text">today.</span>
         </h2>
         <p
           className="max-w-[480px] leading-relaxed text-lg text-slate-600 dark:text-slate-400"
         >
-          Clone the template, define your content models, and deploy — all in under 10 minutes.
-          No vendor lock-in. No monthly fees. Just code.
+          Design with drag-and-drop, export as react-email, and send via any provider — all
+          from one platform. Open source. No per-email fees.
         </p>
 
         {/* CTA buttons */}

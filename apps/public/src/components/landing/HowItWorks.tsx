@@ -76,12 +76,14 @@ export function HowItWorks() {
                 {step.description}
               </p>
 
-              {/* Code snippet */}
-              <code
-                className="rounded-lg px-4 py-2 font-mono text-sm bg-white dark:bg-dark-surface text-cyan-600 dark:text-cyan-400 border border-slate-200 dark:border-slate-800"
-              >
-                {step.code}
-              </code>
+              {/* Code snippet (optional) */}
+              {step.code && (
+                <code
+                  className="rounded-lg px-4 py-2 font-mono text-sm bg-white dark:bg-dark-surface text-cyan-600 dark:text-cyan-400 border border-slate-200 dark:border-slate-800"
+                >
+                  {step.code}
+                </code>
+              )}
             </motion.div>
           ))}
         </motion.div>

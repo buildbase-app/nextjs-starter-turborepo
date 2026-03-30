@@ -21,42 +21,31 @@ function syntaxHighlight(code: string) {
     // Keywords
     highlighted = highlighted
       .replace(
-        /\b(model|String|Boolean|DateTime|Int|Float)\b/g,
+        /\b(const|await|fetch|method|true|false|null)\b/g,
         '<k>$1</k>'
       )
       .replace(
-        /(@id|@default|@unique|@relation|@db\.Text|@updatedAt)/g,
-        '<a>$1</a>'
-      )
-      .replace(
-        /(cuid|now|false|true)/g,
-        '<f>$1</f>'
+        /("(?:[^"\\]|\\.)*")/g,
+        '<s>$1</s>'
       );
 
     // Parse tags into spans
-    const parts = highlighted.split(/(<k>.*?<\/k>|<a>.*?<\/a>|<f>.*?<\/f>)/g);
+    const parts = highlighted.split(/(<k>.*?<\/k>|<s>.*?<\/s>)/g);
 
     return (
       <span key={i}>
         {parts.map((part, j) => {
           if (part.startsWith("<k>")) {
             return (
-              <span key={j} style={{ color: "#818CF8" }}>
+              <span key={j} style={{ color: "#C084FC" }}>
                 {part.replace(/<\/?k>/g, "")}
               </span>
             );
           }
-          if (part.startsWith("<a>")) {
-            return (
-              <span key={j} style={{ color: "#06B6D4" }}>
-                {part.replace(/<\/?a>/g, "")}
-              </span>
-            );
-          }
-          if (part.startsWith("<f>")) {
+          if (part.startsWith("<s>")) {
             return (
               <span key={j} style={{ color: "#10B981" }}>
-                {part.replace(/<\/?f>/g, "")}
+                {part.replace(/<\/?s>/g, "")}
               </span>
             );
           }
@@ -89,18 +78,18 @@ export function CodePreview() {
           viewport={{ once: true, margin: "-100px" }}
           className="mb-12 text-center"
         >
-          <span className="mk-eyebrow mb-3 block">Developer Experience</span>
+          <span className="mk-eyebrow mb-3 block">For Developers</span>
           <h2
             id="code-heading"
             className="font-bold leading-tight text-3xl md:text-4xl text-slate-900 dark:text-slate-50"
           >
-            Define your content. <span className="mk-gradient-text">Ship it.</span>
+            Integrate with <span className="mk-gradient-text">one API call.</span>
           </h2>
           <p
             className="mx-auto mt-4 max-w-[560px] leading-relaxed text-base text-slate-600 dark:text-slate-400"
           >
-            Type-safe content models powered by Prisma. Your schema becomes your API,
-            your types, and your admin forms — automatically.
+            Send templated emails, track delivery, and manage contacts
+            programmatically with our REST API.
           </p>
         </motion.div>
 
@@ -130,7 +119,7 @@ export function CodePreview() {
               <span
                 className="ml-2 font-mono text-xs text-slate-400 dark:text-slate-600"
               >
-                schema.prisma
+                send-email.js
               </span>
             </div>
 
