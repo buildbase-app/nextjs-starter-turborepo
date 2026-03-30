@@ -23,6 +23,7 @@ const formatPhoneNumber = (value: string) => {
 };
 
 export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   ({ className, value = "", onChange, defaultCountry = "US", ...props }, ref) => {
     const [displayValue, setDisplayValue] = React.useState(formatPhoneNumber(value));
 

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import * as React from "react";
 import { Minus, Plus } from "lucide-react";
 import { cn } from "../../lib/utils";
@@ -61,6 +62,7 @@ export const NumberScrubber = React.forwardRef<HTMLInputElement, NumberScrubberP
           document.removeEventListener("mouseup", handleMouseUp);
         };
       }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isDragging, dragStart]);
 
     const increment = () => {

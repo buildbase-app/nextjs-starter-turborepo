@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // Config
 export { DIALOG_AUTO_CLEANUP_DELAY_MS, DIALOG_URL_PARAMS, COMMON_DIALOG_KEYS, DIALOG_URL_BLACKLIST } from "./config";
 export type { CommonDialogKey } from "./config";

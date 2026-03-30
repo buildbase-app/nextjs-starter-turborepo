@@ -4,7 +4,6 @@ import { formatGroupName } from "@cms/utils/path-utils";
 import { ChevronRight, Files, Folder, FolderOpen } from "lucide-react";
 
 import { Badge } from "@cms/ui/components/ui/badge";
-import { Card, CardContent, CardHeader } from "@cms/ui/components/ui/card";
 
 /**
  * Props for the GroupCard component.

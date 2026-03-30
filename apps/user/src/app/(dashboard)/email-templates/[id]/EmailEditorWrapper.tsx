@@ -47,7 +47,6 @@ export function EmailEditorWrapper({ templateId, templateName, designJson }: Ema
       }
     }
     init(templateId ?? "", templateName, nodes);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templateId, templateName, designJson]);
   // `init` is intentionally excluded: it's a stable store action (never
   // changes reference), and including it would re-run on every store update.

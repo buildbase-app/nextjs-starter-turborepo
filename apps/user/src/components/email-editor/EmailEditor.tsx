@@ -25,10 +25,7 @@ import {
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useCallback, useState } from "react";
 import { Blocks, Braces } from "lucide-react";
-import { nanoid } from "nanoid";
-
 import { useEmailEditorStore } from "@/store/email-editor/email-editor.store";
-import type { SectionProps } from "@/types/email-editor";
 import type { EmailNodeType } from "@/types/email-editor";
 import { EditorToolbar } from "./EditorToolbar";
 import { BlockPanel } from "./BlockPanel";

@@ -3,7 +3,6 @@ import { X, ArrowRight, ArrowLeft, Target } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
 import { Card, CardContent } from "./card";
-import { Badge } from "./badge";
 
 export interface TourStep {
   id: string;

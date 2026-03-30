@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import * as React from "react";
 import { Search as SearchIcon, X, Filter, SortAsc, SortDesc } from "lucide-react";
 import { cn } from "../../lib/utils";

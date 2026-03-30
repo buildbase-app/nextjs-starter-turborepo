@@ -43,13 +43,14 @@ export async function chartifyPrisma(request: NextRequest, prismaModel: any, whe
           year: "numeric",
         });
         break;
-      case "week":
+      case "week": {
         const d = new Date(item.createdAt);
         const firstDayOfWeek = new Date(d.setDate(d.getDate() - d.getDay() + (d.getDay() === 0 ? -6 : 1)));
         const lastDayOfWeek = new Date(firstDayOfWeek);
         lastDayOfWeek.setDate(lastDayOfWeek.getDate() + 6);
         dateKey = `${firstDayOfWeek.toLocaleString("default", { month: "short", day: "numeric" })} - ${lastDayOfWeek.toLocaleString("default", { month: "short", day: "numeric", year: "numeric" })}`;
         break;
+      }
       case "month":
         dateKey = item.createdAt.toLocaleString("default", {
           month: "long",

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Menu, X, Search, User, ShoppingCart } from "lucide-react";
+import { Menu, Search, User } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
 import { Input } from "./input";
@@ -133,6 +133,7 @@ export function Header({
                   href={link.href}
                   target={link.external ? "_blank" : undefined}
                   className="text-muted-foreground hover:text-foreground text-sm font-medium transition-colors"
+                  rel="noreferrer"
                 >
                   {link.label}
                 </a>
@@ -186,6 +187,7 @@ export function Header({
                 href={link.href}
                 target={link.external ? "_blank" : undefined}
                 className="text-muted-foreground hover:text-foreground text-sm font-medium transition-colors"
+                rel="noreferrer"
               >
                 {link.label}
               </a>
@@ -275,6 +277,7 @@ export function Header({
                       target={link.external ? "_blank" : undefined}
                       className="text-muted-foreground hover:text-foreground text-sm font-medium transition-colors"
                       onClick={() => setIsMobileMenuOpen(false)}
+                      rel="noreferrer"
                     >
                       {link.label}
                     </a>

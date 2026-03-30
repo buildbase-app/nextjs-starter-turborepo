@@ -12,7 +12,7 @@ import type { AssignTagsDialogProps } from "./types";
 export function AssignTagsDialog({
   open,
   onOpenChange,
-  assetId,
+  assetId, // eslint-disable-line @typescript-eslint/no-unused-vars
   currentTags,
   allTags,
   isLoadingTags = false,

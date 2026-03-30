@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import https from "https";
 import axios, { AxiosProgressEvent, AxiosResponse } from "axios";
 import CryptoJS from "crypto-js";
@@ -14,7 +15,7 @@ const handleResponse = <T = any>(data: string, secretKey: string) => {
   return JSON.parse(bytes) as T;
 };
 
-const encryptData = (data: Object, secretKey: string) => {
+const encryptData = (data: object, secretKey: string) => {
   const encrypted = CryptoJS.AES.encrypt(JSON.stringify(data), secretKey).toString();
   return {
     v2: true,
@@ -27,7 +28,7 @@ const request = async (
   url: string,
   _query: object,
   headers: IRequestHeader = {},
-  data: any | Object | FormData = {},
+  data: any | FormData = {},
   fileUpload: boolean = false,
   onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
   config?: HttpClientConfig

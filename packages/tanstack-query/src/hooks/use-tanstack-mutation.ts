@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useMutation, UseMutationOptions, UseMutationResult } from "@tanstack/react-query";
 
 import { useCustomQueryClient } from "./use-custom-query-client";

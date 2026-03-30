@@ -4,7 +4,6 @@ import { Calendar, FileText } from "lucide-react";
 
 import { IDocPost } from "@/services/docs";
 import { computeDocUrl } from "@/lib/docs/doc-url.service";
-import { Card, CardContent, CardHeader } from "@cms/ui/components/ui/card";
 
 const DocCard = ({ data }: { data: IDocPost | undefined }) => {
   if (!data) return null;

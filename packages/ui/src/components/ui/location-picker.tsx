@@ -67,6 +67,7 @@ export function LocationPicker({
   onLocationSelect,
   placeholder = "Search for a location...",
   className,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   showMap = false,
 }: LocationPickerProps) {
   const [searchQuery, setSearchQuery] = React.useState("");

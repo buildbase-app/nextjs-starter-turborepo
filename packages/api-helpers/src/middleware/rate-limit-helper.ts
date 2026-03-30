@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { ImageResponse } from "next/og";
 import { NextRequest, NextResponse } from "next/server";
 import { defaultRateLimiter } from "@cms/cache/factory";

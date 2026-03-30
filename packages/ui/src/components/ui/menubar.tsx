@@ -199,6 +199,7 @@ export {
   MenubarRadioGroup,
   MenubarRadioItem,
   MenubarPortal,
+  MenubarSub,
   MenubarSubContent,
   MenubarSubTrigger,
   MenubarGroup,

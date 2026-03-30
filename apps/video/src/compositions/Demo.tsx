@@ -1,7 +1,7 @@
 import React from "react";
-import { AbsoluteFill, Audio, interpolate, Sequence, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, interpolate, Sequence, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { TitleCard } from "../components/TitleCard";
-import { COLORS, FONT, FPS } from "../utils/theme";
+import { COLORS, FONT } from "../utils/theme";
 
 // ------------------------------------------------------------------
 // Optional: ElevenLabs voiceover

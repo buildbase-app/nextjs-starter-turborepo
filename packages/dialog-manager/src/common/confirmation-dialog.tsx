@@ -1,7 +1,8 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, LucideIcon, Star } from "lucide-react";
+import { AlertTriangle, Star } from "lucide-react";
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@cms/ui/dialog";
 import { Button, type ButtonProps } from "@cms/ui/button";

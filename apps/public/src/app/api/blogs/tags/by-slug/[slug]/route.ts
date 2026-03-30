@@ -31,7 +31,7 @@ export async function GET(
     }
 
     // Filter posts by tag
-    let filteredPosts = DUMMY_BLOG_POSTS.filter(
+    const filteredPosts = DUMMY_BLOG_POSTS.filter(
       (post) =>
         post.published &&
         post.tags?.some((t) => t.id === tag.id || t.slug === tag.slug),

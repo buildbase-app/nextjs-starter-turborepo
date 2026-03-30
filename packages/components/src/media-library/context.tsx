@@ -10,7 +10,6 @@ import {
   type IAssetAction,
   type IAssetActionPayload,
   type IAssetListParams,
-  type IFolder,
   type IFolderTreeItem,
   type IMediaLibraryApi,
   type IMediaLibraryConfig,

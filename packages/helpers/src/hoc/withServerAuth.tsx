@@ -94,10 +94,11 @@ export function withServerAuth<P extends object>(
             return notFound();
           case "error":
           case "accessDenied":
-          default:
+          default: {
             // Show error layout with AccessDenied component
             const ErrorComponent = roleFailureComponent || AccessDenied;
             return <ErrorComponent userRole={session.user.role} allowedRoles={allowedRoles} />;
+          }
         }
       }
     }

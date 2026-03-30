@@ -1,4 +1,3 @@
-import { baseConfig } from "@cms/eslint-config/base";
-import type { Linter } from "eslint";
+import { config } from "@cms/eslint-config/base";
 
-export default baseConfig satisfies Linter.Config[];
+export default config;

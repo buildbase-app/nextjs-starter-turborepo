@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
 import type { DialogOrSheetBaseProps, DialogOrSheetComponent } from "./base-props";
 import { COMMON_DIALOG_KEYS } from "./config";

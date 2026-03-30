@@ -1,4 +1,4 @@
-import { env, isDevelopment as envIsDevelopment } from "@cms/env";
+import { isDevelopment as envIsDevelopment } from "@cms/env";
 import pino from "pino";
 import type { Logger, LoggerConfig, LogContext, LogLevel, PinoLoggerInstance } from "./types.js";
 import { DEFAULT_REDACT_PATHS } from "./types.js";

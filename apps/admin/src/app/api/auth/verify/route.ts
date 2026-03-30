@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { syncUser, APP_ROLES } from "@cms/database/user";
 import { createResponseWithAuthToken } from "@cms/helpers/auth";
 import { verifySDKToken } from "@cms/sass-sdk";
+import { applyRateLimit } from "@cms/api-helpers/middleware/rate-limit-helper";
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest): Promise<NextResponse> {
   try {
     const { code } = await request.json();
 
@@ -73,4 +74,11 @@ export async function POST(request: NextRequest) {
       message: "Failed to verify token",
     });
   }
+}
+
+export async function POST(request: NextRequest) {
+  return applyRateLimit(request, handlePOST, {
+    config: { windowMs: 60000, maxRequests: 5 },
+    errorMessage: "Too many login attempts. Please try again later.",
+  });
 }

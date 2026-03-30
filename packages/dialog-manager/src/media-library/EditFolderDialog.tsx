@@ -14,7 +14,7 @@ import type { EditFolderDialogProps } from "./types";
 export function EditFolderDialog({
   open,
   onOpenChange,
-  folderId,
+  folderId, // eslint-disable-line @typescript-eslint/no-unused-vars
   currentName,
   currentDescription,
   isLoading = false,

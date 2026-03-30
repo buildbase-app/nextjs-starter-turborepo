@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "./auth-middleware";
 import { WORKSPACE_ROLES, type WorkspaceRole } from "@cms/database/user";

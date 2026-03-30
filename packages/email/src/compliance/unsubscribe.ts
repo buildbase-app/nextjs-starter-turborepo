@@ -6,7 +6,7 @@
 import { env } from "@cms/env";
 import { createHash, randomBytes } from "crypto";
 import type { PrismaClient } from "@cms/database";
-import type { EmailPreferences, UnsubscribeToken } from "./types.js";
+import type { EmailPreferences } from "./types.js";
 import { DEFAULT_PREFERENCES } from "./types.js";
 
 /**

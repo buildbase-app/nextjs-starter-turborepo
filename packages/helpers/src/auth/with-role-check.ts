@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-empty-object-type */
 import { NextRequest, NextResponse } from "next/server";
 import { withAuth, type WithAuthOptions } from "./auth-middleware";
 import type { AppRole } from "@cms/database/user";

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { SortingState } from "@tanstack/react-table";
 
 export interface IDataTableFilter {

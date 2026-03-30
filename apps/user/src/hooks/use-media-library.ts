@@ -8,7 +8,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { API } from "@/services";
-import type { IAssetListParams, IFolderListParams, IAsset, ITag } from "@cms/components/media-library";
+import type { IAssetListParams, IFolderListParams } from "@cms/components/media-library";
 
 // ============================================================================
 // Query Keys

@@ -72,6 +72,7 @@ export function DashboardLayout({
   showTeamSwitcher = false,
   brand,
   children,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   className,
   sidebarClassName,
   contentClassName,

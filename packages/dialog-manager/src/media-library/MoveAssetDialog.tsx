@@ -12,7 +12,7 @@ import type { MoveAssetDialogProps } from "./types";
 export function MoveAssetDialog({
   open,
   onOpenChange,
-  assetId,
+  assetId, // eslint-disable-line @typescript-eslint/no-unused-vars
   assetName,
   currentFolderId,
   currentFolderPath,

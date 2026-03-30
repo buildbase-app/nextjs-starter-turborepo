@@ -170,7 +170,7 @@ export function useMediaLibraryDialogs({
             try {
               await deleteFolder.mutateAsync({ folderId: folder.id, recursive: true });
               return { success: true, message: "Folder deleted successfully" };
-            } catch (error) {
+            } catch {
               return { success: false, message: "Failed to delete folder" };
             }
           },
@@ -220,7 +220,7 @@ export function useMediaLibraryDialogs({
             try {
               await deleteTag.mutateAsync(tag.id);
               return { success: true, message: "Tag deleted successfully" };
-            } catch (error) {
+            } catch {
               return { success: false, message: "Failed to delete tag" };
             }
           },
@@ -297,7 +297,7 @@ export function useMediaLibraryDialogs({
             try {
               await deleteAsset.mutateAsync({ assetId: asset.id });
               return { success: true, message: "Asset deleted successfully" };
-            } catch (error) {
+            } catch {
               return { success: false, message: "Failed to delete asset" };
             }
           },
@@ -419,7 +419,7 @@ export function useMediaLibraryDialogs({
                 };
               }
               return { success: true, message: `Successfully deleted ${result.successCount} assets` };
-            } catch (error) {
+            } catch {
               return { success: false, message: "Failed to delete assets" };
             }
           },

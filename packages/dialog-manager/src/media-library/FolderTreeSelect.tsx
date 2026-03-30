@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Folder, FolderTree, Loader2 } from "lucide-react";
 
-import { Button } from "@cms/ui/button";
 import { ScrollArea } from "@cms/ui/scroll-area";
 
 import type { FolderTreeItem } from "./types";
@@ -95,7 +94,7 @@ export function FolderTreeSelect({
   folders,
   isLoading = false,
   excludeFolderIds = [],
-  placeholder = "Select a folder",
+  placeholder = "Select a folder", // eslint-disable-line @typescript-eslint/no-unused-vars
   showRoot = true,
   rootLabel = "Root (No Folder)",
 }: FolderTreeSelectProps) {

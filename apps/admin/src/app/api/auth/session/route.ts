@@ -11,11 +11,13 @@
  * it returns unauthenticated to force re-login and get a fresh token.
  */
 
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getServerSession, clearAuthTokenCookie } from "@cms/helpers/auth";
 import { APP_ROLES } from "@cms/database/user";
+import { applyRateLimit } from "@cms/api-helpers/middleware/rate-limit-helper";
 
-export async function GET() {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+async function handleGET(_request: NextRequest): Promise<NextResponse> {
   try {
     const session = await getServerSession();
 
@@ -37,12 +39,10 @@ export async function GET() {
     if (!isValidRole) {
       // Token exists but has invalid/missing role - likely an old token or non-admin user
       // Clear it and force re-login to get a fresh token with correct structure
-      console.log("[Session Check] Invalid role in token:", userRole, "- clearing token");
       const response = NextResponse.json(
         {
           authenticated: false,
           message: "Invalid session role, please re-login",
-          debug: { tokenRole: userRole, expectedRoles: [APP_ROLES.ADMIN] },
         },
         { status: 401 }
       );
@@ -67,4 +67,11 @@ export async function GET() {
       { status: 401 }
     );
   }
+}
+
+export async function GET(request: NextRequest) {
+  return applyRateLimit(request, handleGET, {
+    config: { windowMs: 60000, maxRequests: 30 },
+    errorMessage: "Too many session checks. Please try again later.",
+  });
 }

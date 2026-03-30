@@ -5,7 +5,7 @@
  * used in app-level api-logger.ts files.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createLogger } from "../index.js";
 import { extractRequestContext, createRequestLogger, logRequestStart, logRequestEnd } from "../middleware.js";
 
@@ -256,7 +256,6 @@ describe("Request timing", () => {
     };
 
     // Simulate a 100ms request
-    const startTime = Date.now();
     const simulatedDuration = 100;
 
     logRequestEnd(logger, context, 200, simulatedDuration);

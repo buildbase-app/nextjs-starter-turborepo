@@ -11,13 +11,11 @@ import {
   Mail,
   MousePointerClick,
   Users,
-  CheckCircle2,
   XCircle,
   TrendingUp,
   Send,
   BarChart3,
   FlaskConical,
-  CalendarClock,
   FileText,
   ChevronLeft,
 } from "lucide-react";

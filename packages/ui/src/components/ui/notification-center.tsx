@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Bell, Check, X, MoreHorizontal } from "lucide-react";
+import { Bell, Check, MoreHorizontal } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
 import { Badge } from "./badge";

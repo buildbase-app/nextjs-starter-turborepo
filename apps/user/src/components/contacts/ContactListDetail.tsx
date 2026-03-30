@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Trash2, Loader2, UserPlus, Upload, Search, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Loader2, UserPlus, Upload, Search, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@cms/ui/components/ui/button";
 import { Input } from "@cms/ui/components/ui/input";
 

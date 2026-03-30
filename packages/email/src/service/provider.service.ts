@@ -17,7 +17,6 @@ import {
   incrementEmailsSent as dbIncrementEmailsSent,
   type CreateEmailProviderInput,
   type UpdateEmailProviderInput,
-  type ProviderType,
 } from "@cms/database";
 import { encryptConfig, decryptConfig } from "../core/encryption.js";
 

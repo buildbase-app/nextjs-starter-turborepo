@@ -19,6 +19,7 @@ interface Contact {
 }
 
 export function ContactsTable() {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const router = useRouter();
   const { openDialog } = useDialogManager();
   const [contacts, setContacts] = useState<Contact[]>([]);

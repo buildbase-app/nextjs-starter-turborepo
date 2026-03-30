@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@cms/database";
 import { withAuth } from "@cms/helpers/auth";
 import { APP_ROLES } from "@cms/database/user";
-import { createEmailProvider, listEmailProviders } from "@cms/database";
+import { listEmailProviders } from "@cms/database";
 import { encryptConfig } from "@cms/email";
 
 /**

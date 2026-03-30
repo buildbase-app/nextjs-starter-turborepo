@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@cms/database";
 import { withAuth } from "@cms/helpers/auth";
 import { APP_ROLES } from "@cms/database/user";
-import { getEmailProviderById, updateEmailProvider, deleteEmailProvider, setDefaultEmailProvider } from "@cms/database";
+import { getEmailProviderById, deleteEmailProvider, setDefaultEmailProvider } from "@cms/database";
 import { encryptConfig, decryptConfig } from "@cms/email";
 
 type RouteContext = { params: Promise<{ id: string }> };

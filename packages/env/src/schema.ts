@@ -27,7 +27,7 @@ export const env = createEnv({
 
     // API Configuration
     API_SECRET: z.string().min(32).optional(),
-    APP_JWT_SECRET: z.string().min(2).optional(),
+    APP_JWT_SECRET: z.string().min(32).optional(),
 
     // SaaS SDK (Server-side only - secrets should never be exposed to client)
     SAAS_CLIENT_SECRET: z.string().optional(),

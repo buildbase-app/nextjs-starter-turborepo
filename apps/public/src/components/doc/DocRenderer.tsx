@@ -1,5 +1,3 @@
-import { Routes } from "@/data/routes";
-
 import { IDocPost } from "@/services/docs";
 
 import { DocLayout } from "../content/DocLayout";

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
 import type { DialogComponentMap, DialogKey } from "./types";
 import type { DialogOrSheetBaseProps, DialogOrSheetComponent } from "./base-props";

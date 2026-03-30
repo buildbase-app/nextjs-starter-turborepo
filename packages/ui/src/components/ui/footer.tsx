@@ -58,7 +58,7 @@ export function Footer({
               <div className="flex gap-4">
                 {socialLinks.map((link, index) => (
                   <Button key={index} variant="ghost" size="sm" asChild>
-                    <a href={link.href} target={link.external ? "_blank" : undefined}>
+                    <a href={link.href} target={link.external ? "_blank" : undefined} rel="noreferrer">
                       {link.label}
                     </a>
                   </Button>
@@ -84,7 +84,7 @@ export function Footer({
                 <div className="mt-4 flex gap-2">
                   {socialLinks.map((link, index) => (
                     <Button key={index} variant="ghost" size="sm" asChild>
-                      <a href={link.href} target={link.external ? "_blank" : undefined}>
+                      <a href={link.href} target={link.external ? "_blank" : undefined} rel="noreferrer">
                         {link.label}
                       </a>
                     </Button>
@@ -104,6 +104,7 @@ export function Footer({
                         href={link.href}
                         target={link.external ? "_blank" : undefined}
                         className="text-muted-foreground hover:text-foreground text-sm transition-colors"
+                        rel="noreferrer"
                       >
                         {link.label}
                       </a>
@@ -167,6 +168,7 @@ export function Footer({
                       href={link.href}
                       target={link.external ? "_blank" : undefined}
                       className="text-muted-foreground hover:text-foreground text-sm transition-colors"
+                      rel="noreferrer"
                     >
                       {link.label}
                     </a>
@@ -205,7 +207,7 @@ export function Footer({
             <div className="flex gap-4">
               {socialLinks.map((link, index) => (
                 <Button key={index} variant="ghost" size="sm" asChild>
-                  <a href={link.href} target={link.external ? "_blank" : undefined}>
+                  <a href={link.href} target={link.external ? "_blank" : undefined} rel="noreferrer">
                     {link.label}
                   </a>
                 </Button>

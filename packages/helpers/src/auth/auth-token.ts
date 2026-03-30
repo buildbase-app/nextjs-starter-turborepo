@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { isProduction, env, getEnvironment } from "@cms/env";

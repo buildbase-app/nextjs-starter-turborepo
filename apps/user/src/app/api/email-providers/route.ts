@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { prisma } from "@cms/database";
-import { listEmailProviders, createEmailProvider } from "@cms/database";
+import { listEmailProviders } from "@cms/database";
 import { encryptConfig } from "@cms/email";
 import { PROVIDER_REQUIRED_FIELDS } from "@cms/database";
 
