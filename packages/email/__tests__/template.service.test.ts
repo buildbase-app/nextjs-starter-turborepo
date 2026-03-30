@@ -527,7 +527,7 @@ describe("TemplateService", () => {
         const results = await templateService.copyAllDefaultsToDb();
 
         expect(Array.isArray(results)).toBe(true);
-        expect(results.length).toBe(5); // 5 default templates
+        expect(results.length).toBe(6); // 6 default templates
       });
 
       it("should skip templates already in database", async () => {
@@ -548,10 +548,10 @@ describe("TemplateService", () => {
 
         const results = await templateService.copyAllDefaultsToDb();
 
-        // Should have 5 results (1 existing + 4 created)
-        expect(results.length).toBe(5);
-        // createEmailTemplate should be called 4 times (not for existing one)
-        expect(dbModule.createEmailTemplate).toHaveBeenCalledTimes(4);
+        // Should have 6 results (1 existing + 5 created)
+        expect(results.length).toBe(6);
+        // createEmailTemplate should be called 5 times (not for existing one)
+        expect(dbModule.createEmailTemplate).toHaveBeenCalledTimes(5);
       });
 
       it("should pass userId to all template creations", async () => {
