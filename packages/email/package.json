@@ -41,6 +41,7 @@
   },
   "dependencies": {
     "@cms/database": "*",
+    "@cms/env": "*",
     "@cms/qstash": "*",
     "nodemailer": "^6.9.0",
     "resend": "^4.0.0",

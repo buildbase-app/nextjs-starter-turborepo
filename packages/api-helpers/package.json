@@ -28,7 +28,8 @@
   },
   "dependencies": {
     "@cms/cache": "*",
-    "@cms/database": "*"
+    "@cms/database": "*",
+    "@cms/env": "*"
   },
   "devDependencies": {
     "@cms/eslint-config": "*",
