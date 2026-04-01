@@ -2,10 +2,11 @@
 
 import { SaaSProvider as BaseSaaSProvider } from "@cms/sass-sdk";
 import React from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { API } from "@/services";
 import { env } from "@cms/env";
 import { useAppDispatch } from "@/store/hooks";
-import { setUser, clearUser } from "@/store";
+import { setUser, updateUser, clearUser } from "@/store";
 import { Routes } from "@/data/routes";
 
 interface SaaSProviderProps {
@@ -14,6 +15,7 @@ interface SaaSProviderProps {
 
 export default function SaaSProvider({ children }: SaaSProviderProps) {
   const dispatch = useAppDispatch();
+  const queryClient = useQueryClient();
 
   // Get base URL from environment variable
   // Use NEXT_PUBLIC_* variable for client components
@@ -51,6 +53,8 @@ export default function SaaSProvider({ children }: SaaSProviderProps) {
                 image: data.user.image || null,
                 role: data.user.role || null,
                 sdkUserId: userId, // SDK user ID stored for API calls and consistency
+                workspaceId: data.user.workspaceId || data.user.currentWorkspaceId || null,
+                workspaceName: data.user.workspaceName || null,
               })
             );
 
@@ -196,6 +200,26 @@ export default function SaaSProvider({ children }: SaaSProviderProps) {
             console.error("Failed to change workspace:", result);
             throw new Error(result.error || "Failed to change workspace");
           }
+
+          // Update workspaceId in Redux store from response
+          if (result.workspace) {
+            dispatch(
+              updateUser({
+                workspaceId: (result.workspace as any).id,
+                workspaceName: (result.workspace as any).name,
+              })
+            );
+          }
+
+          // Clear all query cache first to remove stale data
+          queryClient.clear();
+
+          // Invalidate all queries and immediately refetch active ones
+          // This will cause components to re-render with loading states, then new data
+          await queryClient.invalidateQueries({
+            refetchType: "active", // Immediately refetch active queries
+          });
+
           return Promise.resolve();
         } catch (error) {
           console.error("Error changing workspace:", error);

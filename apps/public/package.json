@@ -5,12 +5,14 @@
   "private": true,
   "scripts": {
     "dev": "next dev --port 3100",
+    "postinstall": "cd ../.. && yarn workspace @cms/database db:generate",
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0",
     "check-types": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@cms/sass-sdk": "*",
     "@cms/ui": "*",
     "@cms/magicui": "*",
     "@cms/components": "*",
