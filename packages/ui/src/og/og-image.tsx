@@ -1,4 +1,3 @@
-import { SiteConfig } from "@cms/utils/config";
 export interface OGImageProps {
   appName?: string;
   badge?: string;
@@ -295,7 +294,7 @@ export function OGImage({
                 display: "flex",
               }}
             >
-              {SiteConfig.publicAppUrl}
+              app.emailbuilderstudio.com
             </div>
           </div>
 
