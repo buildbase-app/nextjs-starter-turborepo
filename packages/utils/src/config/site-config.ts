@@ -12,6 +12,7 @@ export interface ISiteConfig {
 
   // App branding
   name: string;
+  tag: string;
   meta: {
     title: string;
     description: string;
@@ -73,6 +74,7 @@ export const SiteConfig: ISiteConfig = {
 
   // App branding
   name: "EmailBuilder Studio",
+  tag: "emailbuilderstudio",
   meta: {
     title: "EmailBuilder Studio — Visual Drag & Drop Email Editor",
     description:

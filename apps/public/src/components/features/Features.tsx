@@ -18,6 +18,7 @@ import {
   staggerContainer,
   bentoCard,
 } from "@/lib/animation-variants";
+import { SiteConfig } from '@/config';
 
 // ─── Feature data ──────────────────────────────────────────────────────────────
 
@@ -253,7 +254,7 @@ const FEATURES = [
         <span className="text-slate-500">// One API call to send</span>
         <br />
         <span className="text-purple-400">await</span>{" "}
-        <span className="text-cyan-400">emailBuilderStudio</span>
+        <span className="text-cyan-400">{SiteConfig.tag}</span>
         <span className="text-slate-400">.</span>
         <span className="text-yellow-400">send</span>
         <span className="text-slate-400">{"({"}</span>
