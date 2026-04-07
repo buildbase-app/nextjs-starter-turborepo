@@ -48,8 +48,10 @@ const GroupCard = ({ groupPath, docCount }: GroupCardProps) => {
       tabIndex={0}
     >
       <div
-        className="h-full mk-card mk-card-static hover:-translate-y-1.5 cursor-pointer group relative overflow-hidden bg-slate-50 dark:bg-dark-surface-secondary"
+        className="h-full mk-card mk-card-static hover:-translate-y-1.5 cursor-pointer group relative overflow-hidden bg-slate-50 dark:bg-dark-surface-secondary p-0"
       >
+        {/* Top accent bar */}
+        <div className="h-0.5 w-0 group-hover:w-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all duration-500 absolute top-0 left-0 z-20" aria-hidden="true" />
         {/* Decorative background element */}
         <div
           className="absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 transition-colors duration-300 bg-indigo-500/[0.08] dark:bg-indigo-500/12"

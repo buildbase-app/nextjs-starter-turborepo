@@ -1,21 +1,31 @@
-import { TbRocket } from "react-icons/tb";
+import Image from "next/image";
 
 export const Logo = () => {
   return (
-    <div
-      className="w-7 h-7 rounded-lg flex items-center justify-center text-white bg-indigo-500"
-    >
-      <TbRocket size="18px" />
+    <div className="w-7 h-7 rounded-lg overflow-hidden flex items-center justify-center">
+      <Image
+        src="/apple-touch-icon.png"
+        alt="EmailBuilder Studio logo"
+        width={28}
+        height={28}
+        className="object-cover"
+        priority
+      />
     </div>
   );
 };
 
 export const LogoSmall = () => {
   return (
-    <div
-      className="w-4.5 h-4.5 rounded flex items-center justify-center text-white bg-indigo-500"
-    >
-      <TbRocket size="14px" />
+    <div className="w-4 h-4 rounded overflow-hidden flex items-center justify-center">
+      <Image
+        src="/apple-touch-icon.png"
+        alt="EmailBuilder Studio logo"
+        width={16}
+        height={16}
+        className="object-cover"
+        priority
+      />
     </div>
   );
 };

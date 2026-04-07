@@ -13,6 +13,7 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,md,css,json,yml,yaml}\"",
     "prepare": "husky install",
     "test": "turbo run test",
+    "seed:legal-docs": "tsx scripts/seed-legal-docs.ts",
     "ralph": "./scripts/ralph/ralph.sh",
     "ralph:claude": "./scripts/ralph/ralph.sh --tool claude",
     "ralph:amp": "./scripts/ralph/ralph.sh --tool amp"

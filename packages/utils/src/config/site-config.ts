@@ -12,6 +12,7 @@ export interface ISiteConfig {
 
   // App branding
   name: string;
+  tag: string;
   meta: {
     title: string;
     description: string;
@@ -34,9 +35,9 @@ export interface ISiteConfig {
 
   // Social links
   socials: {
-    discordLink: string;
-    twitterLink: string;
-    youTubeLink: string;
+    discordLink: string | null;
+    twitterLink: string | null;
+    youTubeLink: string | null;
   };
 
   // Made by info
@@ -72,11 +73,12 @@ export const SiteConfig: ISiteConfig = {
   docsAppUrl: env.NEXT_PUBLIC_DOCS_APP_URL || "http://localhost:3103",
 
   // App branding
-  name: "ReactMail",
+  name: "EmailBuilder Studio",
+  tag: "emailbuilderstudio",
   meta: {
-    title: "ReactMail — Visual Drag & Drop Email Editor",
+    title: "EmailBuilder Studio — Visual Drag & Drop Email Editor",
     description:
-      "Build beautiful, cross-client emails with a visual drag-and-drop editor. Export as react-email components, HTML, or plain text. Open source.",
+      "Build beautiful, cross-client emails with a visual drag-and-drop editor. Export as react-email components, HTML, or plain text. Send via any provider.",
     keywords: [
       "react-email",
       "email editor",
@@ -87,39 +89,39 @@ export const SiteConfig: ISiteConfig = {
       "html email",
       "email marketing",
       "transactional email",
-      "open source email editor",
+      "cloud email editor",
     ],
   },
 
   // Twitter/creator info
   twitter: {
-    username: "@your-nextjs-app",
-    url: "https://twitter.com/your-nextjs-app",
+    username: "@Dharmendra_Jago",
+    url: "https://x.com/Dharmendra_Jago",
   },
   creator: {
-    name: "your-nextjs-app",
+    name: "Dharmendra Jagodana",
     url: env.NEXT_PUBLIC_PUBLIC_APP_URL || "",
     twitter: {
-      username: "@your-nextjs-app",
-      url: "https://twitter.com/your-nextjs-app",
+      username: "@Dharmendra_Jago",
+      url: "https://x.com/Dharmendra_Jago",
     },
   },
 
   // Social links
   socials: {
-    discordLink: "https://abc.com",
-    twitterLink: "https://abc.com",
-    youTubeLink: "https://abc.com",
+    discordLink: null,
+    twitterLink: "https://x.com/Dharmendra_Jago",
+    youTubeLink: null,
   },
 
   // Made by info
   madeBy: {
-    name: "ReactMail",
-    url: "https://reactmail.dev",
+    name: "Dharmendra Jagodana",
+    url: "https://www.jagodana.com",
   },
 
   // Support and other links
-  supportEmail: "support@company.org",
+  supportEmail: "dharmendra@jagodana.org",
   signInCallbackUrl: "/",
   affiliateProgramLink: env.NEXT_PUBLIC_AFFILIATE_PROGRAM_LINK || "",
   affiliateStoreName: env.NEXT_PUBLIC_AFFILIATE_STORE_NAME || "",
@@ -128,7 +130,7 @@ export const SiteConfig: ISiteConfig = {
   // Login page configuration
   // Note: title and buttonText will be overridden by app-specific configs
   login: {
-    title: "Welcome back to ReactMail",
+    title: "Welcome back to EmailBuilder Studio",
     description: "Login to your account to continue building and managing your email templates",
     buttonText: "Login",
   },

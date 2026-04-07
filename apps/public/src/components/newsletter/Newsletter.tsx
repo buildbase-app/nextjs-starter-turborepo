@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { CheckIcon, ChevronRightIcon } from "lucide-react";
+import { CheckIcon, ChevronRightIcon, Bell } from "lucide-react";
 
 import { withPostLaunchOnly } from "@/components/hoc/launch/withLaunchStatus";
 import { AnimatedSubscribeButton } from "@cms/magicui/components/animated-subscribe-button";
@@ -27,9 +27,7 @@ const NewsletterComponent = () => {
 
   const headlineVariant = getMotionVariant(shouldReduce, fadeUp);
 
-  const tempError = useMemo(() => {
-    return validateInputObject({ email });
-  }, [email]);
+  const tempError = useMemo(() => validateInputObject({ email }), [email]);
 
   const onSubscribeToNewsletter = () => {
     if (tempError.email.length === 0) {
@@ -45,9 +43,7 @@ const NewsletterComponent = () => {
               duration: ACTION_DURATION,
             });
             setEmail("");
-            setTimeout(() => {
-              setSuccess(false);
-            }, ACTION_DURATION);
+            setTimeout(() => setSuccess(false), ACTION_DURATION);
           },
           () => {
             setSuccess(false);
@@ -59,8 +55,7 @@ const NewsletterComponent = () => {
             });
           },
         );
-      } catch (e) {
-        console.error(e);
+      } catch {
         toast({
           title: "Uh oh! Something went wrong.",
           description: "There was a problem with your request.",
@@ -70,7 +65,7 @@ const NewsletterComponent = () => {
       }
     } else {
       toast({
-        title: "Uh oh! fields are not correct.",
+        title: "Invalid email",
         description: tempError.email,
         variant: "destructive",
         duration: ACTION_DURATION,
@@ -80,7 +75,7 @@ const NewsletterComponent = () => {
 
   return (
     <section
-      className="w-full py-20 md:py-32 px-5 md:px-20 bg-white dark:bg-dark-surface"
+      className="w-full py-20 md:py-28 px-5 md:px-12 bg-white dark:bg-dark-surface"
       aria-label="Newsletter signup"
     >
       <motion.div
@@ -88,48 +83,65 @@ const NewsletterComponent = () => {
         initial="hidden"
         whileInView="visible"
         viewport={{ once: true, margin: "-100px" }}
-        className="mx-auto max-w-[600px] text-center"
+        className="mx-auto max-w-[640px]"
       >
-        <span className="mk-eyebrow mb-3 block">Newsletter</span>
-        <h2
-          className="mb-4 font-bold leading-tight text-2xl md:text-3xl text-slate-900 dark:text-slate-50"
-        >
-          Stay in the loop.
-        </h2>
-        <p
-          className="mb-8 leading-relaxed text-base text-slate-600 dark:text-slate-400"
-        >
-          Get product updates, email design tips, and new feature announcements. No spam — just useful stuff for email builders.
-        </p>
-
-        <div className="mx-auto flex max-w-[420px] flex-col items-center gap-3 sm:flex-row">
-          <Input
-            type="email"
-            placeholder="you@company.com"
-            className="flex-1 rounded-lg border px-4 py-2.5 text-sm bg-slate-100 dark:bg-dark-surface-elevated border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-50"
-            value={email}
-            disabled={isLoading}
-            onChange={(e) => setEmail(e.target.value)}
+        {/* Card */}
+        <div className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-slate-50 to-white dark:from-dark-surface-secondary dark:to-dark-surface-elevated p-8 md:p-10 text-center shadow-sm">
+          {/* Background glow */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: "radial-gradient(ellipse at 50% -10%, rgba(99,102,241,0.08) 0%, transparent 60%)",
+            }}
+            aria-hidden="true"
           />
 
-          <AnimatedSubscribeButton
-            className="min-w-[130px]"
-            isLoading={isLoading}
-            isSubscribed={success}
-            onClick={onSubscribeToNewsletter}
-          >
-            <span className="group inline-flex items-center">
-              Subscribe
-              <ChevronRightIcon className="ml-1 size-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </span>
-            <span className="group inline-flex items-center">
-              <CheckIcon className="mr-2 size-4" />
-              Subscribed
-            </span>
-          </AnimatedSubscribeButton>
-        </div>
+          {/* Icon */}
+          <div className="relative mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-900">
+            <Bell size={22} className="text-indigo-500" />
+          </div>
 
-        <p className="mt-4 text-xs text-slate-400 dark:text-slate-600">No spam. Unsubscribe anytime.</p>
+          <span className="mk-eyebrow mb-3 block relative">Newsletter</span>
+          <h2 className="relative mb-4 font-bold leading-tight text-2xl md:text-3xl text-slate-900 dark:text-slate-50">
+            Stay in the loop.
+          </h2>
+          <p className="relative mb-8 leading-relaxed text-base text-slate-500 dark:text-slate-400 max-w-[400px] mx-auto">
+            Get product updates, email design tips, and new feature announcements.
+            No spam — just useful stuff for email builders.
+          </p>
+
+          <div className="relative mx-auto flex max-w-[440px] flex-col items-stretch gap-3 sm:flex-row">
+            <Input
+              type="email"
+              placeholder="you@company.com"
+              className="flex-1 rounded-xl border px-4 py-2.5 text-sm bg-white dark:bg-dark-surface border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-50 focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
+              value={email}
+              disabled={isLoading}
+              onChange={(e) => setEmail(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && onSubscribeToNewsletter()}
+            />
+
+            <AnimatedSubscribeButton
+              className="min-w-[130px] shrink-0"
+              isLoading={isLoading}
+              isSubscribed={success}
+              onClick={onSubscribeToNewsletter}
+            >
+              <span className="group inline-flex items-center">
+                Subscribe
+                <ChevronRightIcon className="ml-1 size-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </span>
+              <span className="group inline-flex items-center">
+                <CheckIcon className="mr-2 size-4" />
+                Subscribed
+              </span>
+            </AnimatedSubscribeButton>
+          </div>
+
+          <p className="relative mt-4 text-xs text-slate-400 dark:text-slate-600">
+            Join 1,000+ developers. No spam. Unsubscribe anytime.
+          </p>
+        </div>
       </motion.div>
     </section>
   );
@@ -138,21 +150,13 @@ const NewsletterComponent = () => {
 export const Newsletter = withPostLaunchOnly(NewsletterComponent);
 
 function validateInputObject(text: IFormDetail) {
-  const errors = {
-    firstName: "",
-    lastName: "",
-    contactNumber: "",
-    email: "",
-    message: "",
-  };
-  const emailregex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
+  const errors = { firstName: "", lastName: "", contactNumber: "", email: "", message: "" };
+  const emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
 
   if (text.email.trim().length === 0) {
     errors.email = "*Email required";
-  }
-
-  if (emailregex.test(text.email) === false && text.email.length !== 0) {
-    errors.email = "*Email be in test@example.com this format";
+  } else if (!emailRegex.test(text.email)) {
+    errors.email = "*Please enter a valid email address";
   }
 
   return errors;

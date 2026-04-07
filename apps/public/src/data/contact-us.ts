@@ -12,15 +12,15 @@ const ContactUsData = {
     },
     {
       id: "email",
-      description: "support@company.org",
+      description: "dharmendra@jagodana.org",
       icon: "/icon/email-icon.svg",
-      href: "mailto:support@company.org",
+      href: "mailto:dharmendra@jagodana.org",
     },
     {
       id: "mobileNumber",
-      description: "Let's talk on phone",
+      description: "+91 7284998118",
       icon: "/icon/mobile-icon.svg",
-      href: "tel:+01333444555",
+      href: "tel:+917284998118",
     },
   ],
   formDetail: [

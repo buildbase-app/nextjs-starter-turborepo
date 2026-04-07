@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Routes } from "@/data/routes";
 import { AnimatePresence, motion } from "framer-motion";
@@ -29,9 +29,12 @@ import {
 
 import { filterBlogPosts } from "@/lib/blogs/blog-utils";
 import { cn } from "@cms/ui/lib/utils";
+import PaginationControls from "@cms/ui/components/ui/pagination-controls";
 
 import { AdvancedBlogCard } from "./AdvancedBlogCard";
 import { BLOG_VIEW_MODE, type IBlogViewMode } from "./constants";
+
+const ITEMS_PER_PAGE = 12;
 
 interface BlogLayoutProps {
   posts: IBlogPost[];
@@ -44,6 +47,7 @@ export function BlogLayout({ posts, className, allTags }: BlogLayoutProps) {
   const [viewMode, setViewMode] = useState<IBlogViewMode>(BLOG_VIEW_MODE.GRID);
   const [sortBy, setSortBy] = useState("latest");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Filter posts based on search and tags
   const filteredPosts = useMemo(() => {
@@ -83,6 +87,17 @@ export function BlogLayout({ posts, className, allTags }: BlogLayoutProps) {
     }
   }, [filteredPosts, sortBy]);
 
+  // Reset to page 1 whenever filters/sort change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedTags, sortBy]);
+
+  const totalPages = Math.ceil(sortedPosts.length / ITEMS_PER_PAGE);
+  const paginatedPosts = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return sortedPosts.slice(start, start + ITEMS_PER_PAGE);
+  }, [sortedPosts, currentPage]);
+
   const handleTagToggle = (tag: string) => {
     setSelectedTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
@@ -106,33 +121,53 @@ export function BlogLayout({ posts, className, allTags }: BlogLayoutProps) {
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-[20px] py-20 bg-slate-50 dark:bg-dark-surface-secondary"
+        className="relative overflow-hidden rounded-2xl py-20 md:py-28 bg-slate-50 dark:bg-dark-surface-secondary"
       >
+        {/* Radial glow */}
         <div
-          className="absolute inset-0 mk-gradient-hero"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: "radial-gradient(ellipse at 50% 0%, rgba(99,102,241,0.14) 0%, rgba(6,182,212,0.07) 50%, transparent 70%)",
+          }}
           aria-hidden="true"
         />
+        {/* Dot grid */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            backgroundImage: "radial-gradient(circle, rgba(99,102,241,0.15) 1px, transparent 1px)",
+            backgroundSize: "28px 28px",
+            maskImage: "radial-gradient(ellipse at 50% 50%, black 30%, transparent 80%)",
+            WebkitMaskImage: "radial-gradient(ellipse at 50% 50%, black 30%, transparent 80%)",
+          }}
+          aria-hidden="true"
+        />
+
         <div className="relative container mx-auto px-4 text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
+            className="mb-4"
           >
-            <span className="mk-eyebrow mb-4 block">Blog</span>
+            <span className="inline-flex items-center rounded-full border border-indigo-200 dark:border-indigo-900 bg-indigo-50 dark:bg-indigo-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+              Blog
+            </span>
           </motion.div>
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="font-extrabold leading-tight mb-6 text-3xl md:text-4xl text-slate-900 dark:text-slate-50"
+            className="font-extrabold leading-tight mb-5 text-3xl md:text-5xl tracking-tight text-slate-900 dark:text-slate-50"
           >
-            Our <span className="mk-gradient-text">Blog</span>
+            Insights &amp;{" "}
+            <span className="mk-gradient-text">Tutorials</span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="max-w-2xl mx-auto mb-8 leading-relaxed text-lg text-slate-600 dark:text-slate-400"
+            className="max-w-2xl mx-auto mb-8 leading-relaxed text-lg text-slate-500 dark:text-slate-400"
           >
             Discover insights, tutorials, and the latest updates from our team
           </motion.p>
@@ -149,7 +184,7 @@ export function BlogLayout({ posts, className, allTags }: BlogLayoutProps) {
               externalQuery={searchQuery}
               setExternalQuery={setSearchQuery}
               disableUrlStorage={true}
-              className="backdrop-blur-sm bg-slate-100 dark:bg-dark-surface-elevated border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-50"
+              className="bg-white dark:bg-dark-surface border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-50 shadow-sm"
             />
           </motion.div>
         </div>
@@ -328,21 +363,34 @@ export function BlogLayout({ posts, className, allTags }: BlogLayoutProps) {
                 transition={{ duration: 0.3 }}
                 className={cn(
                   viewMode === BLOG_VIEW_MODE.GRID
-                    ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"
+                    ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
                     : "flex flex-col gap-6 w-full",
                 )}
               >
-                {sortedPosts.map((post, index) => (
+                {paginatedPosts.map((post, index) => (
                   <AdvancedBlogCard
                     key={post.id}
                     data={post}
-                    featured={index < 2 && viewMode === BLOG_VIEW_MODE.GRID}
+                    featured={index < 2 && currentPage === 1 && viewMode === BLOG_VIEW_MODE.GRID}
                     allTags={allTags}
                     viewMode={viewMode}
                   />
                 ))}
               </motion.div>
             </AnimatePresence>
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="mt-8">
+                <PaginationControls
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                  scrollToTop={true}
+                  maxVisible={5}
+                />
+              </div>
+            )}
 
             {/* No Results */}
             {sortedPosts.length === 0 && (

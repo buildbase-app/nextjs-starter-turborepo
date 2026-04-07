@@ -89,11 +89,11 @@ const ClickToActionBoxComponent = () => {
             </div>
             <div className="flex items-center gap-2">
               <TbCircleCheck className="size-4 text-white/80" />
-              <span>No credit card required</span>
+              <span>Credit card required for paid plans</span>
             </div>
             <div className="flex items-center gap-2">
               <TbCircleCheck className="size-4 text-white/80" />
-              <span>Open source</span>
+              <span>Free tier available</span>
             </div>
           </div>
         </div>

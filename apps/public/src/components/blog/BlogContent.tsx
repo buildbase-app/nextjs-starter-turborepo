@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Routes } from "@/data/routes";
 import { format } from "date-fns";
-import { BookOpen, Calendar, Clock } from "lucide-react";
+import { Calendar, Clock } from "lucide-react";
 
 import { IBlogPost, IBlogTag } from "@/services/blogs";
 
@@ -33,16 +33,52 @@ export function BlogContent({ post, className, allTags }: BlogContentProps) {
       className={cn("w-full space-y-6 md:space-y-10 lg:space-y-16", className)}
     >
       {/* Hero Section */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-indigo-500/10 via-indigo-500/5 to-indigo-500/10 py-8 md:py-10  lg:py-16 rounded-2xl">
-        <div className="absolute inset-0 bg-grid-white/[0.02] bg-[size:50px_50px]" />
-        <div className="relative container mx-auto px-4">
+      <div className="relative overflow-hidden bg-slate-50 dark:bg-dark-surface-secondary py-10 md:py-14 lg:py-20 rounded-2xl">
+        {/* Radial glow */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: "radial-gradient(ellipse at 50% 0%, rgba(99,102,241,0.14) 0%, rgba(6,182,212,0.07) 50%, transparent 70%)",
+          }}
+          aria-hidden="true"
+        />
+        {/* Dot grid */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            backgroundImage: "radial-gradient(circle, rgba(99,102,241,0.15) 1px, transparent 1px)",
+            backgroundSize: "28px 28px",
+            maskImage: "radial-gradient(ellipse at 50% 50%, black 30%, transparent 80%)",
+            WebkitMaskImage: "radial-gradient(ellipse at 50% 50%, black 30%, transparent 80%)",
+          }}
+          aria-hidden="true"
+        />
+        {/* Bottom fade */}
+        <div
+          className="pointer-events-none absolute bottom-0 left-0 right-0 h-12"
+          style={{ background: "linear-gradient(to bottom, transparent, rgb(248 250 252))" }}
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute bottom-0 left-0 right-0 h-12 dark:block hidden"
+          style={{ background: "linear-gradient(to bottom, transparent, rgb(17 17 24))" }}
+          aria-hidden="true"
+        />
+        <div className="relative z-10 container mx-auto px-4">
           <div className="max-w-4xl mx-auto text-center space-y-6">
+            {/* Eyebrow badge */}
+            <MotionWrapper preset="slideUp" delay={0.2}>
+              <span className="inline-flex items-center rounded-full border border-indigo-200 dark:border-indigo-900 bg-indigo-50 dark:bg-indigo-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+                Blog
+              </span>
+            </MotionWrapper>
+
             {/* Title */}
             <MotionWrapper
               as="h1"
               preset="slideUp"
               delay={0.3}
-              className="text-2xl md:text-3xl lg:text-5xl font-bold bg-gradient-to-r from-slate-900 dark:from-slate-50 to-slate-900/70 dark:to-slate-50/70 bg-clip-text text-transparent scroll-m-40"
+              className="text-2xl md:text-3xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 leading-tight scroll-m-40"
               elementProps={{ [TOC_ATTRIBUTES.EXCLUDE]: "true" }}
             >
               {post.title}
@@ -64,21 +100,18 @@ export function BlogContent({ post, className, allTags }: BlogContentProps) {
             <MotionWrapper
               preset="slideUp"
               delay={0.5}
-              className="flex flex-wrap items-center justify-center gap-6 text-sm text-slate-400 dark:text-slate-600"
+              className="flex flex-wrap items-center justify-center gap-4 text-sm text-slate-500 dark:text-slate-400"
             >
-              <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
+              <div className="flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-indigo-400" />
                 <span>
                   {format(new Date(post.publishedAt || ""), "MMMM d, yyyy")}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4" />
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <div className="flex items-center gap-1.5">
+                <Clock className="h-3.5 w-3.5 text-indigo-400" />
                 <span>{readingTime} min read</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <BookOpen className="h-4 w-4" />
-                <span>Blog Post</span>
               </div>
             </MotionWrapper>
 
