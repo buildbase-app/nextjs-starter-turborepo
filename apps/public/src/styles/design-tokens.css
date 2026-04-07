@@ -110,11 +110,64 @@
 /* ─── Sticky nav blur bg ──────────────────────────────────────────── */
 
 .mk-nav-blur {
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(24px) saturate(200%);
+  -webkit-backdrop-filter: blur(24px) saturate(200%);
 }
 
 .dark .mk-nav-blur {
-  background: rgba(10, 10, 15, 0.8);
+  background: rgba(10, 10, 15, 0.82);
+}
+
+/* ─── Enhanced gradient text (wider range) ──────────────────────── */
+
+.mk-gradient-text-wide {
+  background: linear-gradient(90deg, #6366F1 0%, #8B5CF6 40%, #06B6D4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.dark .mk-gradient-text-wide {
+  background: linear-gradient(90deg, #818CF8 0%, #A78BFA 40%, #22D3EE 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Apple-style section divider ─────────────────────────────────── */
+
+.mk-section-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(99,102,241,0.2) 50%, transparent 100%);
+}
+
+/* ─── Glass card (elevated) ────────────────────────────────────────── */
+
+.mk-glass-card {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.05);
+  border-radius: 20px;
+}
+
+.dark .mk-glass-card {
+  background: rgba(26, 26, 36, 0.8);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+/* ─── Scroll-based parallax container ─────────────────────────────── */
+
+.mk-parallax-container {
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+/* ─── Smooth section transition ────────────────────────────────────── */
+
+.mk-section-fade {
+  -webkit-mask-image: linear-gradient(180deg, white 80%, transparent 100%);
+  mask-image: linear-gradient(180deg, white 80%, transparent 100%);
 }

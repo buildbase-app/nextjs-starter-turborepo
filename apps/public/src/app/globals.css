@@ -13,7 +13,67 @@
   body {
     @apply bg-white dark:bg-dark-surface text-slate-900 dark:text-slate-50;
     font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+    /* Smooth rendering */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
+
+  /* Smooth scrolling */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Respect reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  /* Selection color */
+  ::selection {
+    background: rgba(99, 102, 241, 0.2);
+    color: inherit;
+  }
+}
+
+/* ── Apple-style focus rings ─────────────────────────────────── */
+@layer utilities {
+  .focus-ring {
+    @apply outline-none ring-2 ring-indigo-500/60 ring-offset-2 ring-offset-white dark:ring-offset-dark-surface;
+  }
+}
+
+/* ── Smooth section scrolling performance ─────────────────────── */
+section {
+  scroll-margin-top: 4rem;
+}
+
+/* ── Custom scrollbar (subtle) ────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.7);
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(51, 65, 85, 0.6);
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(71, 85, 105, 0.8);
 }
 
 /* Prose overrides for blog/doc content — light mode */

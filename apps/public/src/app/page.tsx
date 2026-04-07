@@ -17,6 +17,7 @@ import { HowItWorks } from "@/components/landing/HowItWorks";
 import { CodePreview } from "@/components/landing/CodePreview";
 import { ComparisonTable } from "@/components/landing/ComparisonTable";
 import { CTASection } from "@/components/landing/CTASection";
+import { LogoStrip } from "@/components/landing/LogoStrip";
 
 export async function generateMetadata() {
   return generateSEOMetadata({
@@ -30,6 +31,7 @@ export default function Home() {
   return (
     <PageWithHeaderFooter noWrapper>
       <Hero showCta={true} showBookDemo={true} showUsers={true} />
+      <LogoStrip />
       <StatsBar />
       <Features />
       <HowItWorks />

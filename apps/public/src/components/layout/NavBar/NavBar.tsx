@@ -15,8 +15,9 @@ import { navEntrance, getMotionVariant } from "@/lib/animation-variants";
 
 const NAV_LINKS = [
   { label: "Features",    href: "/#features" },
-  { label: "Architecture", href: "/#architecture" },
+  { label: "How It Works", href: "/#how-it-works" },
   { label: "Pricing",     href: "/#pricing" },
+  { label: "Blog",        href: "/blogs" },
   { label: "Docs",        href: "/docs" },
 ] as const;
 

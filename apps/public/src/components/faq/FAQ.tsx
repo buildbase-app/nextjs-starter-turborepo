@@ -22,7 +22,7 @@ export const FAQ = ({ faqs }: { faqs: FAQQuestionProps[] }) => {
   return (
     <section
       id="faq"
-      className="w-full py-20 md:py-32 px-5 md:px-20 bg-slate-50 dark:bg-dark-surface-secondary"
+      className="w-full py-24 md:py-36 px-5 md:px-12 bg-white dark:bg-dark-surface"
       aria-labelledby="faq-heading"
     >
       <div className="mx-auto max-w-[720px]">
@@ -37,14 +37,15 @@ export const FAQ = ({ faqs }: { faqs: FAQQuestionProps[] }) => {
           <span className="mk-eyebrow mb-3 block">FAQ</span>
           <h2
             id="faq-heading"
-            className="font-bold leading-tight text-3xl md:text-4xl text-slate-900 dark:text-slate-50"
+            className="font-bold leading-tight text-3xl md:text-5xl text-slate-900 dark:text-slate-50"
           >
-            Frequently asked <span className="mk-gradient-text">questions.</span>
+            Frequently asked{" "}
+            <span className="mk-gradient-text">questions.</span>
           </h2>
           <p
-            className="mx-auto mt-4 max-w-[480px] leading-relaxed text-base text-slate-600 dark:text-slate-400"
+            className="mx-auto mt-5 max-w-[480px] leading-relaxed text-lg text-slate-500 dark:text-slate-400"
           >
-            Everything you need to know about the CMS monorepo template.
+            Everything you need to know about ReactMail. Can&apos;t find what you&apos;re looking for? Reach out to us directly.
           </p>
         </motion.div>
 
