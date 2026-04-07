@@ -2,7 +2,8 @@
  * API Key Authentication Middleware
  *
  * Validates an API key from the Authorization header (Bearer rk_live_...)
- * or the x-api-key header and provides the workspace context to the handler.
+ * or the x-api-key header, then enforces the per-key rate limit stored in
+ * the database (rateLimitPerMinute) via Upstash sliding window.
  *
  * Usage:
  * ```ts
@@ -18,6 +19,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { verifyApiKey } from "@cms/database";
+import { defaultRateLimiter } from "@cms/cache/factory";
 
 export interface ApiKeyContext {
   apiKeyId: string;
@@ -86,6 +88,31 @@ export function withApiKeyAuth(handler: ApiRouteHandler, requiredScope?: string)
       );
     }
 
+    // ── Per-key rate limiting ────────────────────────────────────────────────
+    const rateLimitResult = await defaultRateLimiter.checkRateLimit(`apikey:${result.id}`, {
+      windowMs: 60 * 1000,
+      maxRequests: result.rateLimitPerMinute,
+    });
+
+    if (!rateLimitResult.success) {
+      return NextResponse.json(
+        {
+          error: "Too Many Requests",
+          message: `Rate limit exceeded. Limit: ${rateLimitResult.limit} req/min.`,
+          retryAfter: rateLimitResult.retryAfter,
+        },
+        {
+          status: 429,
+          headers: {
+            "X-RateLimit-Limit": rateLimitResult.limit.toString(),
+            "X-RateLimit-Remaining": "0",
+            "X-RateLimit-Reset": rateLimitResult.reset.toString(),
+            "Retry-After": rateLimitResult.retryAfter?.toString() ?? "60",
+          },
+        }
+      );
+    }
+
     const ctx: ApiKeyContext = {
       apiKeyId: result.id,
       apiKeyName: result.name,
@@ -95,6 +122,15 @@ export function withApiKeyAuth(handler: ApiRouteHandler, requiredScope?: string)
     };
 
     const params = routeCtx?.params instanceof Promise ? await routeCtx.params : routeCtx?.params;
-    return handler(req, ctx, params);
+    const response = await handler(req, ctx, params);
+
+    // Add rate limit headers to successful responses
+    if (response instanceof NextResponse || response instanceof Response) {
+      response.headers.set("X-RateLimit-Limit", rateLimitResult.limit.toString());
+      response.headers.set("X-RateLimit-Remaining", rateLimitResult.remaining.toString());
+      response.headers.set("X-RateLimit-Reset", rateLimitResult.reset.toString());
+    }
+
+    return response;
   };
 }
