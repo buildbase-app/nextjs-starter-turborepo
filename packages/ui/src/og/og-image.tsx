@@ -1,5 +1,4 @@
-import React from "react";
-
+import { SiteConfig } from "@cms/utils/config";
 export interface OGImageProps {
   appName?: string;
   badge?: string;
@@ -141,7 +140,7 @@ export function OGImage({
             borderRadius: "100px",
             padding: "6px 16px",
             marginBottom: "28px",
-            width: "fit-content",
+            alignSelf: "flex-start",
           }}
         >
           <div
@@ -296,7 +295,7 @@ export function OGImage({
                 display: "flex",
               }}
             >
-              app.emailbuilderstudio.jagodana.com
+              {SiteConfig.publicAppUrl}
             </div>
           </div>
 
