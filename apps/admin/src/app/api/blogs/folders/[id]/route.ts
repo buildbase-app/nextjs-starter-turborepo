@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@cms/database";
 import { withAuth } from "@cms/helpers/auth";
 import { APP_ROLES } from "@cms/database/user";
 import { getBlogFolderById, updateBlogFolder, deleteBlogFolder } from "@cms/database";
+
+const updateBlogFolderSchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+  slug: z.string().max(100).optional(),
+  parentFolderId: z.string().optional().nullable(),
+});
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -27,11 +34,12 @@ async function handlePATCH(request: NextRequest, context: RouteContext) {
     const { id } = await context.params;
     const body = await request.json();
 
-    const folder = await updateBlogFolder(prisma, id, {
-      name: body.name,
-      slug: body.slug,
-      parentFolderId: body.parentFolderId,
-    });
+    const parsed = updateBlogFolderSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Validation error", details: parsed.error.issues }, { status: 400 });
+    }
+
+    const folder = await updateBlogFolder(prisma, id, parsed.data);
     return NextResponse.json(folder);
   } catch (error) {
     console.error("[API] Failed to update blog folder:", error);

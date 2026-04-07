@@ -1,8 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@cms/database";
 import { withAuth } from "@cms/helpers/auth";
 import { APP_ROLES } from "@cms/database/user";
 import { getDocPostById, updateDocPost, deleteDocPost } from "@cms/database";
+
+const updateDocPostSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  slug: z.string().max(200).optional(),
+  subtitle: z.string().optional(),
+  description: z.string().optional(),
+  content: z.string().min(1).optional(),
+  order: z.number().int().optional().nullable(),
+  folderId: z.string().optional().nullable(),
+  published: z.boolean().optional(),
+  seoTitle: z.string().optional(),
+  seoDescription: z.string().optional(),
+  seoKeywords: z.array(z.string()).optional(),
+});
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -28,7 +43,12 @@ async function handlePATCH(request: NextRequest, context: RouteContext) {
     const body = await request.json();
     const user = (request as any).authenticatedUser;
 
-    const post = await updateDocPost(prisma, id, body, user?.userId);
+    const parsed = updateDocPostSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Validation error", details: parsed.error.issues }, { status: 400 });
+    }
+
+    const post = await updateDocPost(prisma, id, parsed.data, user?.userId);
     return NextResponse.json(post);
   } catch (error) {
     console.error("[API] Failed to update doc post:", error);
