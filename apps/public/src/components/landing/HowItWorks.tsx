@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { MousePointerClick, Send, BarChart3, ArrowRight } from "lucide-react";
 
 import { getMotionVariant, fadeUp, staggerContainer } from "@/lib/animation-variants";
+import { SiteConfig } from "@/config";
 
 const STEPS = [
   {
@@ -65,7 +66,7 @@ const STEPS = [
     icon: Send,
     title: "Configure & Send",
     description:
-      "Choose your email provider, pick a contact list, add personalization variables, and hit send. EmailBuilder Studio handles DKIM, SPF, and delivery automatically.",
+      `Choose your email provider, pick a contact list, add personalization variables, and hit send. ${SiteConfig.name} handles DKIM, SPF, and delivery automatically.`,
     accentColor: "#06B6D4",
     visual: (
       <div className="relative rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-dark-surface shadow-xl shadow-slate-200/50 dark:shadow-black/30">
@@ -109,7 +110,7 @@ const STEPS = [
     icon: BarChart3,
     title: "Track & Optimize",
     description:
-      "Watch opens, clicks, and conversions flow in real-time. EmailBuilder Studio tracks every interaction automatically — no extra setup, no third-party pixels.",
+      `Watch opens, clicks, and conversions flow in real-time. ${SiteConfig.name} tracks every interaction automatically — no extra setup, no third-party pixels.`,
     accentColor: "#10B981",
     visual: (
       <div className="relative rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-dark-surface shadow-xl shadow-slate-200/50 dark:shadow-black/30">

@@ -5,6 +5,7 @@ import { Check, X, Minus } from "lucide-react";
 
 import { COMPARISON_FEATURES, COMPARISON_HEADERS, type ComparisonFeature } from "@/data/landing";
 import { getMotionVariant, fadeUp } from "@/lib/animation-variants";
+import { SiteConfig } from "@/config";
 
 function CellValue({ value, highlight }: { value: boolean | string; highlight?: boolean }) {
   if (value === true) {
@@ -75,7 +76,7 @@ export function ComparisonTable() {
             <span className="mk-gradient-text">stack up.</span>
           </h2>
           <p className="mx-auto mt-5 max-w-[500px] leading-relaxed text-lg text-slate-500 dark:text-slate-400">
-            EmailBuilder Studio is built for developers and marketers who want more control without paying per-email.
+            {SiteConfig.name} is built for developers and marketers who want more control without paying per-email.
           </p>
         </motion.div>
 

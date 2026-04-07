@@ -27,7 +27,7 @@ export const HOW_IT_WORKS_STEPS = [
     step: 2,
     title: "Send & Track",
     description:
-      "Choose your email provider, pick a contact list, and hit send. EmailBuilder Studio tracks opens, clicks, and unsubscribes automatically so you know exactly how each email performs.",
+      `Choose your email provider, pick a contact list, and hit send. ${SiteConfig.name} tracks opens, clicks, and unsubscribes automatically so you know exactly how each email performs.`,
     code: null,
   },
   {
@@ -41,7 +41,7 @@ export const HOW_IT_WORKS_STEPS = [
 
 // ─── Code Preview (API Usage) ──────────────────────────────────────────────
 
-export const CODE_PREVIEW = `// Send an email using the EmailBuilder Studio API
+export const CODE_PREVIEW = `// Send an email using the ${SiteConfig.name} API
 
 const response = await fetch("${SiteConfig.userAppUrl}/api/v1/send", {
   method: "POST",
@@ -93,7 +93,7 @@ export const COMPARISON_FEATURES: ComparisonFeature[] = [
 ];
 
 export const COMPARISON_HEADERS = [
-  { key: "emailBuilderStudio", label: "EmailBuilder Studio", highlight: true },
+  { key: "emailBuilderStudio", label: SiteConfig.name, highlight: true },
   { key: "mailchimp", label: "Mailchimp", highlight: false },
   { key: "sendgrid", label: "SendGrid", highlight: false },
   { key: "loops", label: "Loops", highlight: false },
@@ -103,7 +103,7 @@ export const COMPARISON_HEADERS = [
 
 export const CMS_TESTIMONIALS = [
   {
-    text: "We switched from manually coding email templates to EmailBuilder Studio's visual editor and cut our template creation time by 80%. Our marketing team loves the drag-and-drop builder.",
+    text: `We switched from manually coding email templates to ${SiteConfig.name}'s visual editor and cut our template creation time by 80%. Our marketing team loves the drag-and-drop builder.`,
     name: "Alex Thompson",
     job: "Head of Engineering at CloudNest",
     company: "CloudNest",
@@ -117,7 +117,7 @@ export const CMS_TESTIMONIALS = [
     highlightSentences: ["all from one dashboard with built-in tracking and analytics"],
   },
   {
-    text: "We evaluated Mailchimp, SendGrid, and Loops. EmailBuilder Studio gave us the best editor, flexible sending, and zero per-email fees. It was an easy decision for our team.",
+    text: `We evaluated Mailchimp, SendGrid, and Loops. ${SiteConfig.name} gave us the best editor, flexible sending, and zero per-email fees. It was an easy decision for our team.`,
     name: "Michael Chen",
     job: "CTO at NovaTech",
     company: "NovaTech",

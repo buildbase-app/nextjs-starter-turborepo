@@ -6,6 +6,7 @@ import { Check, Copy, Zap, Shield, Globe } from "lucide-react";
 
 import { CODE_PREVIEW } from "@/data/landing";
 import { getMotionVariant, fadeUp } from "@/lib/animation-variants";
+import { SiteConfig } from "@/config";
 
 function syntaxHighlight(code: string) {
   return code.split("\n").map((line, i) => {
@@ -208,7 +209,7 @@ export function CodePreview() {
 
               {/* Footer */}
               <div className="border-t border-white/[0.06] px-4 py-2.5 flex items-center justify-between">
-                <span className="text-[11px] text-slate-600">EmailBuilder Studio REST API v1</span>
+                <span className="text-[11px] text-slate-600">{SiteConfig.name} REST API v1</span>
                 <span className="text-[11px] text-emerald-500">✓ Type-safe SDK available</span>
               </div>
             </div>

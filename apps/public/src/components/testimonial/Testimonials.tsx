@@ -6,6 +6,7 @@ import { TbStarFilled } from "react-icons/tb";
 
 import { Marquee } from "@cms/magicui/components/marquee";
 import { getMotionVariant, fadeUp } from "@/lib/animation-variants";
+import { SiteConfig } from "@/config";
 
 // ─── Testimonial data ─────────────────────────────────────────────────────────
 
@@ -201,7 +202,7 @@ const Testimonials = () => {
           <span className="mk-gradient-text">and marketers alike.</span>
         </h2>
         <p className="mx-auto mt-5 max-w-[480px] leading-relaxed text-lg text-slate-500 dark:text-slate-400">
-          See what teams are saying about building emails with EmailBuilder Studio.
+          See what teams are saying about building emails with {SiteConfig.name}.
         </p>
       </motion.div>
 
