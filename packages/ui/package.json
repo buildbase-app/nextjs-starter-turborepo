@@ -152,6 +152,10 @@
       "types": "./dist/components/ui/popover.d.ts",
       "default": "./dist/components/ui/popover.js"
     },
+    "./og": {
+      "types": "./dist/og/og-image.d.ts",
+      "default": "./dist/og/og-image.js"
+    },
     "./*": {
       "types": "./dist/*.d.ts",
       "default": "./dist/*.js"
