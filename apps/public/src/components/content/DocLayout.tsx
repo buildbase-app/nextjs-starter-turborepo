@@ -67,12 +67,15 @@ export function DocLayout({
       <div className="flex gap-6">
         {/* Content area */}
         <div className="flex-1 min-w-0">
-          <HeroBgWrapper classNames="py-6 md:py-8 space-y-2">
-            <h1 className="text-xl md:text-2xl lg:text-3xl font-bold text-center px-4">
+          <HeroBgWrapper classNames="py-14 md:py-20 space-y-4">
+            <span className="inline-flex items-center rounded-full border border-indigo-200 dark:border-indigo-900 bg-indigo-50 dark:bg-indigo-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-400 mb-2">
+              Documentation
+            </span>
+            <h1 className="text-2xl md:text-3xl lg:text-5xl font-extrabold text-center px-4 tracking-tight text-slate-900 dark:text-slate-50 leading-tight">
               {title}
             </h1>
             {description && (
-              <p className="text-sm lg:text-base text-center px-4 max-w-2xl line-clamp-2">
+              <p className="text-base lg:text-lg text-center px-4 max-w-2xl text-slate-500 dark:text-slate-400 leading-relaxed">
                 {description}
               </p>
             )}

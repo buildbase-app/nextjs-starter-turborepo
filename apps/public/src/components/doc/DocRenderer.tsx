@@ -39,9 +39,9 @@ const DocRenderer = ({ data, allDocs }: DocRendererProps) => {
       description={data.subtitle || data.description}
       lastUpdatedAt={data.updatedAt}
     >
-      <article className="prose max-w-none">
+      <article className="prose prose-slate dark:prose-invert max-w-none">
         {/* The rendered markdown content for the documentation page */}
-        <div className="mdx-content">
+        <div className="mdx-content" data-mdx-content="true">
           <MarkdownView content={content} />
         </div>
       </article>
