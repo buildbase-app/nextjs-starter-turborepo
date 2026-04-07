@@ -4,8 +4,8 @@ import React from "react";
 import { KeyRound, Plus, Trash2, AlertCircle } from "lucide-react";
 import { useTanstackQuery } from "@cms/tanstack-query/hooks/use-tanstack-query";
 import { useTanstackMutation } from "@cms/tanstack-query/hooks/use-tanstack-mutation";
-import { useDialogManager } from "@cms/dialog-manager";
 import { COMMON_DIALOG_KEYS, CONFIRMATION_DIALOG_VARIANTS } from "@cms/dialog-manager";
+import { useUserDialogManager } from "@/dialogs/hooks";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@cms/ui/components/ui/card";
 import { Button } from "@cms/ui/components/ui/button";
 import { Badge } from "@cms/ui/components/ui/badge";
@@ -47,7 +47,7 @@ function formatDate(iso: string) {
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function ApiKeysPage() {
-  const { openDialog } = useDialogManager();
+  const { openDialog } = useUserDialogManager();
   const workspaceId = useWorkspaceId();
 
   const {
