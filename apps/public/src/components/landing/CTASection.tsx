@@ -79,7 +79,7 @@ export function CTASection() {
         {/* Badge */}
         <div className="inline-flex items-center rounded-full border border-white/10 bg-white/5 backdrop-blur-sm px-4 py-1.5">
           <Sparkles size={13} className="mr-2 text-indigo-400" aria-hidden="true" />
-          <span className="text-xs font-semibold text-white/70">Open source · No per-email fees</span>
+          <span className="text-xs font-semibold text-white/70">Free tier included · No per-email fees</span>
         </div>
 
         {/* Headline */}
@@ -139,9 +139,9 @@ export function CTASection() {
         <div className="flex flex-wrap items-center justify-center gap-5 pt-2">
           {[
             "1,000+ developers",
-            "Self-hostable",
-            "MIT License",
-            "No credit card required",
+            "Free tier included",
+            "Credit card for paid plans",
+            "No per-email fees",
           ].map((item) => (
             <span key={item} className="flex items-center gap-1.5 text-xs text-white/50">
               <span className="h-1 w-1 rounded-full bg-indigo-400" aria-hidden="true" />

@@ -48,7 +48,7 @@ const TESTIMONIALS = [
     highlight: "saves hours of testing.",
   },
   {
-    text: "Self-hosted the entire platform in our infrastructure. The Turborepo setup is clean, deployment was straightforward, full control.",
+    text: "Onboarded in minutes and had our first campaign live the same day. The setup is clean, the UI is intuitive, and everything just works.",
     name: "David Kim",
     role: "Staff Engineer",
     company: "Terraform AI",

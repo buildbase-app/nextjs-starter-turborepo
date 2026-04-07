@@ -22,7 +22,7 @@ const TECH_LOGOS: TechLogo[] = [
   { name: "TypeScript", color: "#3178C6", bgColor: "#EBF4FF" },
   { name: "SendGrid", color: "#1A82E2", bgColor: "#EBF5FF" },
   { name: "AWS SES", color: "#FF9900", bgColor: "#FFF7EB" },
-  { name: "Turborepo", color: "#EF4444", bgColor: "#FEF2F2" },
+  { name: "Postmark", color: "#FFCC00", bgColor: "#FFFBEB" },
   { name: "Vercel", color: "#000000", bgColor: "#f8f8f8" },
   { name: "Mailgun", color: "#E0134C", bgColor: "#FFF0F3" },
 ];

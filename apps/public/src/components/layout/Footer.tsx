@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Routes } from "@/data/routes";
-import { FaDiscord, FaGithub, FaYoutube } from "react-icons/fa";
+import { FaDiscord, FaYoutube } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 
 import { Logo } from "@/components/logo/Logo";
@@ -57,7 +57,6 @@ const FOOTER_CONFIG: {
     },
   ],
   socialLinks: [
-    { name: "GitHub", url: "https://github.com/CMS-Libraries/react-email-alternative", icon: FaGithub },
     { name: "Discord", url: SiteConfig.socials.discordLink, icon: FaDiscord },
     { name: "Twitter", url: SiteConfig.socials.twitterLink, icon: FaXTwitter },
     { name: "YouTube", url: SiteConfig.socials.youTubeLink, icon: FaYoutube },
@@ -170,7 +169,7 @@ export const Footer = () => {
               Terms
             </Link>
             <span>·</span>
-            <span>MIT License</span>
+            <span>No per-email fees</span>
           </div>
         </div>
       </div>

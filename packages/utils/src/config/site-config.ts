@@ -34,9 +34,9 @@ export interface ISiteConfig {
 
   // Social links
   socials: {
-    discordLink: string;
-    twitterLink: string;
-    youTubeLink: string;
+    discordLink: string | null;
+    twitterLink: string | null;
+    youTubeLink: string | null;
   };
 
   // Made by info
@@ -76,7 +76,7 @@ export const SiteConfig: ISiteConfig = {
   meta: {
     title: "EmailBuilder Studio — Visual Drag & Drop Email Editor",
     description:
-      "Build beautiful, cross-client emails with a visual drag-and-drop editor. Export as react-email components, HTML, or plain text. Open source.",
+      "Build beautiful, cross-client emails with a visual drag-and-drop editor. Export as react-email components, HTML, or plain text. Send via any provider.",
     keywords: [
       "react-email",
       "email editor",
@@ -87,7 +87,7 @@ export const SiteConfig: ISiteConfig = {
       "html email",
       "email marketing",
       "transactional email",
-      "open source email editor",
+      "cloud email editor",
     ],
   },
 
@@ -107,9 +107,9 @@ export const SiteConfig: ISiteConfig = {
 
   // Social links
   socials: {
-    discordLink: "https://abc.com",
-    twitterLink: "https://abc.com",
-    youTubeLink: "https://abc.com",
+    discordLink: null,
+    twitterLink: "https://x.com/Dharmendra_Jago",
+    youTubeLink: null,
   },
 
   // Made by info

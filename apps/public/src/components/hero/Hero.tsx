@@ -53,7 +53,7 @@ const TRUST_ITEMS = [
   "Drag & drop editor",
   "Multi-provider sending",
   "Real-time analytics",
-  "Open source",
+  "Free tier available",
 ];
 
 // ─── Background ───────────────────────────────────────────────────────────────
