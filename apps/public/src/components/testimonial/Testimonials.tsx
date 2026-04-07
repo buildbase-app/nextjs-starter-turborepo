@@ -201,7 +201,7 @@ const Testimonials = () => {
           <span className="mk-gradient-text">and marketers alike.</span>
         </h2>
         <p className="mx-auto mt-5 max-w-[480px] leading-relaxed text-lg text-slate-500 dark:text-slate-400">
-          See what teams are saying about building emails with ReactMail.
+          See what teams are saying about building emails with EmailBuilder Studio.
         </p>
       </motion.div>
 

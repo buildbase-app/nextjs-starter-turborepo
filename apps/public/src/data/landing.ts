@@ -1,3 +1,4 @@
+import { SiteConfig } from "../config";
 /**
  * Landing page content constants
  * All text content for the public marketing site sections
@@ -26,7 +27,7 @@ export const HOW_IT_WORKS_STEPS = [
     step: 2,
     title: "Send & Track",
     description:
-      "Choose your email provider, pick a contact list, and hit send. ReactMail tracks opens, clicks, and unsubscribes automatically so you know exactly how each email performs.",
+      "Choose your email provider, pick a contact list, and hit send. EmailBuilder Studio tracks opens, clicks, and unsubscribes automatically so you know exactly how each email performs.",
     code: null,
   },
   {
@@ -40,9 +41,9 @@ export const HOW_IT_WORKS_STEPS = [
 
 // ─── Code Preview (API Usage) ──────────────────────────────────────────────
 
-export const CODE_PREVIEW = `// Send an email using the ReactMail API
+export const CODE_PREVIEW = `// Send an email using the EmailBuilder Studio API
 
-const response = await fetch("https://api.reactmail.dev/v1/send", {
+const response = await fetch("${SiteConfig.userAppUrl}/api/v1/send", {
   method: "POST",
   headers: {
     "Authorization": "Bearer rm_live_abc123...",
@@ -70,29 +71,29 @@ const response = await fetch("https://api.reactmail.dev/v1/send", {
 
 export interface ComparisonFeature {
   feature: string;
-  reactMail: boolean | string;
+  emailBuilderStudio: boolean | string;
   mailchimp: boolean | string;
   sendgrid: boolean | string;
   loops: boolean | string;
 }
 
 export const COMPARISON_FEATURES: ComparisonFeature[] = [
-  { feature: "Visual Drag & Drop Editor", reactMail: true, mailchimp: true, sendgrid: true, loops: true },
-  { feature: "react-email JSX Export", reactMail: true, mailchimp: false, sendgrid: false, loops: false },
-  { feature: "Multi-Provider Sending", reactMail: true, mailchimp: false, sendgrid: false, loops: false },
-  { feature: "Open & Click Tracking", reactMail: true, mailchimp: true, sendgrid: true, loops: true },
-  { feature: "Campaign Scheduling", reactMail: true, mailchimp: true, sendgrid: true, loops: true },
-  { feature: "Workflow Automation", reactMail: true, mailchimp: "Paid", sendgrid: "Paid", loops: true },
-  { feature: "Template Variables", reactMail: true, mailchimp: true, sendgrid: true, loops: true },
-  { feature: "REST API", reactMail: true, mailchimp: true, sendgrid: true, loops: true },
-  { feature: "Contact Management", reactMail: true, mailchimp: true, sendgrid: true, loops: true },
-  { feature: "Unsubscribe Management", reactMail: true, mailchimp: true, sendgrid: true, loops: true },
-  { feature: "No Per-Email Fees", reactMail: true, mailchimp: false, sendgrid: false, loops: false },
-  { feature: "Unlimited Team Members", reactMail: true, mailchimp: false, sendgrid: false, loops: false },
+  { feature: "Visual Drag & Drop Editor", emailBuilderStudio: true, mailchimp: true, sendgrid: true, loops: true },
+  { feature: "react-email JSX Export", emailBuilderStudio: true, mailchimp: false, sendgrid: false, loops: false },
+  { feature: "Multi-Provider Sending", emailBuilderStudio: true, mailchimp: false, sendgrid: false, loops: false },
+  { feature: "Open & Click Tracking", emailBuilderStudio: true, mailchimp: true, sendgrid: true, loops: true },
+  { feature: "Campaign Scheduling", emailBuilderStudio: true, mailchimp: true, sendgrid: true, loops: true },
+  { feature: "Workflow Automation", emailBuilderStudio: true, mailchimp: "Paid", sendgrid: "Paid", loops: true },
+  { feature: "Template Variables", emailBuilderStudio: true, mailchimp: true, sendgrid: true, loops: true },
+  { feature: "REST API", emailBuilderStudio: true, mailchimp: true, sendgrid: true, loops: true },
+  { feature: "Contact Management", emailBuilderStudio: true, mailchimp: true, sendgrid: true, loops: true },
+  { feature: "Unsubscribe Management", emailBuilderStudio: true, mailchimp: true, sendgrid: true, loops: true },
+  { feature: "No Per-Email Fees", emailBuilderStudio: true, mailchimp: false, sendgrid: false, loops: false },
+  { feature: "Unlimited Team Members", emailBuilderStudio: true, mailchimp: false, sendgrid: false, loops: false },
 ];
 
 export const COMPARISON_HEADERS = [
-  { key: "reactMail", label: "ReactMail", highlight: true },
+  { key: "emailBuilderStudio", label: "EmailBuilder Studio", highlight: true },
   { key: "mailchimp", label: "Mailchimp", highlight: false },
   { key: "sendgrid", label: "SendGrid", highlight: false },
   { key: "loops", label: "Loops", highlight: false },
@@ -102,7 +103,7 @@ export const COMPARISON_HEADERS = [
 
 export const CMS_TESTIMONIALS = [
   {
-    text: "We switched from manually coding email templates to ReactMail's visual editor and cut our template creation time by 80%. Our marketing team loves the drag-and-drop builder.",
+    text: "We switched from manually coding email templates to EmailBuilder Studio's visual editor and cut our template creation time by 80%. Our marketing team loves the drag-and-drop builder.",
     name: "Alex Thompson",
     job: "Head of Engineering at CloudNest",
     company: "CloudNest",
@@ -116,7 +117,7 @@ export const CMS_TESTIMONIALS = [
     highlightSentences: ["all from one dashboard with built-in tracking and analytics"],
   },
   {
-    text: "We evaluated Mailchimp, SendGrid, and Loops. ReactMail gave us the best editor, flexible sending, and zero per-email fees. It was an easy decision for our team.",
+    text: "We evaluated Mailchimp, SendGrid, and Loops. EmailBuilder Studio gave us the best editor, flexible sending, and zero per-email fees. It was an easy decision for our team.",
     name: "Michael Chen",
     job: "CTO at NovaTech",
     company: "NovaTech",

@@ -108,7 +108,7 @@ function EditorMockup() {
         <div className="h-3 w-3 rounded-full bg-emerald-400" />
         <div className="mx-auto flex items-center gap-2 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-dark-surface-elevated px-3 py-1">
           <div className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-          <span className="font-mono text-[11px] text-slate-400 dark:text-slate-600">app.reactmail.dev/editor</span>
+          <span className="font-mono text-[11px] text-slate-400 dark:text-slate-600">{SiteConfig.userAppUrl}/email-templates</span>
         </div>
         <div className="w-12" />
       </div>

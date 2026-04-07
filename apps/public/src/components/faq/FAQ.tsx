@@ -45,7 +45,7 @@ export const FAQ = ({ faqs }: { faqs: FAQQuestionProps[] }) => {
           <p
             className="mx-auto mt-5 max-w-[480px] leading-relaxed text-lg text-slate-500 dark:text-slate-400"
           >
-            Everything you need to know about ReactMail. Can&apos;t find what you&apos;re looking for? Reach out to us directly.
+            Everything you need to know about EmailBuilder Studio. Can&apos;t find what you&apos;re looking for? Reach out to us directly.
           </p>
         </motion.div>
 

@@ -72,9 +72,9 @@ export const SiteConfig: ISiteConfig = {
   docsAppUrl: env.NEXT_PUBLIC_DOCS_APP_URL || "http://localhost:3103",
 
   // App branding
-  name: "ReactMail",
+  name: "EmailBuilder Studio",
   meta: {
-    title: "ReactMail — Visual Drag & Drop Email Editor",
+    title: "EmailBuilder Studio — Visual Drag & Drop Email Editor",
     description:
       "Build beautiful, cross-client emails with a visual drag-and-drop editor. Export as react-email components, HTML, or plain text. Open source.",
     keywords: [
@@ -114,8 +114,8 @@ export const SiteConfig: ISiteConfig = {
 
   // Made by info
   madeBy: {
-    name: "ReactMail",
-    url: "https://reactmail.dev",
+    name: "Dharmendra Jagodana",
+    url: "https://www.jagodana.com",
   },
 
   // Support and other links
@@ -128,7 +128,7 @@ export const SiteConfig: ISiteConfig = {
   // Login page configuration
   // Note: title and buttonText will be overridden by app-specific configs
   login: {
-    title: "Welcome back to ReactMail",
+    title: "Welcome back to EmailBuilder Studio",
     description: "Login to your account to continue building and managing your email templates",
     buttonText: "Login",
   },

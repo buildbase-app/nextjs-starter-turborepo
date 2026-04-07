@@ -208,7 +208,7 @@ export function CodePreview() {
 
               {/* Footer */}
               <div className="border-t border-white/[0.06] px-4 py-2.5 flex items-center justify-between">
-                <span className="text-[11px] text-slate-600">ReactMail REST API v1</span>
+                <span className="text-[11px] text-slate-600">EmailBuilder Studio REST API v1</span>
                 <span className="text-[11px] text-emerald-500">✓ Type-safe SDK available</span>
               </div>
             </div>

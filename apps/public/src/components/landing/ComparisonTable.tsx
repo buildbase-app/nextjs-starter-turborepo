@@ -75,7 +75,7 @@ export function ComparisonTable() {
             <span className="mk-gradient-text">stack up.</span>
           </h2>
           <p className="mx-auto mt-5 max-w-[500px] leading-relaxed text-lg text-slate-500 dark:text-slate-400">
-            ReactMail is built for developers and marketers who want more control without paying per-email.
+            EmailBuilder Studio is built for developers and marketers who want more control without paying per-email.
           </p>
         </motion.div>
 

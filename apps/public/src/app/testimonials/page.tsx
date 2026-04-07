@@ -24,7 +24,7 @@ const testimonials: ITestimonial[] = [
       role: "Head of Engineering",
     },
     content:
-      "ReactMail replaced our entire email toolchain. The drag-and-drop editor is intuitive enough for our marketing team, and the react-email JSX export keeps our devs happy. Huge win for us.",
+      "EmailBuilder Studio replaced our entire email toolchain. The drag-and-drop editor is intuitive enough for our marketing team, and the react-email JSX export keeps our devs happy. Huge win for us.",
     date: "15 Mar 2026",
     metrics: {
       likes: 24,
@@ -57,7 +57,7 @@ const testimonials: ITestimonial[] = [
       verified: false,
     },
     content:
-      "We evaluated Mailchimp, Loops, and Resend. ReactMail won because it's self-hosted, open source, and gives us full control over our email infrastructure. The visual editor is genuinely great — our designers use it daily.",
+      "We evaluated Mailchimp, Loops, and Resend. EmailBuilder Studio won because it's self-hosted, open source, and gives us full control over our email infrastructure. The visual editor is genuinely great — our designers use it daily.",
     date: "8 Jan 2026",
     metrics: {
       likes: 18,
