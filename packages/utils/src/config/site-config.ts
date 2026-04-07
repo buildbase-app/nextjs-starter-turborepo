@@ -93,15 +93,15 @@ export const SiteConfig: ISiteConfig = {
 
   // Twitter/creator info
   twitter: {
-    username: "@your-nextjs-app",
-    url: "https://twitter.com/your-nextjs-app",
+    username: "@Dharmendra_Jago",
+    url: "https://x.com/Dharmendra_Jago",
   },
   creator: {
-    name: "your-nextjs-app",
+    name: "Dharmendra Jagodana",
     url: env.NEXT_PUBLIC_PUBLIC_APP_URL || "",
     twitter: {
-      username: "@your-nextjs-app",
-      url: "https://twitter.com/your-nextjs-app",
+      username: "@Dharmendra_Jago",
+      url: "https://x.com/Dharmendra_Jago",
     },
   },
 
@@ -119,7 +119,7 @@ export const SiteConfig: ISiteConfig = {
   },
 
   // Support and other links
-  supportEmail: "support@company.org",
+  supportEmail: "dharmendra@jagodana.org",
   signInCallbackUrl: "/",
   affiliateProgramLink: env.NEXT_PUBLIC_AFFILIATE_PROGRAM_LINK || "",
   affiliateStoreName: env.NEXT_PUBLIC_AFFILIATE_STORE_NAME || "",

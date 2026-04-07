@@ -7,10 +7,10 @@ import { SiteConfig } from "../config";
 // ─── Stats Bar ──────────────────────────────────────────────────────────────
 
 export const STATS = [
-  { label: "Emails Sent", value: 500, suffix: "K+" },
-  { label: "Templates Created", value: 10, suffix: "K+" },
+  { label: "Emails Sent", value: 50, suffix: "K+" },
+  { label: "Templates Created", value: 1, suffix: "K+" },
   { label: "Email Providers", value: 6, suffix: "" },
-  { label: "Happy Teams", value: 200, suffix: "+" },
+  { label: "Happy Teams", value: 20, suffix: "+" },
 ] as const;
 
 // ─── How It Works ───────────────────────────────────────────────────────────
