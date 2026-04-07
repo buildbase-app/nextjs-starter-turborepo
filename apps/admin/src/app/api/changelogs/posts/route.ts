@@ -6,11 +6,15 @@ import { APP_ROLES } from "@cms/database/user";
 import { createChangelogPost, listChangelogPosts } from "@cms/database";
 
 const createSchema = z.object({
-  title: z.string().min(1).max(200),
-  version: z.string().min(1).max(50),
-  slug: z.string().min(1).max(200),
+  title: z.string().min(1, "Title is required").max(200),
+  version: z.string().min(1, "Version is required").max(50),
+  slug: z
+    .string()
+    .min(1, "Slug is required")
+    .max(200)
+    .regex(/^v[a-z0-9][a-z0-9.\-]*$/, "Slug must start with 'v' followed by alphanumeric characters, dots, or hyphens"),
   description: z.string().optional().nullable(),
-  content: z.string().min(1),
+  content: z.string().min(1, "Content is required"),
   published: z.boolean().default(false),
   releaseDate: z.string().optional().nullable(),
   seoTitle: z.string().optional(),
@@ -22,7 +26,7 @@ async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get("page") || "1", 10);
-    const limit = parseInt(searchParams.get("limit") || "20", 10);
+    const limit = Math.min(parseInt(searchParams.get("limit") || "20", 10), 200);
     const search = searchParams.get("search") || undefined;
     const published = searchParams.get("published");
 
@@ -42,7 +46,7 @@ async function handleGET(request: NextRequest) {
       limit: result.limit,
     });
   } catch (error) {
-    console.error("[API] Failed to list changelog posts:", error);
+    console.error("[Changelogs API] Failed to list posts:", error);
     return NextResponse.json({ error: "Failed to fetch changelog posts" }, { status: 500 });
   }
 }
@@ -59,6 +63,19 @@ async function handlePOST(request: NextRequest) {
 
     const data = parsed.data;
     const publishedAt = data.published ? new Date() : null;
+
+    // Pre-check uniqueness to return a clear error before hitting DB constraint
+    const [existingSlug, existingVersion] = await Promise.all([
+      prisma.changelogPost.findFirst({ where: { slug: data.slug, deleted: false } }),
+      prisma.changelogPost.findFirst({ where: { version: data.version, deleted: false } }),
+    ]);
+
+    if (existingSlug) {
+      return NextResponse.json({ error: `A changelog with slug "${data.slug}" already exists.` }, { status: 409 });
+    }
+    if (existingVersion) {
+      return NextResponse.json({ error: `A changelog for version "${data.version}" already exists.` }, { status: 409 });
+    }
 
     const post = await createChangelogPost(prisma, {
       title: data.title,
@@ -78,9 +95,11 @@ async function handlePOST(request: NextRequest) {
 
     return NextResponse.json(post, { status: 201 });
   } catch (error) {
-    console.error("[API] Failed to create changelog post:", error);
-    if (error instanceof Error && error.message.includes("already exists")) {
-      return NextResponse.json({ error: error.message }, { status: 409 });
+    console.error("[Changelogs API] Failed to create post:", error);
+    // Prisma unique constraint fallback
+    if ((error as any)?.code === "P2002") {
+      const field = (error as any)?.meta?.target?.[0] ?? "field";
+      return NextResponse.json({ error: `A changelog with this ${field} already exists.` }, { status: 409 });
     }
     return NextResponse.json({ error: "Failed to create changelog post" }, { status: 500 });
   }
