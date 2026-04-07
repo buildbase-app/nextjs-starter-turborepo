@@ -123,7 +123,7 @@ export async function generateMetadata({
         description: post.seoDescription || post.description,
         url: `${SiteConfig.baseUrl}${Routes.blogs}/${path}`,
         type: "article",
-        image: post.image || `${SiteConfig.baseUrl}/og.jpg`,
+        image: post.image || "/opengraph-image",
         keywords: [
           ...(post.seoKeywords || []),
           ...(tagTitles || []),
@@ -257,7 +257,7 @@ async function PostPage({ params }: { params: Promise<{ slug: string[] }> }) {
         "@type": "BlogPosting",
         headline: post.seoTitle || post.title,
         description: post.seoDescription || post.description,
-        image: post.image || `${SiteConfig.baseUrl}/og.jpg`,
+        image: post.image || "/opengraph-image",
         datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
         dateModified: post.updatedAt ? new Date(post.updatedAt).toISOString() : undefined,
         url: postUrl,

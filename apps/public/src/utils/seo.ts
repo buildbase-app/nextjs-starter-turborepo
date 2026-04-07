@@ -71,7 +71,7 @@ export function generateSEOMetadata({
   title = SiteConfig.name,
   description = SiteConfig.meta.description,
   keywords = [],
-  image = `${SiteConfig.baseUrl}/og.jpg`,
+  image = "/opengraph-image",
   url = SiteConfig.baseUrl,
   type = "website",
   excludeTitleSegments = [],
