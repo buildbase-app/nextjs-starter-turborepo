@@ -156,7 +156,7 @@ function validateInputObject(text: IFormDetail) {
   if (text.email.trim().length === 0) {
     errors.email = "*Email required";
   } else if (!emailRegex.test(text.email)) {
-    errors.email = "*Email must be in test@example.com format";
+    errors.email = "*Please enter a valid email address";
   }
 
   return errors;

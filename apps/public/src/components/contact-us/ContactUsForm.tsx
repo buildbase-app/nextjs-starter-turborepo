@@ -289,7 +289,7 @@ function validateInputObject(text: IFormDetail) {
   }
 
   if (emailregex.test(text.email) === false && text.email.length !== 0) {
-    errors.email = "*Email be in test@example.com this format";
+    errors.email = "*Please enter a valid email address";
   }
 
   if (text.message.trim().length === 0) {

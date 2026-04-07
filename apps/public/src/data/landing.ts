@@ -50,13 +50,13 @@ const response = await fetch("${SiteConfig.userAppUrl}/api/v1/send", {
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    from: "hello@yourcompany.com",
-    to: "customer@example.com",
+    from: "hello@yourdomain.com",
+    to: "customer@yourdomain.com",
     subject: "Welcome to our platform!",
     template: "welcome-email",
     variables: {
       name: "Sarah",
-      actionUrl: "https://app.yourcompany.com/onboard",
+      actionUrl: "https://app.yourdomain.com/onboard",
     },
     tracking: {
       opens: true,

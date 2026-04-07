@@ -1,6 +1,6 @@
 {
-  "name": "My App",
-  "short_name": "My App",
+  "name": "EmailBuilder Studio",
+  "short_name": "EBS",
   "icons": [
     {
       "src": "/android-chrome-36x36.png",
@@ -57,7 +57,7 @@
       "purpose": "any maskable"
     }
   ],
-  "theme_color": "#ffffff",
+  "theme_color": "#6366F1",
   "background_color": "#ffffff",
   "display": "standalone"
 }
