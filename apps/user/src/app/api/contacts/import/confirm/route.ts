@@ -46,7 +46,7 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "No workspace selected" }, { status: 400 });
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_USER_APP_URL;
+  const appUrl = process.env.NEXT_PUBLIC_USER_APP_URL ?? "";
   if (!appUrl) {
     return NextResponse.json(
       { error: "Server misconfiguration: NEXT_PUBLIC_USER_APP_URL is not set." },
@@ -55,8 +55,12 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
   }
 
   const qstashToken = process.env.QSTASH_TOKEN;
-  if (!qstashToken) {
-    return NextResponse.json({ error: "Server misconfiguration: QSTASH_TOKEN is not set." }, { status: 500 });
+  const isLocalhost = /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(appUrl);
+  if (!qstashToken || isLocalhost) {
+    return NextResponse.json(
+      { error: "Presigned upload requires QStash and a public app URL. Use direct upload in local development." },
+      { status: 503 }
+    );
   }
 
   let body: ConfirmBody;

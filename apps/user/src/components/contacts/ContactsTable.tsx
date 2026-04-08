@@ -171,12 +171,32 @@ export function ContactsTable() {
           error?: string;
         };
         if (!presignRes.ok || presignJson.error) {
-          // Storage not configured — fall back to direct upload and let server handle it
+          // 503 = localhost dev or storage not configured — fall through to direct upload
+          // The server will handle it (sync fallback or QStash if a public URL is ever set)
           if (presignRes.status === 503) {
-            setUploadMsg({
-              ok: false,
-              text: `File is ${(file.size / 1024 / 1024).toFixed(1)} MB. Storage is not configured for large uploads. Split your CSV into files under 3.5 MB.`,
-            });
+            const form = new FormData();
+            form.append("file", file);
+            const res = await fetch("/api/contacts/import", { method: "POST", body: form });
+            const json = (await res.json()) as {
+              jobId?: string;
+              totalRows?: number;
+              error?: string;
+              added?: number;
+              updated?: number;
+              invalid?: number;
+            };
+            if (json.error) {
+              setUploadMsg({ ok: false, text: json.error });
+            } else if (json.jobId) {
+              setImportJob({ jobId: json.jobId, progress: 0, total: json.totalRows ?? 0 });
+              pollJobStatus(json.jobId);
+            } else {
+              setUploadMsg({
+                ok: true,
+                text: `Imported: ${json.added ?? 0} added, ${json.updated ?? 0} updated${json.invalid ? `, ${json.invalid} invalid` : ""}`,
+              });
+              void fetchContacts();
+            }
             if (fileRef.current) fileRef.current.value = "";
             return;
           }

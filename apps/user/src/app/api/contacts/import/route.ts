@@ -168,12 +168,14 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
 
   // ── ASYNC PATH (QStash) ────────────────────────────────────────────────────
   // Zero DB calls here — the route just queues the work and returns instantly.
+  // Skip QStash when the app URL is localhost — QStash rejects loopback callbacks.
   const qstashToken = process.env.QSTASH_TOKEN;
+  const appUrl = process.env.NEXT_PUBLIC_USER_APP_URL ?? "";
+  const isLocalhost = /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(appUrl);
 
-  if (qstashToken) {
+  if (qstashToken && !isLocalhost) {
     // Fail fast — an empty appUrl produces a malformed QStash callback URL that
     // silently retries forever and leaves the job permanently stuck.
-    const appUrl = process.env.NEXT_PUBLIC_USER_APP_URL;
     if (!appUrl) {
       console.error("[import] NEXT_PUBLIC_USER_APP_URL is not configured");
       return NextResponse.json(
