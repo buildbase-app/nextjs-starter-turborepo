@@ -25,9 +25,6 @@ model Workspace {
   newsletterSubscribers NewsletterSubscriber[]
   contactSubmissions    ContactSubmission[]
 
-  // API keys
-  apiKeys ApiKey[]
-
   // Campaigns
   campaigns Campaign[]
 
