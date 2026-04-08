@@ -24,6 +24,9 @@ export const runtime = "nodejs";
 const BATCH_SIZE = 500;
 const JOB_TTL_SECONDS = 60 * 60 * 24;
 
+// Module-level — not recreated per invocation
+const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((email ?? "").trim());
+
 interface ProcessPayload {
   jobId: string;
   workspaceId: string;
@@ -107,6 +110,7 @@ function parseCSV(text: string): ContactRow[] {
 function writeJob(
   jobId: string,
   data: {
+    workspaceId: string; // must be preserved on every write — status endpoint ownership check depends on it
     total: number;
     invalid: number;
     totalBatches: number;
@@ -143,7 +147,11 @@ async function handler(request: NextRequest): Promise<NextResponse> {
   // ── Resolve rows ───────────────────────────────────────────────────────────
   let validRows: ContactRow[];
 
-  const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((email ?? "").trim());
+  // Shorthand so every writeJob call automatically carries workspaceId.
+  // workspaceId must be preserved on every Redis write — the /status ownership
+  // check reads it back and would silently pass anyone through if it's missing.
+  const job = (patch: Omit<Parameters<typeof writeJob>[1], "workspaceId">) =>
+    writeJob(jobId, { workspaceId, ...patch });
 
   if (payload.rows?.length) {
     validRows = payload.rows.filter(r => isValidEmail(r.email));
@@ -152,7 +160,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
       validRows = parseCSV(await readStoredFile(payload.filePath)).filter(r => isValidEmail(r.email));
     } catch (err) {
       console.error(`[import/process] job ${jobId}: storage download failed`, err);
-      await writeJob(jobId, {
+      await job({
         total: totalRows,
         invalid: invalidCount,
         totalBatches,
@@ -168,7 +176,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
   }
 
   if (validRows.length === 0) {
-    await writeJob(jobId, {
+    await job({
       total: totalRows,
       invalid: invalidCount,
       totalBatches,
@@ -206,7 +214,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
 
       const isDone = i + BATCH_SIZE >= validRows.length;
       if (isDone || batchIndex % writeEvery === 0) {
-        await writeJob(jobId, {
+        await job({
           total: totalRows,
           invalid: invalidCount,
           totalBatches,
@@ -219,15 +227,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     }
   } catch (err) {
     console.error(`[import/process] job ${jobId}: processing error`, err);
-    await writeJob(jobId, {
-      total: totalRows,
-      invalid: invalidCount,
-      totalBatches,
-      status: "error",
-      processed,
-      added,
-      updated,
-    });
+    await job({ total: totalRows, invalid: invalidCount, totalBatches, status: "error", processed, added, updated });
     return NextResponse.json({ error: "Batch processing failed" }, { status: 500 });
   }
 

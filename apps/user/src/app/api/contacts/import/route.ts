@@ -126,6 +126,27 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     } else {
       const body = (await request.json()) as { rows?: ContactRow[] };
       rows = body.rows ?? [];
+      // Serialise rows back to CSV so the storage path always has a non-empty
+      // buffer to upload. Without this, csvText stays "" and the processor
+      // downloads an empty file → job silently completes with 0 contacts.
+      if (rows.length > 0) {
+        const headerSet = new Set<string>(["email", "name"]);
+        rows.forEach(r => Object.keys(r.metadata ?? {}).forEach(k => headerSet.add(k)));
+        const headers = Array.from(headerSet);
+        const lines = [
+          headers.join(","),
+          ...rows.map(r => {
+            const meta = (r.metadata ?? {}) as Record<string, unknown>;
+            return headers
+              .map(h => {
+                const v = h === "email" ? r.email : h === "name" ? (r.name ?? "") : String(meta[h] ?? "");
+                return v.includes(",") || v.includes('"') ? `"${v.replace(/"/g, '""')}"` : v;
+              })
+              .join(",");
+          }),
+        ];
+        csvText = lines.join("\n");
+      }
     }
   } catch {
     return NextResponse.json({ error: "Failed to parse request" }, { status: 400 });
@@ -167,17 +188,33 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
 
     // Helper — clean up Redis record if a later step fails so the client
     // never sees a permanently-stuck "processing" job.
-    const cleanupJob = () => defaultCacheService.delete?.(`import:job:${jobId}`).catch(() => {});
+    // delete() is a first-class method on the cache service — no ?. needed
+    const cleanupJob = () => defaultCacheService.delete(`import:job:${jobId}`).catch(() => {});
+
+    // QStash hard limit is 1 MB per message. We target 900 KB to leave headroom.
+    const QSTASH_PAYLOAD_LIMIT = 900_000;
+
+    // Candidate embed payload — built before the size check so we only serialise once
+    const embedCandidate = {
+      jobId,
+      workspaceId,
+      rows: validRows,
+      totalRows: validRows.length,
+      totalBatches,
+      invalidCount,
+    };
+    const embedBytes = Buffer.byteLength(JSON.stringify(embedCandidate), "utf8");
+    const useEmbed = validRows.length <= ROW_EMBED_LIMIT && embedBytes <= QSTASH_PAYLOAD_LIMIT;
 
     let messageBody: Record<string, unknown>;
 
-    if (validRows.length <= ROW_EMBED_LIMIT) {
+    if (useEmbed) {
       // ── Small file: embed rows in message — no storage cost ──────────────
       // Write job record first so /status never returns 404 on an immediate poll.
       await defaultCacheService.set(
         `import:job:${jobId}`,
         JSON.stringify({
-          workspaceId, // stored for ownership check in status endpoint
+          workspaceId, // must be preserved — status endpoint ownership check reads it back
           total: validRows.length,
           invalid: invalidCount,
           totalBatches,
@@ -189,16 +226,9 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
         }),
         { ttl: JOB_TTL_SECONDS }
       );
-      messageBody = {
-        jobId,
-        workspaceId,
-        rows: validRows,
-        totalRows: validRows.length,
-        totalBatches,
-        invalidCount,
-      };
+      messageBody = embedCandidate;
       console.log(
-        `[import] start job=${jobId} workspace=${workspaceId} rows=${validRows.length} invalid=${invalidCount} mode=embed`
+        `[import] start job=${jobId} workspace=${workspaceId} rows=${validRows.length} invalid=${invalidCount} mode=embed bytes=${embedBytes}`
       );
     } else {
       // ── Large file: upload to storage first ──────────────────────────────
