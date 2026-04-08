@@ -1,16 +1,21 @@
 /**
  * GET /api/contacts/import/status?jobId=xxx
  *
- * Returns the live progress of a background import job.
- * The processor writes progress to a single Redis key after every batch,
- * so this endpoint is a single-key read — no aggregation needed.
+ * Returns live progress of a background import job.
+ * Single Redis read — no aggregation required.
+ *
+ * Security: verifies the jobId belongs to the authenticated user's workspace.
+ * An attacker who guesses a jobId gets 404, not another workspace's data.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { defaultCacheService } from "@cms/cache/factory";
 
+type AuthedRequest = NextRequest & { authenticatedUser?: { workspaceId?: string } };
+
 interface JobRecord {
+  workspaceId?: string;
   total: number;
   invalid?: number;
   totalBatches: number;
@@ -33,6 +38,16 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
   }
 
   const job = JSON.parse(raw.data as string) as JobRecord;
+
+  // Workspace ownership check — return 404 (not 403) to avoid confirming the
+  // job exists to a caller from a different workspace.
+  const user = (request as AuthedRequest).authenticatedUser;
+  if (job.workspaceId && job.workspaceId !== user?.workspaceId) {
+    console.warn(
+      `[import/status] workspace mismatch job=${jobId} expected=${job.workspaceId} got=${user?.workspaceId}`
+    );
+    return NextResponse.json({ error: "Job not found" }, { status: 404 });
+  }
 
   const progress = job.progress ?? (job.total > 0 ? Math.min(100, Math.round((job.processed / job.total) * 100)) : 0);
 

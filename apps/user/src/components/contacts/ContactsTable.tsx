@@ -92,9 +92,11 @@ export function ContactsTable() {
   const pollJobStatus = (jobId: string) => {
     stopPolling();
     // Exponential backoff: 500 ms → 1 s → 2 s → cap at 3 s.
-    // Small imports (200 contacts) complete in ~150 ms — first poll at 500 ms
-    // catches them immediately instead of waiting a full 2 s.
+    // 200 contacts finish in ~150 ms — the first poll at 500 ms catches it
+    // immediately rather than waiting a full 2 s fixed interval.
     let delay = 500;
+    let networkErrors = 0;
+    const MAX_NETWORK_ERRORS = 5; // stop after 5 consecutive failures (~30 s)
 
     const tick = async () => {
       try {
@@ -106,6 +108,7 @@ export function ContactsTable() {
           updated: number;
           invalid: number;
         };
+        networkErrors = 0; // reset on any successful response
 
         if (json.status === "done") {
           setImportJob(null);
@@ -114,21 +117,25 @@ export function ContactsTable() {
             text: `Import complete: ${json.added.toLocaleString()} added, ${json.updated.toLocaleString()} updated${json.invalid ? `, ${json.invalid} invalid` : ""}`,
           });
           void fetchContacts();
-          return; // stop
+          return; // stop polling
         }
 
         if (json.status === "error") {
           setImportJob(null);
-          setUploadMsg({ ok: false, text: "Import failed — please try again." });
-          return; // stop
+          setUploadMsg({ ok: false, text: "Import failed. Please try uploading again." });
+          return; // stop polling
         }
 
         setImportJob(prev => (prev ? { ...prev, progress: json.progress } : null));
       } catch {
-        /* network error — keep trying */
+        networkErrors++;
+        if (networkErrors >= MAX_NETWORK_ERRORS) {
+          setImportJob(null);
+          setUploadMsg({ ok: false, text: "Could not reach the server. Refresh the page to check import status." });
+          return; // stop polling
+        }
       }
 
-      // Schedule next poll with backoff (cap at 3 s)
       delay = Math.min(delay * 2, 3000);
       pollRef.current = setTimeout(() => void tick(), delay);
     };

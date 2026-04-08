@@ -87,7 +87,8 @@ function parseCSV(text: string): ContactRow[] {
 
   if (rows.length < 2) return [];
 
-  const headers = (rows[0] ?? []).map(h => h.toLowerCase().replace(/^"|"$/g, ""));
+  // Trim whitespace so " email " and "email" both match
+  const headers = (rows[0] ?? []).map(h => h.toLowerCase().trim().replace(/^"|"$/g, ""));
   return rows.slice(1).map(cols => {
     const obj = headers.reduce<Record<string, string>>((acc, h, i) => {
       acc[h] = cols[i] ?? "";
@@ -130,11 +131,15 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Failed to parse request" }, { status: 400 });
   }
 
-  const validRows = rows.filter(r => r.email?.includes("@"));
+  // Stricter email check — rejects "test@", "@test.com", "test@test" etc.
+  const validRows = rows.filter(r => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((r.email ?? "").trim()));
   const invalidCount = rows.length - validRows.length;
 
   if (validRows.length === 0) {
-    return NextResponse.json({ error: "No valid rows found. CSV must have an email column." }, { status: 400 });
+    return NextResponse.json(
+      { error: "No valid rows found. CSV must have an 'email' column with valid addresses." },
+      { status: 400 }
+    );
   }
 
   const workspaceId = user.workspaceId;
@@ -145,66 +150,89 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
   const qstashToken = process.env.QSTASH_TOKEN;
 
   if (qstashToken) {
+    // Fail fast — an empty appUrl produces a malformed QStash callback URL that
+    // silently retries forever and leaves the job permanently stuck.
+    const appUrl = process.env.NEXT_PUBLIC_USER_APP_URL;
+    if (!appUrl) {
+      console.error("[import] NEXT_PUBLIC_USER_APP_URL is not configured");
+      return NextResponse.json(
+        { error: "Server misconfiguration: NEXT_PUBLIC_USER_APP_URL is not set." },
+        { status: 500 }
+      );
+    }
+
     const jobId = crypto.randomUUID();
-    const appUrl = process.env.NEXT_PUBLIC_USER_APP_URL ?? "";
 
     const { defaultQStashClient, defaultCacheService } = await getAsyncDeps();
 
-    // Create the job record in Redis before dispatching so the status endpoint
-    // never returns 404 when the client polls immediately after upload.
-    await defaultCacheService.set(
-      `import:job:${jobId}`,
-      JSON.stringify({
-        total: validRows.length,
-        invalid: invalidCount,
-        totalBatches,
-        status: "processing",
-        processed: 0,
-        added: 0,
-        updated: 0,
-        createdAt: Date.now(),
-      }),
-      { ttl: JOB_TTL_SECONDS }
-    );
+    // Helper — clean up Redis record if a later step fails so the client
+    // never sees a permanently-stuck "processing" job.
+    const cleanupJob = () => defaultCacheService.delete?.(`import:job:${jobId}`).catch(() => {});
 
-    // Build the QStash message payload.
-    // Small files: embed rows directly (no storage needed, simpler).
-    // Large files: upload CSV to storage and reference the path.
     let messageBody: Record<string, unknown>;
 
     if (validRows.length <= ROW_EMBED_LIMIT) {
-      // Embed rows directly — avoids any storage dependency for normal-sized files
-      messageBody = { jobId, workspaceId, rows: validRows, totalRows: validRows.length, totalBatches, invalidCount };
+      // ── Small file: embed rows in message — no storage cost ──────────────
+      // Write job record first so /status never returns 404 on an immediate poll.
+      await defaultCacheService.set(
+        `import:job:${jobId}`,
+        JSON.stringify({
+          workspaceId, // stored for ownership check in status endpoint
+          total: validRows.length,
+          invalid: invalidCount,
+          totalBatches,
+          status: "processing",
+          processed: 0,
+          added: 0,
+          updated: 0,
+          createdAt: Date.now(),
+        }),
+        { ttl: JOB_TTL_SECONDS }
+      );
+      messageBody = {
+        jobId,
+        workspaceId,
+        rows: validRows,
+        totalRows: validRows.length,
+        totalBatches,
+        invalidCount,
+      };
+      console.log(
+        `[import] start job=${jobId} workspace=${workspaceId} rows=${validRows.length} invalid=${invalidCount} mode=embed`
+      );
     } else {
-      // Large file — upload to storage first
+      // ── Large file: upload to storage first ──────────────────────────────
+      // Do NOT write the Redis record yet — a storage failure would leave a
+      // stuck "processing" entry with no job to resolve it.
       let filePath: string;
       try {
         const { getStorage } = await import("@cms/storage");
         const storage = await getStorage();
-        const buffer = Buffer.from(csvText, "utf-8");
-        const result = await storage.upload(buffer, {
+        const result = await storage.upload(Buffer.from(csvText, "utf-8"), {
           path: `imports/${workspaceId}/${jobId}.csv`,
           contentType: "text/csv",
           metadata: { jobId, workspaceId, originalName: fileName },
         });
         filePath = result.path;
+        console.log(`[import] stored job=${jobId} workspace=${workspaceId} rows=${validRows.length} path=${filePath}`);
       } catch (err) {
-        console.error("[import] Storage upload failed:", err);
+        console.error(`[import] storage upload failed job=${jobId}:`, err);
         return NextResponse.json(
           {
             error:
               `Your file has ${validRows.length.toLocaleString()} contacts. ` +
-              `Files over ${ROW_EMBED_LIMIT.toLocaleString()} rows require storage to be configured ` +
-              `(STORAGE_PROVIDER + bucket credentials). ` +
-              `Or split your CSV into files of ${ROW_EMBED_LIMIT.toLocaleString()} rows or fewer.`,
+              `Files over ${ROW_EMBED_LIMIT.toLocaleString()} rows require storage (STORAGE_PROVIDER + credentials). ` +
+              `Split your CSV into smaller files or configure storage.`,
           },
           { status: 500 }
         );
       }
-      // Update job record with file path
+
+      // Storage succeeded — now safe to create the job record.
       await defaultCacheService.set(
         `import:job:${jobId}`,
         JSON.stringify({
+          workspaceId,
           total: validRows.length,
           invalid: invalidCount,
           totalBatches,
@@ -218,13 +246,24 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
         { ttl: JOB_TTL_SECONDS }
       );
       messageBody = { jobId, workspaceId, filePath, totalRows: validRows.length, totalBatches, invalidCount };
+      console.log(
+        `[import] start job=${jobId} workspace=${workspaceId} rows=${validRows.length} invalid=${invalidCount} mode=storage`
+      );
     }
 
-    await defaultQStashClient.publishJSON({
-      url: `${appUrl}/api/contacts/import/process`,
-      body: messageBody,
-      retries: 2,
-    });
+    try {
+      await defaultQStashClient.publishJSON({
+        url: `${appUrl}/api/contacts/import/process`,
+        body: messageBody,
+        retries: 2,
+      });
+    } catch (err) {
+      // QStash dispatch failed — remove the Redis record so the job doesn't
+      // appear stuck. The user can retry the upload.
+      console.error(`[import] QStash dispatch failed job=${jobId}:`, err);
+      await cleanupJob();
+      return NextResponse.json({ error: "Failed to queue import job. Please try again." }, { status: 500 });
+    }
 
     return NextResponse.json({
       jobId,

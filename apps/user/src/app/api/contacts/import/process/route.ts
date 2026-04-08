@@ -143,11 +143,13 @@ async function handler(request: NextRequest): Promise<NextResponse> {
   // ── Resolve rows ───────────────────────────────────────────────────────────
   let validRows: ContactRow[];
 
+  const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((email ?? "").trim());
+
   if (payload.rows?.length) {
-    validRows = payload.rows.filter(r => r.email?.includes("@"));
+    validRows = payload.rows.filter(r => isValidEmail(r.email));
   } else if (payload.filePath) {
     try {
-      validRows = parseCSV(await readStoredFile(payload.filePath)).filter(r => r.email?.includes("@"));
+      validRows = parseCSV(await readStoredFile(payload.filePath)).filter(r => isValidEmail(r.email));
     } catch (err) {
       console.error(`[import/process] job ${jobId}: storage download failed`, err);
       await writeJob(jobId, {
@@ -180,9 +182,14 @@ async function handler(request: NextRequest): Promise<NextResponse> {
   }
 
   // ── Adaptive write frequency ───────────────────────────────────────────────
-  // Cap Redis writes at ~20 per job to keep costs minimal while the progress
-  // bar stays smooth. Always write on the final batch.
+  // Caps Redis writes at ~20 per job regardless of file size.
+  // 200 batches (100 K contacts) → write every 10 = 21 total writes.
+  // Always write at the end.
   const writeEvery = Math.max(1, Math.floor(totalBatches / 20));
+
+  console.log(
+    `[import/process] start job=${jobId} workspace=${workspaceId} rows=${validRows.length} batches=${totalBatches} writeEvery=${writeEvery}`
+  );
 
   let processed = 0;
   let added = 0;
@@ -224,6 +231,9 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Batch processing failed" }, { status: 500 });
   }
 
+  console.log(
+    `[import/process] done job=${jobId} workspace=${workspaceId} added=${added} updated=${updated} processed=${processed}`
+  );
   if (payload.filePath) await deleteFile(payload.filePath);
   return NextResponse.json({ ok: true, jobId, added, updated, processed });
 }
@@ -237,4 +247,5 @@ async function deleteFile(filePath: string) {
   }
 }
 
-export const POST = withQStashWebhook(handler, { allowWithoutAuth: true });
+// allowWithoutAuth only in development — in production QStash signatures are always verified
+export const POST = withQStashWebhook(handler, { allowWithoutAuth: process.env.NODE_ENV !== "production" });
