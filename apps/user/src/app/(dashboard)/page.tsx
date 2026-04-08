@@ -21,8 +21,10 @@ import { Routes } from "@/data/routes";
 interface DashboardStats {
   totalContacts: number;
   totalTemplates: number;
+  totalCampaigns: number;
   activeCampaigns: number;
   emailsSent: number;
+  hasEmailProvider: boolean;
 }
 
 const quickActions = [
@@ -71,7 +73,16 @@ export default function HomePage() {
     fetch("/api/dashboard/stats")
       .then(res => res.json())
       .then((data: DashboardStats) => setStats(data))
-      .catch(() => setStats({ totalContacts: 0, totalTemplates: 0, activeCampaigns: 0, emailsSent: 0 }))
+      .catch(() =>
+        setStats({
+          totalContacts: 0,
+          totalTemplates: 0,
+          totalCampaigns: 0,
+          activeCampaigns: 0,
+          emailsSent: 0,
+          hasEmailProvider: false,
+        })
+      )
       .finally(() => setLoading(false));
   }, []);
 
@@ -198,10 +209,10 @@ export default function HomePage() {
           <CardContent className="space-y-3">
             {gettingStartedSteps.map((step, i) => {
               const done =
-                (i === 0 && (stats?.emailsSent ?? 0) > 0) ||
+                (i === 0 && (stats?.hasEmailProvider ?? false)) ||
                 (i === 1 && (stats?.totalTemplates ?? 0) > 0) ||
                 (i === 2 && (stats?.totalContacts ?? 0) > 0) ||
-                (i === 3 && (stats?.activeCampaigns ?? 0) > 0);
+                (i === 3 && (stats?.totalCampaigns ?? 0) > 0);
 
               return (
                 <Link

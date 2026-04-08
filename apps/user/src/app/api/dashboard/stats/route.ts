@@ -5,7 +5,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withPermissionCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
-import { prisma, listContacts, listEmailTemplates, listCampaigns, getSentEmailStats } from "@cms/database";
+import {
+  prisma,
+  listContacts,
+  listEmailTemplates,
+  listCampaigns,
+  getSentEmailStats,
+  listEmailProviders,
+} from "@cms/database";
 
 type AuthedRequest = NextRequest & { authenticatedUser?: { workspaceId?: string } };
 
@@ -17,11 +24,12 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
 
   const workspaceId = user.workspaceId;
 
-  const [contactsResult, templatesResult, campaignsResult, emailStats] = await Promise.all([
+  const [contactsResult, templatesResult, campaignsResult, emailStats, providers] = await Promise.all([
     listContacts(prisma, workspaceId, { skip: 0, take: 1 }),
     listEmailTemplates(prisma, { workspaceId, page: 1, limit: 1 }),
     listCampaigns(prisma, workspaceId, { skip: 0, take: 1000 }),
     getSentEmailStats(prisma, { workspaceId }),
+    listEmailProviders(prisma, workspaceId),
   ]);
 
   const activeCampaigns = campaignsResult.campaigns.filter(
@@ -31,8 +39,10 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
   return NextResponse.json({
     totalContacts: contactsResult.total,
     totalTemplates: templatesResult.total,
+    totalCampaigns: campaignsResult.total,
     activeCampaigns,
     emailsSent: emailStats.sent + emailStats.delivered,
+    hasEmailProvider: providers.length > 0,
   });
 }
 
