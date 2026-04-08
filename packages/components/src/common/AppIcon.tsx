@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { cn } from "@cms/ui/lib/utils";
 
 interface AppIconProps {
   /**
@@ -27,11 +26,7 @@ const pixelSizes = {
 export const AppIcon = ({ size = "lg", className }: AppIconProps) => {
   const px = pixelSizes[size];
 
-  return (
-    <div className={cn("shrink-0", className)}>
-      <Image src="/apple-touch-icon.png" alt="App icon" width={px} height={px} className="rounded-md" priority />
-    </div>
-  );
+  return <Image src="/apple-touch-icon.png" alt="App icon" width={px} height={px} className={className} priority />;
 };
 
 export default AppIcon;

@@ -21,6 +21,7 @@ export { SparklesText } from "./common/sparkles-text";
 
 export { NotLoggedIn } from "./common/NotLoggedIn";
 export { default as NotLoggedInDefault } from "./common/NotLoggedIn";
+export { LoginLayout } from "./common/LoginLayout";
 
 export { AppIcon } from "./common/AppIcon";
 export { default as AppIconDefault } from "./common/AppIcon";

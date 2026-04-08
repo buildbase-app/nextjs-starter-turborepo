@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { NotLoggedIn } from "@cms/components";
+import { LoginLayout } from "@cms/components";
 import { useSDKAuth } from "@/hooks/useSDKAuth";
 import { Routes } from "@/data/routes";
 import { API } from "@/services";
@@ -101,31 +101,29 @@ const LoginPage = () => {
     signIn();
   };
 
-  // Show loading while SDK is loading OR while verifying server auth
   if (isLoading || isVerifying || (isAuthenticated && verifiedAuth === null)) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="text-muted-foreground flex items-center gap-2 text-sm">
-          <div className="border-primary h-4 w-4 animate-spin rounded-full border-b-2"></div>
-          Loading...
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-white dark:bg-slate-950">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse at 50% 0%, rgba(99,102,241,0.12) 0%, rgba(6,182,212,0.06) 50%, transparent 70%)",
+          }}
+        />
+        <div className="flex items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-500" />
+          Loading…
         </div>
       </div>
     );
   }
 
-  // If verified as authenticated, show nothing (will redirect)
   if (isAuthenticated && verifiedAuth === true) {
     return null;
   }
 
-  // Show login form - either not authenticated, or server said we're not authenticated
-  return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-2xl">
-        <NotLoggedIn onLoginClick={handleLoginClick} />
-      </div>
-    </div>
-  );
+  return <LoginLayout onLoginClick={handleLoginClick} variant="user" />;
 };
 
 export default LoginPage;
