@@ -9,9 +9,9 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { withPermissionCheck } from "@cms/helpers/auth";
+import { withPermissionCheck, withPlanCheck } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
-import { createApiKey, listApiKeys, revokeApiKey, ApiKeyNameConflictError } from "@cms/database";
+import { createApiKey, listApiKeys, revokeApiKey, ApiKeyNameConflictError, prisma } from "@cms/database";
 
 const OBJECT_ID_RE = /^[a-f\d]{24}$/i;
 const SCOPE_RE = /^[a-z][a-z0-9_-]*:[a-z][a-z0-9_-]*$/i; // e.g. "templates:read"
@@ -137,5 +137,17 @@ export const GET = withPermissionCheck(handleGET, [
   WORKSPACE_ROLES.EDITOR,
   WORKSPACE_ROLES.VIEWER,
 ]);
-export const POST = withPermissionCheck(handlePOST, [WORKSPACE_ROLES.ADMIN]);
+
+// POST: withPlanCheck — requires "api-access" feature and enforces max-api-keys limit
+export const POST = withPermissionCheck(
+  withPlanCheck(handlePOST, {
+    feature: "api-access",
+    limit: {
+      slug: "max-api-keys",
+      countFn: dbWorkspaceId => prisma.apiKey.count({ where: { workspaceId: dbWorkspaceId, isActive: true } }),
+    },
+  }),
+  [WORKSPACE_ROLES.ADMIN]
+);
+
 export const DELETE = withPermissionCheck(handleDELETE, [WORKSPACE_ROLES.ADMIN]);
