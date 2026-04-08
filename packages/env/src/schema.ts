@@ -37,8 +37,11 @@ export const env = createEnv({
     // Cache (Redis/Upstash)
     // Both are optional, but if URL is provided, token should also be provided
     // This is validated in the cache package's validate-env script
-    UPSTASH_REDIS_REST_URL: z.string().url("UPSTASH_REDIS_REST_URL must be a valid URL").optional(),
-    UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
+    UPSTASH_REDIS_REST_URL: z.preprocess(
+      v => (v === "" ? undefined : v),
+      z.string().url("UPSTASH_REDIS_REST_URL must be a valid URL").optional()
+    ),
+    UPSTASH_REDIS_REST_TOKEN: z.preprocess(v => (v === "" ? undefined : v), z.string().min(1).optional()),
 
     // Optional: Cache Configuration
     ENABLE_CACHE_WARMING: z.enum(["true", "false"]).optional(),
@@ -46,10 +49,13 @@ export const env = createEnv({
 
     // QStash (Upstash Message Queue)
     // All are optional, but token and signing keys are required for full functionality
-    QSTASH_TOKEN: z.string().min(1).optional(),
-    QSTASH_URL: z.string().url("QSTASH_URL must be a valid URL").optional(),
-    QSTASH_CURRENT_SIGNING_KEY: z.string().min(1).optional(),
-    QSTASH_NEXT_SIGNING_KEY: z.string().min(1).optional(),
+    QSTASH_TOKEN: z.preprocess(v => (v === "" ? undefined : v), z.string().min(1).optional()),
+    QSTASH_URL: z.preprocess(
+      v => (v === "" ? undefined : v),
+      z.string().url("QSTASH_URL must be a valid URL").optional()
+    ),
+    QSTASH_CURRENT_SIGNING_KEY: z.preprocess(v => (v === "" ? undefined : v), z.string().min(1).optional()),
+    QSTASH_NEXT_SIGNING_KEY: z.preprocess(v => (v === "" ? undefined : v), z.string().min(1).optional()),
 
     // Cron Jobs (Vercel Cron)
     CRON_SECRET: z.string().min(1).optional(),
@@ -59,7 +65,7 @@ export const env = createEnv({
 
     // New Relic APM
     NEW_RELIC_ENABLED: z.enum(["true", "false"]).optional(),
-    NEW_RELIC_LICENSE_KEY: z.string().min(1).optional(),
+    NEW_RELIC_LICENSE_KEY: z.preprocess(v => (v === "" ? undefined : v), z.string().min(1).optional()),
     NEW_RELIC_APP_NAME: z.string().min(1).optional(),
 
     // Storage Provider Configuration
