@@ -98,7 +98,7 @@ async function ProtectedLayout({ children }: { children: React.ReactNode }) {
       menuItemsConfig={menuItemsConfig}
       breadcrumbExcludeSegments={[Routes.dashboard]}
       brand={{
-        text: "User",
+        text: "Email Builder",
         href: Routes.dashboard,
       }}
       profileRoute={Routes.profile}
