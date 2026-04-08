@@ -36,6 +36,18 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
     c => c.status === "SCHEDULED" || c.status === "SENDING"
   ).length;
 
+  const recentCampaigns = [...campaignsResult.campaigns]
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 5)
+    .map(c => ({
+      id: c.id,
+      name: c.name,
+      status: c.status,
+      sentCount: c.sentCount,
+      createdAt: c.createdAt,
+      sentAt: c.sentAt ?? null,
+    }));
+
   return NextResponse.json({
     totalContacts: contactsResult.total,
     totalTemplates: templatesResult.total,
@@ -43,6 +55,7 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
     activeCampaigns,
     emailsSent: emailStats.sent + emailStats.delivered,
     hasEmailProvider: providers.length > 0,
+    recentCampaigns,
   });
 }
 

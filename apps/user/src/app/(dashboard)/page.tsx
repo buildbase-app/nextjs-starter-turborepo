@@ -16,7 +16,17 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@cms/ui/components/ui/card";
 import { Skeleton } from "@cms/ui/components/ui/skeleton";
+import { Badge } from "@cms/ui/components/ui/badge";
 import { Routes } from "@/data/routes";
+
+interface RecentCampaign {
+  id: string;
+  name: string;
+  status: string;
+  sentCount: number;
+  createdAt: string;
+  sentAt: string | null;
+}
 
 interface DashboardStats {
   totalContacts: number;
@@ -25,6 +35,7 @@ interface DashboardStats {
   activeCampaigns: number;
   emailsSent: number;
   hasEmailProvider: boolean;
+  recentCampaigns: RecentCampaign[];
 }
 
 const quickActions = [
@@ -65,6 +76,26 @@ const gettingStartedSteps = [
   { label: "Launch your first campaign", href: Routes.campaigns },
 ];
 
+const statusConfig: Record<string, { label: string; className: string }> = {
+  DRAFT: { label: "Draft", className: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300" },
+  SCHEDULED: { label: "Scheduled", className: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300" },
+  SENDING: { label: "Sending", className: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300" },
+  SENT: { label: "Sent", className: "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300" },
+  FAILED: { label: "Failed", className: "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300" },
+};
+
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(dateStr).toLocaleDateString();
+}
+
 export default function HomePage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -81,6 +112,7 @@ export default function HomePage() {
           activeCampaigns: 0,
           emailsSent: 0,
           hasEmailProvider: false,
+          recentCampaigns: [],
         })
       )
       .finally(() => setLoading(false));
@@ -116,6 +148,8 @@ export default function HomePage() {
       href: null,
     },
   ];
+
+  const recentCampaigns = stats?.recentCampaigns ?? [];
 
   return (
     <div className="flex flex-col gap-8 p-6 lg:p-8">
@@ -240,19 +274,59 @@ export default function HomePage() {
         {/* Recent Activity */}
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Recent Activity</CardTitle>
-            <p className="text-muted-foreground text-sm">Your latest events.</p>
+            <CardTitle className="text-base">Recent Campaigns</CardTitle>
+            <p className="text-muted-foreground text-sm">Your last 5 campaigns.</p>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-              <div className="bg-muted mb-3 flex size-10 items-center justify-center rounded-full">
-                <Send className="text-muted-foreground size-5" />
+            {loading ? (
+              <div className="space-y-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <Skeleton className="h-4 flex-1" />
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                  </div>
+                ))}
               </div>
-              <p className="text-sm font-medium">No activity yet</p>
-              <p className="text-muted-foreground mt-1 text-xs">
-                Activity will appear here once you start sending campaigns.
-              </p>
-            </div>
+            ) : recentCampaigns.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-8 text-center">
+                <div className="bg-muted mb-3 flex size-10 items-center justify-center rounded-full">
+                  <Megaphone className="text-muted-foreground size-5" />
+                </div>
+                <p className="text-sm font-medium">No campaigns yet</p>
+                <p className="text-muted-foreground mt-1 text-xs">Create your first campaign to get started.</p>
+                <Link
+                  href={Routes.campaigns}
+                  className="text-primary mt-3 inline-flex items-center gap-1 text-xs font-medium"
+                >
+                  Go to Campaigns <ArrowRight className="size-3" />
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {recentCampaigns.map(campaign => {
+                  const cfg = statusConfig[campaign.status] ?? statusConfig.DRAFT;
+                  const date = campaign.sentAt ?? campaign.createdAt;
+                  return (
+                    <Link
+                      key={campaign.id}
+                      href={Routes.campaigns}
+                      className="hover:bg-muted/50 flex items-start justify-between gap-2 rounded-lg p-1.5 transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{campaign.name}</p>
+                        <p className="text-muted-foreground text-xs">{timeAgo(date)}</p>
+                      </div>
+                      <Badge variant="secondary" className={`shrink-0 text-xs ${cfg.className}`}>
+                        {cfg.label}
+                      </Badge>
+                    </Link>
+                  );
+                })}
+                <Link href={Routes.campaigns} className="text-primary flex items-center gap-1 pt-1 text-xs font-medium">
+                  View all campaigns <ArrowRight className="size-3" />
+                </Link>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
