@@ -32,6 +32,7 @@ export const Routes = {
   contactLists: "/contact-lists",
   workflows: "/workflows",
   workflowsNew: "/workflows/new",
+  apiKeys: "/settings/api-keys",
 
   /**
    * API routes

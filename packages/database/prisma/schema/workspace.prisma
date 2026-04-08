@@ -12,6 +12,9 @@ model Workspace {
   members      WorkspaceMember[]
   currentUsers User[]            @relation("UserCurrentWorkspace") // Users with this as current workspace
 
+  // API keys
+  apiKeys ApiKey[]
+
   // Email providers
   emailProviders EmailProvider[]
 
@@ -21,9 +24,6 @@ model Workspace {
   // Subscriber management
   newsletterSubscribers NewsletterSubscriber[]
   contactSubmissions    ContactSubmission[]
-
-  // API keys
-  apiKeys ApiKey[]
 
   // Campaigns
   campaigns Campaign[]

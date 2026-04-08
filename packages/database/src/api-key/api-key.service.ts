@@ -2,13 +2,20 @@
  * API Key Service
  *
  * Manages API keys for the public REST API.
- * Keys are generated with a prefix (rk_live_ or rk_test_) and stored as SHA-256 hashes.
- *
- * Task #282 — Public REST API + API Key system
+ * Keys are generated with a prefix (rk_live_) and stored as SHA-256 hashes.
+ * The raw key is only returned once at creation time — it is never stored.
  */
 
 import { randomBytes, createHash } from "crypto";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../index";
+
+export class ApiKeyNameConflictError extends Error {
+  constructor() {
+    super("An API key with this name already exists in the workspace");
+    this.name = "ApiKeyNameConflictError";
+  }
+}
 
 // ─── Key generation ───────────────────────────────────────────────────────────
 
@@ -27,7 +34,7 @@ function getPrefix(rawKey: string): string {
   return rawKey.substring(0, 12); // e.g. "rk_live_a1b2"
 }
 
-// ─── CRUD operations ──────────────────────────────────────────────────────────
+// ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface CreateApiKeyInput {
   name: string;
@@ -46,6 +53,8 @@ export interface CreateApiKeyResult {
   createdAt: Date;
 }
 
+// ─── CRUD operations ──────────────────────────────────────────────────────────
+
 /**
  * Create a new API key. The raw key is only returned once at creation time.
  */
@@ -54,17 +63,34 @@ export async function createApiKey(input: CreateApiKeyInput): Promise<CreateApiK
   const keyHash = hashKey(rawKey);
   const prefix = getPrefix(rawKey);
 
-  const apiKey = await prisma.apiKey.create({
-    data: {
-      name: input.name,
-      prefix,
-      keyHash,
-      workspaceId: input.workspaceId,
-      createdById: input.createdById,
-      scopes: input.scopes ?? ["templates:read", "templates:write", "templates:render", "templates:send"],
-      rateLimitPerMinute: input.rateLimitPerMinute ?? 60,
-    },
+  // Application-level check before the DB unique constraint fires,
+  // so we can throw a typed error with a clear message instead of P2002.
+  const existing = await prisma.apiKey.findFirst({
+    where: { workspaceId: input.workspaceId, name: input.name },
+    select: { id: true },
   });
+  if (existing) throw new ApiKeyNameConflictError();
+
+  let apiKey;
+  try {
+    apiKey = await prisma.apiKey.create({
+      data: {
+        name: input.name,
+        prefix,
+        keyHash,
+        workspaceId: input.workspaceId,
+        createdById: input.createdById,
+        scopes: input.scopes ?? [],
+        rateLimitPerMinute: input.rateLimitPerMinute ?? 60,
+      },
+    });
+  } catch (err) {
+    // Safety net for race conditions that slip past the findFirst check above
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      throw new ApiKeyNameConflictError();
+    }
+    throw err;
+  }
 
   return {
     id: apiKey.id,
@@ -77,47 +103,51 @@ export async function createApiKey(input: CreateApiKeyInput): Promise<CreateApiK
 }
 
 /**
- * Verify an API key and return the associated workspace if valid.
+ * Verify an API key and return the associated context if valid.
  */
 export async function verifyApiKey(rawKey: string) {
   const keyHash = hashKey(rawKey);
 
   const apiKey = await prisma.apiKey.findUnique({
     where: { keyHash },
-    include: { workspace: true },
+    select: {
+      id: true,
+      name: true,
+      workspaceId: true,
+      scopes: true,
+      rateLimitPerMinute: true,
+      isActive: true,
+      revokedAt: true,
+    },
   });
 
   if (!apiKey || !apiKey.isActive || apiKey.revokedAt) {
     return null;
   }
 
-  // Update usage tracking (fire and forget)
+  // Update usage tracking (fire and forget — don't block the request)
   prisma.apiKey
     .update({
       where: { id: apiKey.id },
-      data: {
-        lastUsedAt: new Date(),
-        usageCount: { increment: 1 },
-      },
+      data: { lastUsedAt: new Date(), usageCount: { increment: 1 } },
     })
-    .catch(() => {}); // Don't fail the request
+    .catch(() => {});
 
   return {
     id: apiKey.id,
     name: apiKey.name,
     workspaceId: apiKey.workspaceId,
-    workspace: apiKey.workspace,
     scopes: apiKey.scopes,
     rateLimitPerMinute: apiKey.rateLimitPerMinute,
   };
 }
 
 /**
- * List all API keys for a workspace (without hashes).
+ * List all active API keys for a workspace (hashes are never returned).
  */
 export async function listApiKeys(workspaceId: string) {
   return prisma.apiKey.findMany({
-    where: { workspaceId, isActive: true, revokedAt: null },
+    where: { workspaceId, isActive: true },
     select: {
       id: true,
       name: true,
@@ -133,23 +163,24 @@ export async function listApiKeys(workspaceId: string) {
 }
 
 /**
- * Revoke an API key.
+ * Revoke an API key (soft delete — marks as inactive).
+ * Returns the count of updated records (0 = not found / wrong workspace).
+ * Single atomic operation — no TOCTOU race.
  */
-export async function revokeApiKey(id: string, workspaceId: string) {
-  return prisma.apiKey.update({
-    where: { id, workspaceId },
-    data: {
-      isActive: false,
-      revokedAt: new Date(),
-    },
+export async function revokeApiKey(id: string, workspaceId: string): Promise<{ count: number }> {
+  return prisma.apiKey.updateMany({
+    where: { id, workspaceId, isActive: true },
+    data: { isActive: false, revokedAt: new Date() },
   });
 }
 
 /**
- * Delete an API key permanently.
+ * Permanently delete an API key.
+ * Returns the count of deleted records (0 = not found / wrong workspace).
+ * Single atomic operation — no TOCTOU race.
  */
-export async function deleteApiKey(id: string, workspaceId: string) {
-  return prisma.apiKey.delete({
+export async function deleteApiKey(id: string, workspaceId: string): Promise<{ count: number }> {
+  return prisma.apiKey.deleteMany({
     where: { id, workspaceId },
   });
 }
