@@ -22,6 +22,17 @@ export interface QStashConfig {
   nextSigningKey?: string;
 }
 
+// Flow control options — limits concurrent active messages with the same key
+// across ALL publishers. Use this to protect downstream services (DB, APIs).
+export interface FlowControlOptions {
+  /** Shared key — all messages with the same key share the concurrency budget */
+  key: string;
+  /** Max number of messages with this key that QStash delivers simultaneously */
+  parallelism?: number;
+  /** Alternative to parallelism: max messages per period, e.g. { rate: 100, period: "1m" } */
+  ratePerSecond?: number;
+}
+
 // Publish options
 export interface PublishOptions {
   url: string;
@@ -34,6 +45,8 @@ export interface PublishOptions {
   topic?: string;
   callback?: string;
   failureCallback?: string;
+  /** Flow control — limits concurrent processing of messages with the same key */
+  flowControl?: FlowControlOptions;
 }
 
 // Schedule options

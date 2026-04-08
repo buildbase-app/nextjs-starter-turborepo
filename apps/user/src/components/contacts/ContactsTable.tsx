@@ -31,7 +31,9 @@ export function ContactsTable() {
   const [total, setTotal] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [uploadMsg, setUploadMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [importJob, setImportJob] = useState<{ jobId: string; progress: number; total: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Edit inline
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -80,18 +82,70 @@ export function ContactsTable() {
     } as never);
   };
 
+  const stopPolling = () => {
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  };
+
+  const pollJobStatus = (jobId: string, total: number) => {
+    stopPolling();
+    pollRef.current = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/contacts/import/status?jobId=${jobId}`);
+        const json = (await res.json()) as {
+          status: string;
+          progress: number;
+          added: number;
+          updated: number;
+          invalid: number;
+        };
+        setImportJob(prev => (prev ? { ...prev, progress: json.progress } : null));
+        if (json.status === "done") {
+          stopPolling();
+          setImportJob(null);
+          setUploadMsg({
+            ok: true,
+            text: `Import complete: ${json.added.toLocaleString()} added, ${json.updated.toLocaleString()} updated${json.invalid ? `, ${json.invalid} invalid` : ""}`,
+          });
+          void fetchContacts();
+        }
+      } catch {
+        /* keep polling */
+      }
+    }, 2000);
+  };
+
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadMsg(null);
+    setImportJob(null);
     const form = new FormData();
     form.append("file", file);
     try {
       const res = await fetch("/api/contacts/import", { method: "POST", body: form });
-      const json = (await res.json()) as { added?: number; updated?: number; invalid?: number; error?: string };
+      const json = (await res.json()) as {
+        jobId?: string;
+        totalRows?: number;
+        totalBatches?: number;
+        invalidRows?: number;
+        message?: string;
+        error?: string;
+        // legacy sync response (fallback)
+        added?: number;
+        updated?: number;
+        invalid?: number;
+      };
       if (json.error) {
         setUploadMsg({ ok: false, text: json.error });
+      } else if (json.jobId) {
+        // Background import started — show progress bar
+        setImportJob({ jobId: json.jobId, progress: 0, total: json.totalRows ?? 0 });
+        pollJobStatus(json.jobId, json.totalRows ?? 0);
       } else {
+        // Legacy sync response
         setUploadMsg({
           ok: true,
           text: `Imported: ${json.added ?? 0} added, ${json.updated ?? 0} updated${json.invalid ? `, ${json.invalid} invalid` : ""}`,
@@ -155,9 +209,27 @@ export function ContactsTable() {
         </div>
       </div>
 
+      {importJob && (
+        <div className="bg-muted/50 rounded-lg border px-4 py-3 text-sm">
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="text-foreground font-medium">Importing {importJob.total.toLocaleString()} contacts…</span>
+            <span className="text-muted-foreground">{importJob.progress}%</span>
+          </div>
+          <div className="bg-muted h-2 w-full overflow-hidden rounded-full">
+            <div
+              className="bg-primary h-full rounded-full transition-all duration-500"
+              style={{ width: `${importJob.progress}%` }}
+            />
+          </div>
+          <p className="text-muted-foreground mt-1.5 text-xs">
+            Running in the background — you can keep using the app.
+          </p>
+        </div>
+      )}
+
       {uploadMsg && (
         <div
-          className={`rounded-lg px-4 py-2 text-sm ${uploadMsg.ok ? "bg-green-50 text-green-700" : "bg-destructive/10 text-destructive"}`}
+          className={`rounded-lg px-4 py-2 text-sm ${uploadMsg.ok ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300" : "bg-destructive/10 text-destructive"}`}
         >
           {uploadMsg.text}
         </div>

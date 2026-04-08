@@ -86,7 +86,13 @@ export class QStashClient {
         contentBasedDeduplication: options.contentBasedDeduplication,
         callback: options.callback,
         failureCallback: options.failureCallback,
-      });
+        ...(options.flowControl && {
+          flowControl: {
+            key: options.flowControl.key,
+            parallelism: options.flowControl.parallelism,
+          },
+        }),
+      } as any);
 
       const messageId = getMessageId(result);
 

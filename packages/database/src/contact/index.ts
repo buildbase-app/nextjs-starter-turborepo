@@ -89,44 +89,80 @@ export async function deleteContact(prisma: PrismaClient, id: string, workspaceI
 /**
  * Bulk upsert contacts from CSV. Updates name/metadata if email already exists.
  * Returns added/updated/skipped counts.
+ * @deprecated Use importContactsBatch for large imports — this is kept for small synchronous use only.
  */
 export async function importContacts(
   prisma: PrismaClient,
   workspaceId: string,
   rows: ContactRow[]
 ): Promise<{ added: number; updated: number; invalid: number }> {
+  return importContactsBatch(prisma, workspaceId, rows);
+}
+
+/**
+ * Optimised bulk upsert for large imports.
+ * - 1 query to find all existing emails
+ * - 1 createMany for new contacts (skipDuplicates)
+ * - Parallel updates (50 at a time) for existing contacts
+ *
+ * For 500 rows: ~2 queries (all new) or ~11 queries (all existing).
+ * Designed to be called in batches from a background job.
+ */
+export async function importContactsBatch(
+  prisma: PrismaClient,
+  workspaceId: string,
+  rows: ContactRow[]
+): Promise<{ added: number; updated: number; invalid: number }> {
   const valid = rows.filter(r => r.email?.includes("@"));
   const invalid = rows.length - valid.length;
+  if (valid.length === 0) return { added: 0, updated: 0, invalid };
 
-  let added = 0;
-  let updated = 0;
+  const normalised = valid.map(r => ({ ...r, email: r.email.toLowerCase().trim() }));
+  const emails = normalised.map(r => r.email);
 
-  for (const row of valid) {
-    const email = row.email.toLowerCase().trim();
-    const existing = await prisma.contact.findFirst({ where: { workspaceId, email } });
-    if (existing) {
-      await prisma.contact.update({
-        where: { id: existing.id },
-        data: {
-          name: row.name ?? existing.name,
-          metadata: row.metadata ? (row.metadata as Prisma.InputJsonValue) : (existing.metadata ?? null),
-        },
-      });
-      updated++;
-    } else {
-      await prisma.contact.create({
-        data: {
-          workspaceId,
-          email,
-          name: row.name ?? "",
-          metadata: (row.metadata ?? null) as Prisma.InputJsonValue | null,
-        },
-      });
-      added++;
-    }
+  // 1. Fetch all existing contacts in one query
+  const existing = await prisma.contact.findMany({
+    where: { workspaceId, email: { in: emails } },
+    select: { id: true, email: true, name: true, metadata: true },
+  });
+  const existingMap = new Map(existing.map(c => [c.email, c]));
+
+  const toCreate = normalised.filter(r => !existingMap.has(r.email));
+  const toUpdate = normalised.filter(r => existingMap.has(r.email));
+
+  // 2. Bulk-create new contacts
+  if (toCreate.length > 0) {
+    await prisma.contact.createMany({
+      data: toCreate.map(r => ({
+        workspaceId,
+        email: r.email,
+        name: r.name ?? "",
+        metadata: (r.metadata ?? null) as Prisma.InputJsonValue | null,
+      })),
+      skipDuplicates: true,
+    });
   }
 
-  return { added, updated, invalid };
+  // 3. Update existing contacts in parallel batches of 50
+  const UPDATE_CONCURRENCY = 50;
+  for (let i = 0; i < toUpdate.length; i += UPDATE_CONCURRENCY) {
+    await Promise.all(
+      toUpdate.slice(i, i + UPDATE_CONCURRENCY).map(r => {
+        const ex = existingMap.get(r.email)!;
+        return prisma.contact.update({
+          where: { id: ex.id },
+          data: {
+            name: r.name ?? ex.name,
+            metadata: r.metadata
+              ? (r.metadata as Prisma.InputJsonValue)
+              : (ex.metadata as Prisma.InputJsonValue | null),
+          },
+        });
+      })
+    );
+  }
+
+  return { added: toCreate.length, updated: toUpdate.length, invalid };
 }
 
 // ─── ContactList CRUD ─────────────────────────────────────────────────────────
