@@ -206,7 +206,7 @@ export default function HomePage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {metrics.map((metric, i) => {
           const Icon = metric.icon;
-          const colors = metricColors[i];
+          const colors = metricColors[i] ?? metricColors[0]!;
           const card = (
             <Card className="group transition-all hover:-translate-y-0.5 hover:shadow-md">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
