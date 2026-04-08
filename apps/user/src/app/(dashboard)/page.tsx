@@ -349,7 +349,7 @@ export default function HomePage() {
             ) : (
               <div className="space-y-1">
                 {recentCampaigns.map(campaign => {
-                  const cfg = statusConfig[campaign.status] ?? statusConfig.DRAFT;
+                  const cfg = (statusConfig[campaign.status] ?? statusConfig.DRAFT)!;
                   const date = campaign.sentAt ?? campaign.createdAt;
                   return (
                     <Link

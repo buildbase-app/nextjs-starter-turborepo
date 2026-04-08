@@ -33,7 +33,7 @@ export function ContactsTable() {
   const [uploadMsg, setUploadMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [importJob, setImportJob] = useState<{ jobId: string; progress: number; total: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Edit inline
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -84,14 +84,19 @@ export function ContactsTable() {
 
   const stopPolling = () => {
     if (pollRef.current) {
-      clearInterval(pollRef.current);
+      clearTimeout(pollRef.current);
       pollRef.current = null;
     }
   };
 
-  const pollJobStatus = (jobId: string, total: number) => {
+  const pollJobStatus = (jobId: string) => {
     stopPolling();
-    pollRef.current = setInterval(async () => {
+    // Exponential backoff: 500 ms → 1 s → 2 s → cap at 3 s.
+    // Small imports (200 contacts) complete in ~150 ms — first poll at 500 ms
+    // catches them immediately instead of waiting a full 2 s.
+    let delay = 500;
+
+    const tick = async () => {
       try {
         const res = await fetch(`/api/contacts/import/status?jobId=${jobId}`);
         const json = (await res.json()) as {
@@ -101,20 +106,34 @@ export function ContactsTable() {
           updated: number;
           invalid: number;
         };
-        setImportJob(prev => (prev ? { ...prev, progress: json.progress } : null));
+
         if (json.status === "done") {
-          stopPolling();
           setImportJob(null);
           setUploadMsg({
             ok: true,
             text: `Import complete: ${json.added.toLocaleString()} added, ${json.updated.toLocaleString()} updated${json.invalid ? `, ${json.invalid} invalid` : ""}`,
           });
           void fetchContacts();
+          return; // stop
         }
+
+        if (json.status === "error") {
+          setImportJob(null);
+          setUploadMsg({ ok: false, text: "Import failed — please try again." });
+          return; // stop
+        }
+
+        setImportJob(prev => (prev ? { ...prev, progress: json.progress } : null));
       } catch {
-        /* keep polling */
+        /* network error — keep trying */
       }
-    }, 2000);
+
+      // Schedule next poll with backoff (cap at 3 s)
+      delay = Math.min(delay * 2, 3000);
+      pollRef.current = setTimeout(() => void tick(), delay);
+    };
+
+    pollRef.current = setTimeout(() => void tick(), delay);
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -143,7 +162,7 @@ export function ContactsTable() {
       } else if (json.jobId) {
         // Background import started — show progress bar
         setImportJob({ jobId: json.jobId, progress: 0, total: json.totalRows ?? 0 });
-        pollJobStatus(json.jobId, json.totalRows ?? 0);
+        pollJobStatus(json.jobId);
       } else {
         // Legacy sync response
         setUploadMsg({

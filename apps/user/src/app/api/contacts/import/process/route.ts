@@ -1,7 +1,16 @@
 /**
  * POST /api/contacts/import/process
- * QStash webhook — processes one batch of contacts and stores the result in cache.
- * Called automatically by QStash for each batch dispatched from /api/contacts/import.
+ *
+ * QStash webhook — one message per import, processes all batches in this function.
+ *
+ * Payload shapes:
+ *   Small (≤ 5 K rows)  → { jobId, workspaceId, rows, totalRows, totalBatches, invalidCount }
+ *   Large (> 5 K rows)  → { jobId, workspaceId, filePath, totalRows, totalBatches, invalidCount }
+ *
+ * Redis write strategy — adaptive frequency to minimise cost without sacrificing UX:
+ *   writeEvery = max(1, floor(totalBatches / 20))
+ *   → always ≤ 20 intermediate writes + 1 final write, regardless of file size.
+ *   Example: 200 batches (100 K contacts) → write every 10 batches = 21 total Redis writes.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { withQStashWebhook } from "@cms/qstash/middleware";
@@ -9,14 +18,113 @@ import { defaultCacheService } from "@cms/cache/factory";
 import { prisma, importContactsBatch } from "@cms/database";
 import type { ContactRow } from "@cms/database";
 
-const JOB_TTL_SECONDS = 60 * 60 * 24; // 24 h
+export const maxDuration = 300; // 5 min — covers ~600 K contacts at ~150 ms/batch
+export const runtime = "nodejs";
+
+const BATCH_SIZE = 500;
+const JOB_TTL_SECONDS = 60 * 60 * 24;
 
 interface ProcessPayload {
   jobId: string;
   workspaceId: string;
-  batchIndex: number;
+  totalRows: number;
   totalBatches: number;
-  rows: ContactRow[];
+  invalidCount?: number; // rows without a valid email, pre-counted by upload route
+  rows?: ContactRow[]; // small files: embedded directly
+  filePath?: string; // large files: stored in object storage
+}
+
+async function readStoredFile(filePath: string): Promise<string> {
+  const { getStorage } = await import("@cms/storage");
+  const storage = await getStorage();
+
+  if (storage.type === "local") {
+    const { readFile } = await import("fs/promises");
+    const { join } = await import("path");
+    return readFile(join(process.env.LOCAL_STORAGE_PATH ?? "./uploads", filePath), "utf-8");
+  }
+
+  const url = await storage.getSignedUrl(filePath, { expiresInMinutes: 60, action: "read" });
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Storage download failed: ${res.status}`);
+  return res.text();
+}
+
+function parseCSV(text: string): ContactRow[] {
+  const rows: string[][] = [];
+  let cur = "";
+  let inQuotes = false;
+  let fields: string[] = [];
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    const next = text[i + 1];
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cur += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ",") {
+        fields.push(cur.trim());
+        cur = "";
+      } else if (ch === "\n" || (ch === "\r" && next === "\n")) {
+        fields.push(cur.trim());
+        if (fields.some(f => f)) rows.push(fields);
+        fields = [];
+        cur = "";
+        if (ch === "\r") i++;
+      } else {
+        cur += ch;
+      }
+    }
+  }
+  fields.push(cur.trim());
+  if (fields.some(f => f)) rows.push(fields);
+  if (rows.length < 2) return [];
+
+  const headers = (rows[0] ?? []).map(h => h.toLowerCase().replace(/^"|"$/g, ""));
+  return rows.slice(1).map(cols => {
+    const obj = headers.reduce<Record<string, string>>((acc, h, i) => {
+      acc[h] = cols[i] ?? "";
+      return acc;
+    }, {});
+    const { email, name, ...rest } = obj;
+    return {
+      email: email ?? "",
+      name: name || undefined,
+      metadata: Object.keys(rest).length ? (rest as Record<string, unknown>) : undefined,
+    };
+  });
+}
+
+function writeJob(
+  jobId: string,
+  data: {
+    total: number;
+    invalid: number;
+    totalBatches: number;
+    status: "processing" | "done" | "error";
+    processed: number;
+    added: number;
+    updated: number;
+  }
+) {
+  return defaultCacheService.set(
+    `import:job:${jobId}`,
+    JSON.stringify({
+      ...data,
+      progress: data.total > 0 ? Math.min(100, Math.round((data.processed / data.total) * 100)) : 0,
+      updatedAt: Date.now(),
+    }),
+    { ttl: JOB_TTL_SECONDS }
+  );
 }
 
 async function handler(request: NextRequest): Promise<NextResponse> {
@@ -27,56 +135,106 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
-  const { jobId, workspaceId, batchIndex, totalBatches, rows } = payload;
-
-  if (!jobId || !workspaceId || !rows?.length) {
+  const { jobId, workspaceId, totalRows, totalBatches, invalidCount = 0 } = payload;
+  if (!jobId || !workspaceId) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
 
+  // ── Resolve rows ───────────────────────────────────────────────────────────
+  let validRows: ContactRow[];
+
+  if (payload.rows?.length) {
+    validRows = payload.rows.filter(r => r.email?.includes("@"));
+  } else if (payload.filePath) {
+    try {
+      validRows = parseCSV(await readStoredFile(payload.filePath)).filter(r => r.email?.includes("@"));
+    } catch (err) {
+      console.error(`[import/process] job ${jobId}: storage download failed`, err);
+      await writeJob(jobId, {
+        total: totalRows,
+        invalid: invalidCount,
+        totalBatches,
+        status: "error",
+        processed: 0,
+        added: 0,
+        updated: 0,
+      });
+      return NextResponse.json({ error: "Failed to download import file" }, { status: 500 });
+    }
+  } else {
+    return NextResponse.json({ error: "Payload must include rows or filePath" }, { status: 400 });
+  }
+
+  if (validRows.length === 0) {
+    await writeJob(jobId, {
+      total: totalRows,
+      invalid: invalidCount,
+      totalBatches,
+      status: "done",
+      processed: 0,
+      added: 0,
+      updated: 0,
+    });
+    if (payload.filePath) await deleteFile(payload.filePath);
+    return NextResponse.json({ ok: true, added: 0, updated: 0 });
+  }
+
+  // ── Adaptive write frequency ───────────────────────────────────────────────
+  // Cap Redis writes at ~20 per job to keep costs minimal while the progress
+  // bar stays smooth. Always write on the final batch.
+  const writeEvery = Math.max(1, Math.floor(totalBatches / 20));
+
+  let processed = 0;
+  let added = 0;
+  let updated = 0;
+  let batchIndex = 0;
+
   try {
-    const result = await importContactsBatch(prisma, workspaceId, rows);
+    for (let i = 0; i < validRows.length; i += BATCH_SIZE) {
+      const result = await importContactsBatch(prisma, workspaceId, validRows.slice(i, i + BATCH_SIZE));
+      added += result.added;
+      updated += result.updated;
+      processed += Math.min(BATCH_SIZE, validRows.length - i);
+      batchIndex++;
 
-    // Store per-batch result
-    await defaultCacheService.set(
-      `import:job:${jobId}:batch:${batchIndex}`,
-      JSON.stringify({ ...result, processed: rows.length }),
-      { ttl: JOB_TTL_SECONDS }
-    );
-
-    // Check if all batches are done by reading completed batch count
-    // We do a best-effort check — the status route does the definitive aggregation
-    const completedKey = `import:job:${jobId}:completed`;
-    const completedRaw = await defaultCacheService.get(completedKey);
-    const completed = (completedRaw?.data ? Number(completedRaw.data) : 0) + 1;
-    await defaultCacheService.set(completedKey, String(completed), { ttl: JOB_TTL_SECONDS });
-
-    if (completed >= totalBatches) {
-      // Mark job as done
-      const metaRaw = await defaultCacheService.get(`import:job:${jobId}`);
-      if (metaRaw?.data) {
-        const meta = JSON.parse(metaRaw.data as string) as Record<string, unknown>;
-        await defaultCacheService.set(`import:job:${jobId}`, JSON.stringify({ ...meta, status: "done" }), {
-          ttl: JOB_TTL_SECONDS,
+      const isDone = i + BATCH_SIZE >= validRows.length;
+      if (isDone || batchIndex % writeEvery === 0) {
+        await writeJob(jobId, {
+          total: totalRows,
+          invalid: invalidCount,
+          totalBatches,
+          status: isDone ? "done" : "processing",
+          processed,
+          added,
+          updated,
         });
       }
     }
-
-    return NextResponse.json({ ok: true, batchIndex, ...result });
   } catch (err) {
-    console.error(`[import/process] batch ${batchIndex} of job ${jobId} failed:`, err);
-
-    // Store error result so status endpoint can reflect it
-    await defaultCacheService.set(
-      `import:job:${jobId}:batch:${batchIndex}`,
-      JSON.stringify({ added: 0, updated: 0, invalid: rows.length, processed: rows.length, error: true }),
-      { ttl: JOB_TTL_SECONDS }
-    );
-
+    console.error(`[import/process] job ${jobId}: processing error`, err);
+    await writeJob(jobId, {
+      total: totalRows,
+      invalid: invalidCount,
+      totalBatches,
+      status: "error",
+      processed,
+      added,
+      updated,
+    });
     return NextResponse.json({ error: "Batch processing failed" }, { status: 500 });
+  }
+
+  if (payload.filePath) await deleteFile(payload.filePath);
+  return NextResponse.json({ ok: true, jobId, added, updated, processed });
+}
+
+async function deleteFile(filePath: string) {
+  try {
+    const { getStorage } = await import("@cms/storage");
+    await (await getStorage()).delete(filePath);
+  } catch (err) {
+    console.warn(`[import/process] Could not delete temp file ${filePath}:`, err);
   }
 }
 
-// allowWithoutAuth: true lets this work in local dev without QStash signing keys
 export const POST = withQStashWebhook(handler, { allowWithoutAuth: true });
-export const maxDuration = 60;
-export const runtime = "nodejs";

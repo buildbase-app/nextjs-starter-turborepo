@@ -139,7 +139,7 @@ export async function importContactsBatch(
         name: r.name ?? "",
         metadata: (r.metadata ?? null) as Prisma.InputJsonValue | null,
       })),
-      skipDuplicates: true,
+      // skipDuplicates not supported by MongoDB driver — toCreate is already de-duped
     });
   }
 
