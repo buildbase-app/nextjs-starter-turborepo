@@ -6,9 +6,33 @@
 @tailwind utilities;
 
 @layer base {
+  /* Override primary with brand indigo (#4f46e5 ≈ 243 75% 59%) */
+  :root {
+    --primary: 243 75% 59%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 243 75% 59%;
+    --sidebar-primary: 243 75% 59%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 243 75% 96%;
+    --sidebar-accent-foreground: 243 50% 30%;
+    --sidebar-ring: 243 75% 59%;
+  }
+
+  .dark {
+    --primary: 239 80% 72%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 239 80% 72%;
+    --sidebar-primary: 239 80% 65%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 243 30% 18%;
+    --sidebar-accent-foreground: 239 80% 85%;
+    --sidebar-ring: 239 80% 65%;
+  }
+
   * {
     @apply border-border;
   }
+
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
