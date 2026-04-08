@@ -31,7 +31,14 @@ export function ContactsTable() {
   const [total, setTotal] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [uploadMsg, setUploadMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [importJob, setImportJob] = useState<{
+    jobId: string;
+    progress: number;
+    total: number;
+    uploading?: boolean;
+  } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Edit inline
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -80,27 +87,196 @@ export function ContactsTable() {
     } as never);
   };
 
+  const stopPolling = () => {
+    if (pollRef.current) {
+      clearTimeout(pollRef.current);
+      pollRef.current = null;
+    }
+  };
+
+  const pollJobStatus = (jobId: string) => {
+    stopPolling();
+    // Exponential backoff: 500 ms → 1 s → 2 s → cap at 3 s.
+    // 200 contacts finish in ~150 ms — the first poll at 500 ms catches it
+    // immediately rather than waiting a full 2 s fixed interval.
+    let delay = 500;
+    let networkErrors = 0;
+    const MAX_NETWORK_ERRORS = 5; // stop after 5 consecutive failures (~30 s)
+
+    const tick = async () => {
+      try {
+        const res = await fetch(`/api/contacts/import/status?jobId=${jobId}`);
+        const json = (await res.json()) as {
+          status: string;
+          progress: number;
+          added: number;
+          updated: number;
+          invalid: number;
+        };
+        networkErrors = 0; // reset on any successful response
+
+        if (json.status === "done") {
+          setImportJob(null);
+          setUploadMsg({
+            ok: true,
+            text: `Import complete: ${json.added.toLocaleString()} added, ${json.updated.toLocaleString()} updated${json.invalid ? `, ${json.invalid} invalid` : ""}`,
+          });
+          void fetchContacts();
+          return; // stop polling
+        }
+
+        if (json.status === "error") {
+          setImportJob(null);
+          setUploadMsg({ ok: false, text: "Import failed. Please try uploading again." });
+          return; // stop polling
+        }
+
+        setImportJob(prev => (prev ? { ...prev, progress: json.progress } : null));
+      } catch {
+        networkErrors++;
+        if (networkErrors >= MAX_NETWORK_ERRORS) {
+          setImportJob(null);
+          setUploadMsg({ ok: false, text: "Could not reach the server. Refresh the page to check import status." });
+          return; // stop polling
+        }
+      }
+
+      delay = Math.min(delay * 2, 3000);
+      pollRef.current = setTimeout(() => void tick(), delay);
+    };
+
+    pollRef.current = setTimeout(() => void tick(), delay);
+  };
+
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadMsg(null);
-    const form = new FormData();
-    form.append("file", file);
+    setImportJob(null);
+
+    // Vercel hard limit is ~4.5 MB on incoming request bodies.
+    // Files above 3.5 MB use presigned upload (browser → storage directly).
+    // Files below go through the regular multipart route.
+    const PRESIGN_THRESHOLD_BYTES = 3.5 * 1024 * 1024; // 3.5 MB
+
     try {
-      const res = await fetch("/api/contacts/import", { method: "POST", body: form });
-      const json = (await res.json()) as { added?: number; updated?: number; invalid?: number; error?: string };
-      if (json.error) {
-        setUploadMsg({ ok: false, text: json.error });
-      } else {
-        setUploadMsg({
-          ok: true,
-          text: `Imported: ${json.added ?? 0} added, ${json.updated ?? 0} updated${json.invalid ? `, ${json.invalid} invalid` : ""}`,
+      if (file.size > PRESIGN_THRESHOLD_BYTES) {
+        // ── Large file: presigned upload flow ──────────────────────────────
+        // Step 1: get a presigned PUT URL from the server
+        const presignRes = await fetch("/api/contacts/import/presign");
+        const presignJson = (await presignRes.json()) as {
+          uploadUrl?: string;
+          filePath?: string;
+          jobId?: string;
+          error?: string;
+        };
+        if (!presignRes.ok || presignJson.error) {
+          // 503 = localhost dev or storage not configured — fall through to direct upload
+          // The server will handle it (sync fallback or QStash if a public URL is ever set)
+          if (presignRes.status === 503) {
+            const form = new FormData();
+            form.append("file", file);
+            const res = await fetch("/api/contacts/import", { method: "POST", body: form });
+            const json = (await res.json()) as {
+              jobId?: string;
+              totalRows?: number;
+              error?: string;
+              added?: number;
+              updated?: number;
+              invalid?: number;
+            };
+            if (json.error) {
+              setUploadMsg({ ok: false, text: json.error });
+            } else if (json.jobId) {
+              setImportJob({ jobId: json.jobId, progress: 0, total: json.totalRows ?? 0 });
+              pollJobStatus(json.jobId);
+            } else {
+              setUploadMsg({
+                ok: true,
+                text: `Imported: ${json.added ?? 0} added, ${json.updated ?? 0} updated${json.invalid ? `, ${json.invalid} invalid` : ""}`,
+              });
+              void fetchContacts();
+            }
+            if (fileRef.current) fileRef.current.value = "";
+            return;
+          }
+          throw new Error(presignJson.error ?? "Failed to get upload URL");
+        }
+
+        const { uploadUrl, filePath, jobId } = presignJson as {
+          uploadUrl: string;
+          filePath: string;
+          jobId: string;
+        };
+
+        // Show uploading state before the PUT (can take seconds for large files)
+        setImportJob({ jobId, progress: 0, total: 0, uploading: true });
+
+        // Step 2: PUT the file directly to storage — never touches Vercel
+        const putRes = await fetch(uploadUrl, {
+          method: "PUT",
+          headers: { "Content-Type": "text/csv" },
+          body: file,
         });
-        void fetchContacts();
+        if (!putRes.ok) {
+          throw new Error(`Storage upload failed: ${putRes.status}`);
+        }
+
+        // Step 3: parse locally to count valid/invalid rows for progress display
+        const text = await file.text();
+        const lines = text.split("\n").filter(l => l.trim());
+        // Rough count: subtract header, estimate valid rows (server will re-validate)
+        const estimatedRows = Math.max(0, lines.length - 1);
+
+        // Step 4: tell the server the upload succeeded → creates Redis job + queues QStash
+        const confirmRes = await fetch("/api/contacts/import/confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jobId, filePath, totalRows: estimatedRows, invalidCount: 0 }),
+        });
+        const confirmJson = (await confirmRes.json()) as {
+          jobId?: string;
+          totalRows?: number;
+          error?: string;
+        };
+        if (!confirmRes.ok || confirmJson.error) {
+          throw new Error(confirmJson.error ?? "Failed to confirm upload");
+        }
+
+        setImportJob({ jobId, progress: 0, total: confirmJson.totalRows ?? estimatedRows });
+        pollJobStatus(jobId);
+      } else {
+        // ── Small file: direct multipart upload ────────────────────────────
+        const form = new FormData();
+        form.append("file", file);
+        const res = await fetch("/api/contacts/import", { method: "POST", body: form });
+        const json = (await res.json()) as {
+          jobId?: string;
+          totalRows?: number;
+          error?: string;
+          // sync fallback fields
+          added?: number;
+          updated?: number;
+          invalid?: number;
+        };
+        if (json.error) {
+          setUploadMsg({ ok: false, text: json.error });
+        } else if (json.jobId) {
+          setImportJob({ jobId: json.jobId, progress: 0, total: json.totalRows ?? 0 });
+          pollJobStatus(json.jobId);
+        } else {
+          setUploadMsg({
+            ok: true,
+            text: `Imported: ${json.added ?? 0} added, ${json.updated ?? 0} updated${json.invalid ? `, ${json.invalid} invalid` : ""}`,
+          });
+          void fetchContacts();
+        }
       }
-    } catch {
-      setUploadMsg({ ok: false, text: "Upload failed" });
+    } catch (err) {
+      setUploadMsg({ ok: false, text: err instanceof Error ? err.message : "Upload failed" });
+      setImportJob(null);
     }
+
     if (fileRef.current) fileRef.current.value = "";
   };
 
@@ -155,9 +331,31 @@ export function ContactsTable() {
         </div>
       </div>
 
+      {importJob && (
+        <div className="bg-muted/50 rounded-lg border px-4 py-3 text-sm">
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="text-foreground font-medium">
+              {importJob.uploading ? "Uploading file…" : `Importing ${importJob.total.toLocaleString()} contacts…`}
+            </span>
+            {!importJob.uploading && <span className="text-muted-foreground">{importJob.progress}%</span>}
+          </div>
+          <div className="bg-muted h-2 w-full overflow-hidden rounded-full">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${importJob.uploading ? "bg-primary/50 w-full animate-pulse" : "bg-primary"}`}
+              style={importJob.uploading ? undefined : { width: `${importJob.progress}%` }}
+            />
+          </div>
+          <p className="text-muted-foreground mt-1.5 text-xs">
+            {importJob.uploading
+              ? "Sending file to storage — this may take a moment for large files."
+              : "Running in the background — you can keep using the app."}
+          </p>
+        </div>
+      )}
+
       {uploadMsg && (
         <div
-          className={`rounded-lg px-4 py-2 text-sm ${uploadMsg.ok ? "bg-green-50 text-green-700" : "bg-destructive/10 text-destructive"}`}
+          className={`rounded-lg px-4 py-2 text-sm ${uploadMsg.ok ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300" : "bg-destructive/10 text-destructive"}`}
         >
           {uploadMsg.text}
         </div>

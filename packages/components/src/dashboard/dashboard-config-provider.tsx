@@ -2,15 +2,23 @@
 
 import {
   BarChart3,
+  BookOpen,
   Building2,
+  FileText,
+  FolderOpen,
+  GitFork,
+  History,
   Image,
+  KeyRound,
   LayoutDashboard,
+  List,
   Mail,
   Megaphone,
   Send,
   Settings,
-  Users,
+  Tag,
   User,
+  Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ConditionalDashboardLayout } from "./conditional-dashboard-layout";
@@ -18,16 +26,24 @@ import type { DashboardLayoutProps } from "./types";
 
 // Icon mapping - maps icon names to actual icon components
 const iconMap: Record<string, LucideIcon> = {
-  LayoutDashboard,
-  Users,
-  Building2,
-  User,
-  Image,
-  Mail,
-  Settings,
-  Send,
   BarChart3,
+  BookOpen,
+  Building2,
+  FileText,
+  FolderOpen,
+  GitFork,
+  History,
+  Image,
+  KeyRound,
+  LayoutDashboard,
+  List,
+  Mail,
   Megaphone,
+  Send,
+  Settings,
+  Tag,
+  User,
+  Users,
 };
 
 interface MenuItemConfig {

@@ -1,11 +1,10 @@
 "use client";
 
-import { TbRocket } from "react-icons/tb";
-import { cn } from "@cms/ui/lib/utils";
+import Image from "next/image";
 
 interface AppIconProps {
   /**
-   * Size of the main icon container
+   * Size of the icon in pixels
    * @default "lg"
    */
   size?: "xs" | "sm" | "md" | "lg" | "xl";
@@ -16,55 +15,18 @@ interface AppIconProps {
   className?: string;
 }
 
+const pixelSizes = {
+  xs: 24,
+  sm: 32,
+  md: 40,
+  lg: 48,
+  xl: 64,
+};
+
 export const AppIcon = ({ size = "lg", className }: AppIconProps) => {
-  const sizeClasses = {
-    xs: {
-      container: "h-12 w-12",
-      icon: 24,
-      corner: "h-4 w-4",
-      cornerIcon: 8,
-      cornerOffset: "-left-0.5 -top-0.5",
-    },
-    sm: {
-      container: "h-16 w-16",
-      icon: 32,
-      corner: "h-5 w-5",
-      cornerIcon: 12,
-      cornerOffset: "-left-1 -top-1",
-    },
-    md: {
-      container: "h-20 w-20",
-      icon: 40,
-      corner: "h-5 w-5",
-      cornerIcon: 12,
-      cornerOffset: "-left-1.5 -top-1.5",
-    },
-    lg: {
-      container: "h-24 w-24",
-      icon: 48,
-      corner: "h-6 w-6",
-      cornerIcon: 14,
-      cornerOffset: "-left-2 -top-2",
-    },
-    xl: {
-      container: "h-32 w-32",
-      icon: 64,
-      corner: "h-8 w-8",
-      cornerIcon: 18,
-      cornerOffset: "-left-3 -top-3",
-    },
-  };
+  const px = pixelSizes[size];
 
-  const sizes = sizeClasses[size];
-
-  return (
-    <div className={className}>
-      {/* Main App Icon */}
-      <div className={cn("flex items-center justify-center rounded-xl", sizes.container)}>
-        <TbRocket size={sizes.icon} className="text-slate-500" />
-      </div>
-    </div>
-  );
+  return <Image src="/apple-touch-icon.png" alt="App icon" width={px} height={px} className={className} priority />;
 };
 
 export default AppIcon;
