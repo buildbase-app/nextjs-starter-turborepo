@@ -2,6 +2,7 @@ import { withServerAuth } from "@cms/helpers/hoc/withServerAuth";
 import { APP_ROLES } from "@cms/database/user";
 import { Routes } from "@/data/routes";
 import { DashboardConfigProvider } from "@cms/components";
+import { SubscriptionStatusBanner } from "@/components/subscription/SubscriptionStatusBanner";
 
 const menuItemsConfig = [
   {
@@ -57,6 +58,7 @@ async function ProtectedLayout({ children }: { children: React.ReactNode }) {
       excludeRoutes={[Routes.login]}
       showTeamSwitcher={true}
     >
+      <SubscriptionStatusBanner />
       {children}
     </DashboardConfigProvider>
   );
