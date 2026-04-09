@@ -30,7 +30,8 @@
   "dependencies": {
     "@cms/cache": "*",
     "@cms/database": "*",
-    "@cms/env": "*"
+    "@cms/env": "*",
+    "@cms/sass-sdk": "*"
   },
   "devDependencies": {
     "@cms/eslint-config": "*",
