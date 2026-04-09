@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withPermissionCheck, withPlanCheck, withQuotaCheck, PLAN_LIMITS, PLAN_QUOTAS } from "@cms/helpers/auth";
+import { withPermissionCheck, withPlanCheck, withQuotaCheck, PLAN_FEATURES, PLAN_QUOTAS } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 import { getStorage } from "@cms/storage";
 import { AssetsRepository } from "@cms/database/assets";
@@ -104,23 +104,20 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
 }
 
 // POST: Allow admins and editors to complete asset uploads
-// withPlanCheck — enforces max-assets limit (hard cap from subscription plan)
-// withQuotaCheck — records storage bytes used after a successful upload
+// withPlanCheck — requires media-library feature gate
+// withQuotaCheck — records media storage (MB) used after a successful upload
 export const POST = withPermissionCheck(
   withPlanCheck(
     withQuotaCheck(handlePOST, {
-      quotaSlug: PLAN_QUOTAS.STORAGE,
-      // Record file size in bytes; body is already consumed by handlePOST so we
-      // pass a static 1 here — override with actual size if body is cloned upstream.
+      quotaSlug: PLAN_QUOTAS.MEDIA_STORAGE,
+      // Record 1 MB unit per upload as a baseline; override quantity with actual
+      // file size (in MB) if the upload size is available via req.clone().json().
       quantity: 1,
       source: "upload",
-      allowOverage: true, // storage quota uses metered overage billing
+      allowOverage: true, // paid plans bill for storage overage; free plans block at quota limit
     }),
     {
-      limit: {
-        slug: PLAN_LIMITS.MAX_ASSETS,
-        countFn: dbWorkspaceId => AssetsRepository.countByWorkspace(dbWorkspaceId),
-      },
+      feature: PLAN_FEATURES.MEDIA_LIBRARY,
     }
   ),
   [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]

@@ -845,43 +845,76 @@ const canWrite = isAdmin || isEditor;
 
 ---
 
+## Subscription Model — No Free Plan
+
+**This product has no free tier.** New workspaces are blocked from all plan-gated
+operations until a paid subscription or trial is active.
+
+### How it works
+
+1. `workspace:created` fires → `workspace.features` and `workspace.limits` are written as `null`.
+2. `withPlanCheck` reads `workspace.features` from the local DB. If it is empty/null → `"No Active Subscription"` (HTTP 403). **Fail-closed.**
+3. When a user starts a trial or subscribes, Buildbase fires `workspace:updated` with the full plan version. `workspace.features` and `workspace.limits` are populated. All plan-gated operations unblock automatically.
+
+### Trial
+
+Trials (7 or 14 days) are configured in the Buildbase dashboard per plan. They deliver
+the same `workspace:updated` event as a paid subscription — no special code handling required.
+
+### Adding a new plan item
+
+When you add a new entry to `PLAN_FEATURES`, `PLAN_LIMITS`, or `PLAN_QUOTAS`:
+
+1. Add the constant to `packages/sass-sdk/src/plan-slugs.ts`.
+2. Configure the slug in the Buildbase dashboard on all relevant paid plans.
+   - Features: set `true`/`false` per plan tier
+   - Limits: set integer cap or `null` (unlimited) per plan tier
+   - Quotas: set included amount + overage policy per plan tier
+3. There are **no in-code defaults to update** — all plan values come from Buildbase.
+
+> Do NOT add `FREE_TIER_DEFAULTS` or any fallback values. `null` features = no subscription = blocked. This is correct and intentional.
+
+---
+
 ## Standards & Hard Rules
 
-1. **Never use string literals for slugs.** Always `PLAN_FEATURES.X`, `PLAN_LIMITS.X`, `PLAN_QUOTAS.X`, `WORKSPACE_ROLES.X`.
+1. **Never import `prisma` directly outside of `packages/database`.** All database access from `packages/helpers` and `apps/*` must go through named functions exported from `@cms/database/user` (e.g. `getWorkspacePlan`, `syncWorkspace`, `getWorkspaceMemberRole`). If a query is needed and no function exists yet, add one to `packages/database/src/user/` and export it from the barrel. This keeps DB logic centralized and testable.
 
-2. **One place to define constants.** Add slugs only to `packages/sass-sdk/src/plan-slugs.ts`. Never add them to helpers, apps, or components.
+2. **Never use string literals for slugs.** Always `PLAN_FEATURES.X`, `PLAN_LIMITS.X`, `PLAN_QUOTAS.X`, `WORKSPACE_ROLES.X`.
 
-3. **Client imports from `@cms/sass-sdk`.** Never import from `@cms/helpers/auth` in client components — it ships Node.js-only code.
+3. **One place to define constants.** Add slugs only to `packages/sass-sdk/src/plan-slugs.ts`. Never add them to helpers, apps, or components.
 
-4. **Server imports from `@cms/helpers/auth`.** This re-exports constants from `@cms/sass-sdk` — no need to import from both.
+4. **Client imports from `@cms/sass-sdk`.** Never import from `@cms/helpers/auth` in client components — it ships Node.js-only code.
 
-5. **`withPermissionCheck` is always outermost.** It sets `req.dbWorkspaceId` and `req.authenticatedUser`. Without it, plan/quota checks are skipped (internal API key bypass).
+5. **Server imports from `@cms/helpers/auth`.** This re-exports constants from `@cms/sass-sdk` — no need to import from both.
 
-6. **Fail-open for unsynced plans.** Both `withPlanCheck` and the client hooks are designed to allow requests when `workspace.features` / `workspace.limits` are empty (plan not yet synced). This is intentional.
+6. **`withPermissionCheck` is always outermost.** It sets `req.dbWorkspaceId` and `req.authenticatedUser`. Without it, plan/quota checks are skipped (internal API key bypass).
 
-7. **`null` limit = unlimited.** When `workspace.limits["max-api-keys"]` is `null`, `withPlanCheck` and `useLimitCheck` both treat it as no ceiling.
+7. **Fail-closed — no subscription = no access.** `withPlanCheck` uses `workspace.subscriptionStatus` (`active` or `trialing` = allowed; anything else = 403). There is no free tier. Client-side hooks (`useFeatureGate`, `useLimitCheck`) read from Buildbase's `planVersion` directly; if null (no subscription), they are technically fail-open on the client but the server blocks all writes regardless. Add a subscription check in your app layout to surface the "subscribe" prompt before users hit a server 403.
 
-8. **Quotas are fire-and-forget.** `withQuotaCheck` records usage after a 2xx response asynchronously. A recording failure does not fail the request.
+8. **`null` limit = unlimited.** When `workspace.limits["max-api-keys"]` is `null`, `withPlanCheck` and `useLimitCheck` both treat it as no ceiling.
 
-9. **Do not gate read operations.** `GET` handlers that list resources typically only need `withPermissionCheck`. Feature/limit/quota gates are for write/create/mutate operations.
+9. **Quotas are fire-and-forget.** `withQuotaCheck` records usage after a 2xx response asynchronously. A recording failure does not fail the request.
 
-10. **Match the Buildbase dashboard slug exactly.** The string in `PLAN_FEATURES`, `PLAN_LIMITS`, and `PLAN_QUOTAS` must be identical to the slug configured in the Buildbase dashboard. A mismatch causes silent fail-open.
+10. **Do not gate read operations.** `GET` handlers that list resources typically only need `withPermissionCheck`. Feature/limit/quota gates are for write/create/mutate operations.
 
-11. **Use `WhenWorkspaceRoles` (from `@cms/sass-sdk`) for role-based UI.** Do not recreate role-checking logic. `RoleGate` was deleted — it was a zero-value wrapper.
+11. **Match the Buildbase dashboard slug exactly.** The string in `PLAN_FEATURES`, `PLAN_LIMITS`, and `PLAN_QUOTAS` must be identical to the slug configured in the Buildbase dashboard. A mismatch causes silent fail-open.
 
-12. **Combine role check with feature check using `hasPermission`.** Pass `hasPermission={isAdmin}` to `FeatureButton` / `useFeatureGate` rather than nesting `WhenWorkspaceRoles` inside a `FeatureGate`.
+12. **Use `WhenWorkspaceRoles` (from `@cms/sass-sdk`) for role-based UI.** Do not recreate role-checking logic. `RoleGate` was deleted — it was a zero-value wrapper.
 
-13. **`SubscriptionContextProvider` and `QuotaUsageContextProvider` are provided by `SaaSOSProvider`** — mounted via `SaaSProvider` inside `AppProviders`. You do not mount them separately. Any component using `useFeatureGate`, `useLimitCheck`, or `useSubscriptionContext` must be rendered inside `AppProviders`.
+13. **Combine role check with feature check using `hasPermission`.** Pass `hasPermission={isAdmin}` to `FeatureButton` / `useFeatureGate` rather than nesting `WhenWorkspaceRoles` inside a `FeatureGate`.
 
-14. **`route-handlers` is a server-only subpath import.** Import as `"@cms/sass-sdk/route-handlers"` — it is intentionally NOT re-exported from `"@cms/sass-sdk"` to prevent server-only code from entering client bundles.
+14. **`SubscriptionContextProvider` and `QuotaUsageContextProvider` are provided by `SaaSOSProvider`** — mounted via `SaaSProvider` inside `AppProviders`. You do not mount them separately. Any component using `useFeatureGate`, `useLimitCheck`, or `useSubscriptionContext` must be rendered inside `AppProviders`.
 
-15. **Server and client feature-check logic differ slightly.** Server (`withPlanCheck`) blocks when `features[slug] !== true` — anything not explicitly `true` is denied once plan data is synced. Client (`useFeatureGate`) blocks only when `features[slug] === false` explicitly. In practice this doesn't matter — Buildbase always sets features as `true` or `false` in the plan version. Do not rely on the difference.
+15. **`route-handlers` is a server-only subpath import.** Import as `"@cms/sass-sdk/route-handlers"` — it is intentionally NOT re-exported from `"@cms/sass-sdk"` to prevent server-only code from entering client bundles.
 
-16. **`apps/admin` uses `APP_ROLES` + `withAuth`, not `WORKSPACE_ROLES` + `withPermissionCheck`.** Admin is a system-level app (platform operators), not a workspace-level app. Feature/limit/quota enforcement does not apply to admin routes.
+16. **Server and client feature-check logic differ slightly.** Server (`withPlanCheck`) blocks when `features[slug] !== true` — anything not explicitly `true` is denied once plan data is synced. Client (`useFeatureGate`) blocks only when `features[slug] === false` explicitly. In practice this doesn't matter — Buildbase always sets features as `true` or `false` in the plan version. Do not rely on the difference.
 
-17. **`apps/public` has no `SaaSProvider` intentionally.** It is a public-facing content site with no authenticated users. Do not add subscription context to it unless you are building authenticated features.
+17. **`apps/admin` uses `APP_ROLES` + `withAuth`, not `WORKSPACE_ROLES` + `withPermissionCheck`.** Admin is a system-level app (platform operators), not a workspace-level app. Feature/limit/quota enforcement does not apply to admin routes.
 
-18. **`apps/video` is a Remotion renderer, not a Next.js web app.** It has no API routes, no auth, and no feature gates. Not subject to RBAC rules.
+18. **`apps/public` has no `SaaSProvider` intentionally.** It is a public-facing content site with no authenticated users. Do not add subscription context to it unless you are building authenticated features.
+
+19. **`apps/video` is a Remotion renderer, not a Next.js web app.** It has no API routes, no auth, and no feature gates. Not subject to RBAC rules.
 
 ---
 
