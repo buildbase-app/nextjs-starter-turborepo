@@ -562,6 +562,41 @@ const canWrite = isAdmin || isEditor;
 
 ---
 
+## CSRF Protection
+
+Dashboard API routes (session-based, wrapped in `withPermissionCheck`) are protected by CSRF tokens.
+This prevents someone from copying a network request and replaying it from Postman or curl.
+
+**How it works (stateless — no DB table):**
+
+```
+Token = HMAC-SHA256(userId + ":" + workspaceId, APP_JWT_SECRET)
+```
+
+1. **Login / workspace-change** → server sets `<env>-cms-csrf=<token>` cookie (readable by JS, not HttpOnly)
+2. **Every POST/PUT/PATCH/DELETE** → http-client reads cookie, attaches as `x-csrf-token` header
+3. **`withPermissionCheck`** → recomputes expected token from JWT claims, compares (constant-time)
+4. **Mismatch** → 403. Attacker setting both cookie + header to the same fake value is still blocked — server re-derives from `APP_JWT_SECRET` they don't have.
+
+**Skipped when:** `APP_JWT_SECRET` is not configured (local dev without env), GET/HEAD requests, `Authorization: Bearer <API_SECRET>` (internal API key path).
+
+**Internal team Postman testing:**
+
+Use `Authorization: Bearer <API_SECRET>` — this bypasses CSRF entirely (internal API key path).
+
+```
+Authorization: Bearer <API_SECRET value from .env>
+```
+
+**Key files:**
+
+- `packages/helpers/src/auth/csrf.ts` — `generateCsrfToken`, `verifyCsrfToken`, `setCsrfCookie`, `clearCsrfCookie`
+- `packages/helpers/src/auth/auth-token.ts` — sets CSRF cookie on every `withAuthToken` call (login + workspace-change)
+- `packages/helpers/src/auth/with-permission-check.ts` — verifies CSRF on mutating requests
+- `packages/http-client/src/base.ts` — reads `<env>-cms-csrf` cookie, attaches `x-csrf-token` header
+
+---
+
 ## Middleware Composition Rules
 
 **Critical: order matters.** Plan and quota checks depend on `req.dbWorkspaceId` set by `withPermissionCheck`.
