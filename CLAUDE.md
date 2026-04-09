@@ -80,7 +80,7 @@ packages/sass-sdk/src/route-handlers.ts      Server-only factory fns (subpath im
 packages/sass-sdk/src/hooks/useFeatureGate.ts  Hook: feature + quota combined gate
 packages/sass-sdk/src/hooks/useLimitCheck.ts   Hook: hard-cap limit from plan
 packages/sass-sdk/src/hooks/useUsage.ts        Hooks: useServerQuotaStatus, useServerRecordUsage, useServerAllQuotas
-packages/sass-sdk/src/hooks/useSDKAuth.ts      Base auth hook (userRole as raw string — no isAdmin/isEditor)
+packages/sass-sdk/src/hooks/useSDKAuth.ts      Base auth hook + openWorkspaceSettings + openSubscriptionSettings
 
 packages/helpers/src/auth/plan-slugs.ts      Re-exports from @cms/sass-sdk (server side)
 packages/helpers/src/auth/with-permission-check.ts  WORKSPACE_ROLES middleware; sets req.dbWorkspaceId
@@ -329,9 +329,19 @@ export const GET = createAllQuotasHandler();
 
 > These are already registered in `apps/user`. Only needed when wiring up a new app (e.g. `apps/admin`).
 
-### Step 4 — Enforce on the server (API route)
+### Step 4 — Choose recording timing: `'post'` vs `'pre'`
 
-Decide whether to **block** when exhausted (`allowOverage: false`) or **allow and bill** (`allowOverage: true`):
+This is the most important decision when wiring a new quota. The wrong choice causes either silent over-billing or silent under-billing.
+
+**Ask: does the resource exist in an external system BEFORE your handler completes?**
+
+| Scenario                                                          | `recordTiming`     | Reason                                                                               |
+| ----------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------ |
+| API call, message send, AI inference                              | `'post'` (default) | Resource only exists if handler succeeds — charge after 2xx                          |
+| File upload (signed URL pattern)                                  | `'pre'`            | File lands in cloud storage before `/complete` is called — charge when URL is issued |
+| Any action where "write happened before you know if it succeeded" | `'pre'`            | Pre-charge + auto-revert on failure                                                  |
+
+#### `'post'` — charge after success (default, most common)
 
 ```typescript
 import {
@@ -339,48 +349,69 @@ import {
   withPlanCheck,
   withQuotaCheck,
   PLAN_QUOTAS,
+  PLAN_FEATURES,
 } from "@cms/helpers/auth";
 import { WORKSPACE_ROLES } from "@cms/database/user";
 
 async function handlePOST(request: NextRequest): Promise<NextResponse> {
-  // run AI inference
+  // run AI inference — only counts if this returns 2xx
 }
 
-export const POST = withPermissionCheck(
-  withQuotaCheck(handlePOST, {
-    quotaSlug: PLAN_QUOTAS.AI_TOKENS,
-    quantity: async req => {
-      // compute actual tokens used, or estimate upfront
-      const body = await req.clone().json();
-      return body.estimatedTokens ?? 1000;
-    },
-    source: "inference",
-    allowOverage: false, // block when quota exhausted (no overage billing)
-  }),
-  [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]
-);
-```
-
-**With a limit stacked on top:**
-
-```typescript
 export const POST = withPermissionCheck(
   withPlanCheck(
     withQuotaCheck(handlePOST, {
       quotaSlug: PLAN_QUOTAS.AI_TOKENS,
-      quantity: 1000,
+      quantity: async req => {
+        const body = await req.clone().json();
+        return body.estimatedTokens ?? 1000;
+      },
       source: "inference",
-      allowOverage: false,
+      allowOverage: false, // block when quota exhausted
+      // recordTiming: 'post' is the default — no need to specify
     }),
-    {
-      feature: PLAN_FEATURES.AI_ASSISTANT, // feature gate first
-    }
+    { feature: PLAN_FEATURES.AI_ASSISTANT }
   ),
   [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]
 );
 ```
 
-Returns **402** with `{ error: "Quota Exhausted", consumed, included, upgradeRequired: true }` when blocked.
+Flow: pre-check quota → run handler → **record after 2xx** (fire-and-forget). If handler fails, nothing is recorded.
+
+#### `'pre'` — charge before action, revert on failure
+
+Use this when the resource is written to an external system (S3, CDN, third-party API) before your handler responds, so a post-charge would arrive too late to prevent the write.
+
+```typescript
+async function handlePOST(request: NextRequest): Promise<NextResponse> {
+  // generate signed URL — client will write to storage regardless of what happens next
+}
+
+export const POST = withPermissionCheck(
+  withPlanCheck(
+    withQuotaCheck(handlePOST, {
+      quotaSlug: PLAN_QUOTAS.MEDIA_STORAGE,
+      quantity: async req => {
+        const body = await req.clone().json();
+        const sizeBytes: number = body.size ?? 0;
+        return Math.max(1, Math.ceil(sizeBytes / 1024)); // bytes → KB, min 1
+      },
+      source: "upload",
+      allowOverage: true,
+      recordTiming: "pre", // ← charge before handler, auto-revert if handler fails
+    }),
+    { feature: PLAN_FEATURES.MEDIA_LIBRARY }
+  ),
+  [WORKSPACE_ROLES.ADMIN, WORKSPACE_ROLES.EDITOR]
+);
+```
+
+Flow: pre-check quota → **record usage** → run handler → if handler returns non-2xx: **revert with `-quantity`** (fire-and-forget). The revert uses `source: "upload-revert"` automatically.
+
+> **Important:** `req.clone().json()` in the `quantity` function. Always clone — the original request body must remain unconsumed for the handler to read.
+
+> **Known leakage with `'pre'`:** If your handler returns 2xx (quota charged) but a downstream async step later fails (e.g. `/upload/complete` is never called), the charge is not reverted. This is intentional — the external write (file in S3) exists and occupies space. Design for this: if a downstream failure truly means the resource didn't land, add explicit cleanup that calls `recordUsage` with a negative quantity.
+
+Returns **402** with `{ error: "Quota Exhausted", consumed, included, upgradeRequired: true }` when the pre-check blocks.
 
 ### Step 5 — Check quota on the client
 
@@ -606,18 +637,32 @@ export const POST = withPermissionCheck(
 ```tsx
 import { FeatureGate } from "@/components/feature-gate";
 import { PLAN_FEATURES } from "@cms/sass-sdk";
+import { useSDKAuth } from "@/hooks/useSDKAuth";
+import { Button } from "@cms/ui/components/ui/button";
 
-<FeatureGate
-  featureSlug={PLAN_FEATURES.API_ACCESS}
-  fallback={
-    <Card>
-      <p>Upgrade to access API keys.</p>
-    </Card>
-  }
->
-  <ApiKeysManager />
-</FeatureGate>;
+function MyPage() {
+  const { openSubscriptionSettings } = useSDKAuth();
+
+  return (
+    <FeatureGate
+      featureSlug={PLAN_FEATURES.API_ACCESS}
+      fallback={
+        <div className="flex flex-col items-center gap-4 py-12 text-center">
+          <p className="font-semibold">API Access not included</p>
+          <p className="text-muted-foreground text-sm">
+            Upgrade your plan to unlock this feature.
+          </p>
+          <Button onClick={openSubscriptionSettings}>Upgrade Plan</Button>
+        </div>
+      }
+    >
+      <ApiKeysManager />
+    </FeatureGate>
+  );
+}
 ```
+
+> Always use `openSubscriptionSettings()` (from `useSDKAuth`) in `FeatureGate` fallback "Upgrade Plan" buttons. Do not use `router.push("/settings/billing")` — billing is managed by the Buildbase SDK dialog.
 
 ### Pattern 2 — Feature-gated button (most common)
 
@@ -636,7 +681,9 @@ import { PLAN_FEATURES } from "@cms/sass-sdk";
 </FeatureButton>;
 ```
 
-> `FeatureButton` internally uses `useAppDialogManager` (`apps/user/src/hooks/useAppDialogManager.ts`) to open `FeatureAccessDeniedDialog`. This hook is a typed wrapper around `useDialogManager` from `@cms/dialog-manager`. The dialog must be registered in `apps/user/src/dialogs/setup.ts` under `FEATURE_GATE_DIALOG_KEYS.ACCESS_DENIED` — it already is.
+> `FeatureButton` has **no `upgradePath` prop**. When access is denied, it opens `FeatureAccessDeniedDialog` which calls `openSubscriptionSettings()` (from `useSDKAuth`) to open the Buildbase subscription dialog. Do not pass a route string — billing is handled by the SDK dialog.
+
+> `FeatureButton` internally uses `useAppDialogManager` (`apps/user/src/hooks/useAppDialogManager.ts`) to open `FeatureAccessDeniedDialog`. The dialog is registered in `apps/user/src/dialogs/setup.ts` under `FEATURE_GATE_DIALOG_KEYS.ACCESS_DENIED`.
 
 ### Pattern 3 — Role-gated element
 
@@ -890,7 +937,7 @@ When you add a new entry to `PLAN_FEATURES`, `PLAN_LIMITS`, or `PLAN_QUOTAS`:
 
 6. **`withPermissionCheck` is always outermost.** It sets `req.dbWorkspaceId` and `req.authenticatedUser`. Without it, plan/quota checks are skipped (internal API key bypass).
 
-7. **Fail-closed — no subscription = no access.** `withPlanCheck` uses `workspace.subscriptionStatus` (`active` or `trialing` = allowed; anything else = 403). There is no free tier. Client-side hooks (`useFeatureGate`, `useLimitCheck`) read from Buildbase's `planVersion` directly; if null (no subscription), they are technically fail-open on the client but the server blocks all writes regardless. Add a subscription check in your app layout to surface the "subscribe" prompt before users hit a server 403.
+7. **Fail-closed everywhere — no subscription = no access.** `withPlanCheck` uses `workspace.subscriptionStatus` (`active` or `trialing` = allowed; anything else = 403). There is no free tier. `useFeatureGate` also checks `subscription.subscriptionStatus` from the Buildbase subscription context — if no active subscription, it returns `NOT_INCLUDED` (fail-closed). The server and client now agree: no subscription = blocked. Use `SubscriptionStatusBanner` (`apps/user/src/components/subscription/SubscriptionStatusBanner.tsx`) to surface the upgrade prompt passively in the layout.
 
 8. **`null` limit = unlimited.** When `workspace.limits["max-api-keys"]` is `null`, `withPlanCheck` and `useLimitCheck` both treat it as no ceiling.
 
@@ -910,19 +957,21 @@ When you add a new entry to `PLAN_FEATURES`, `PLAN_LIMITS`, or `PLAN_QUOTAS`:
 
 16. **Server and client feature-check logic differ slightly.** Server (`withPlanCheck`) blocks when `features[slug] !== true` — anything not explicitly `true` is denied once plan data is synced. Client (`useFeatureGate`) blocks only when `features[slug] === false` explicitly. In practice this doesn't matter — Buildbase always sets features as `true` or `false` in the plan version. Do not rely on the difference.
 
-17. **`apps/admin` uses `APP_ROLES` + `withAuth`, not `WORKSPACE_ROLES` + `withPermissionCheck`.** Admin is a system-level app (platform operators), not a workspace-level app. Feature/limit/quota enforcement does not apply to admin routes.
+17. **`apps/admin` uses `APP_ROLES` + `withAuth`, not `WORKSPACE_ROLES` + `withPermissionCheck`.** Admin is a system-level app (platform operators), not a workspace-level app. Feature/limit/quota enforcement does not apply to admin routes. Pass `showProfile={false}` to `DashboardConfigProvider` in the admin layout — the admin app has no workspace profile page.
 
-18. **`apps/public` has no `SaaSProvider` intentionally.** It is a public-facing content site with no authenticated users. Do not add subscription context to it unless you are building authenticated features.
+18. **No profile page — profile is managed by the Buildbase SDK.** There is no `/profile` route in any app. The "Profile" item in the sidebar user menu calls `openWorkspaceSettings('profile')` from `useSDKAuth()`. Similarly, all "Upgrade Plan" buttons call `openSubscriptionSettings()` (which wraps `openWorkspaceSettings('subscription')`). Never route to an internal billing or profile path. `WorkspaceSettingsSection` values: `'profile' | 'general' | 'users' | 'subscription' | 'usage' | 'features' | 'danger'`.
 
-19. **`apps/video` is a Remotion renderer, not a Next.js web app.** It has no API routes, no auth, and no feature gates. Not subject to RBAC rules.
+19. **`apps/public` has no `SaaSProvider` intentionally.** It is a public-facing content site with no authenticated users. Do not add subscription context to it unless you are building authenticated features.
+
+20. **`apps/video` is a Remotion renderer, not a Next.js web app.** It has no API routes, no auth, and no feature gates. Not subject to RBAC rules.
 
 ---
 
 ## App-by-App Coverage
 
-| App           | Auth middleware       | Role system       | Plan checks         | Quota checks | SaaSProvider   | Notes                                                 |
-| ------------- | --------------------- | ----------------- | ------------------- | ------------ | -------------- | ----------------------------------------------------- |
-| `apps/user`   | `withPermissionCheck` | `WORKSPACE_ROLES` | ✅ API keys, assets | ✅ Storage   | ✅             | Full feature gate system                              |
-| `apps/admin`  | `withAuth`            | `APP_ROLES`       | N/A                 | N/A          | ✅             | System-level app — feature/limit/quota not applicable |
-| `apps/public` | None                  | None              | N/A                 | N/A          | ❌ intentional | Public content delivery; no auth needed               |
-| `apps/video`  | None                  | None              | N/A                 | N/A          | N/A            | Remotion renderer — not a web app                     |
+| App           | Auth middleware       | Role system       | Plan checks         | Quota checks | SaaSProvider   | Profile / Billing            | Notes                                            |
+| ------------- | --------------------- | ----------------- | ------------------- | ------------ | -------------- | ---------------------------- | ------------------------------------------------ |
+| `apps/user`   | `withPermissionCheck` | `WORKSPACE_ROLES` | ✅ API keys, assets | ✅ Storage   | ✅             | `openWorkspaceSettings(...)` | Full feature gate system; no /profile route      |
+| `apps/admin`  | `withAuth`            | `APP_ROLES`       | N/A                 | N/A          | ✅             | `showProfile={false}`        | System-level app; profile menu hidden in sidebar |
+| `apps/public` | None                  | None              | N/A                 | N/A          | ❌ intentional | N/A                          | Public content delivery; no auth needed          |
+| `apps/video`  | None                  | None              | N/A                 | N/A          | N/A            | N/A                          | Remotion renderer — not a web app                |
