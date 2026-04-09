@@ -876,3 +876,20 @@ const canWrite = isAdmin || isEditor;
 14. **`route-handlers` is a server-only subpath import.** Import as `"@cms/sass-sdk/route-handlers"` — it is intentionally NOT re-exported from `"@cms/sass-sdk"` to prevent server-only code from entering client bundles.
 
 15. **Server and client feature-check logic differ slightly.** Server (`withPlanCheck`) blocks when `features[slug] !== true` — anything not explicitly `true` is denied once plan data is synced. Client (`useFeatureGate`) blocks only when `features[slug] === false` explicitly. In practice this doesn't matter — Buildbase always sets features as `true` or `false` in the plan version. Do not rely on the difference.
+
+16. **`apps/admin` uses `APP_ROLES` + `withAuth`, not `WORKSPACE_ROLES` + `withPermissionCheck`.** Admin is a system-level app (platform operators), not a workspace-level app. Feature/limit/quota enforcement does not apply to admin routes.
+
+17. **`apps/public` has no `SaaSProvider` intentionally.** It is a public-facing content site with no authenticated users. Do not add subscription context to it unless you are building authenticated features.
+
+18. **`apps/video` is a Remotion renderer, not a Next.js web app.** It has no API routes, no auth, and no feature gates. Not subject to RBAC rules.
+
+---
+
+## App-by-App Coverage
+
+| App           | Auth middleware       | Role system       | Plan checks         | Quota checks | SaaSProvider   | Notes                                                 |
+| ------------- | --------------------- | ----------------- | ------------------- | ------------ | -------------- | ----------------------------------------------------- |
+| `apps/user`   | `withPermissionCheck` | `WORKSPACE_ROLES` | ✅ API keys, assets | ✅ Storage   | ✅             | Full feature gate system                              |
+| `apps/admin`  | `withAuth`            | `APP_ROLES`       | N/A                 | N/A          | ✅             | System-level app — feature/limit/quota not applicable |
+| `apps/public` | None                  | None              | N/A                 | N/A          | ❌ intentional | Public content delivery; no auth needed               |
+| `apps/video`  | None                  | None              | N/A                 | N/A          | N/A            | Remotion renderer — not a web app                     |
