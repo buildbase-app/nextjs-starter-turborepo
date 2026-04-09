@@ -25,6 +25,13 @@ import type { DashboardLayoutProps } from "./types";
 
 export interface DashboardLayoutComponentProps extends DashboardLayoutProps {
   profileRoute: string;
+  /** Whether to show the Profile item in the user popover. Defaults to true. */
+  showProfile?: boolean;
+  /**
+   * Optional custom logout handler
+   * If provided, this will be used instead of the SDK's signOut
+   * Otherwise, the SDK's signOut will be used (which triggers onSignOut callback in SaaSProvider)
+   */
   onLogout?: () => Promise<void>;
   sidebarClassName?: string;
   contentClassName?: string;
@@ -40,7 +47,7 @@ export function DashboardLayout({
   className,
   sidebarClassName,
   contentClassName,
-  profileRoute,
+  showProfile,
   onLogout,
 }: DashboardLayoutComponentProps) {
   return (
@@ -89,7 +96,7 @@ export function DashboardLayout({
 
         <SidebarFooter className="border-sidebar-border/60 border-t">
           <ThemeToggle />
-          <NavUser profileRoute={profileRoute} onLogout={onLogout} />
+          <NavUser showProfile={showProfile} onLogout={onLogout} />
         </SidebarFooter>
       </Sidebar>
 
