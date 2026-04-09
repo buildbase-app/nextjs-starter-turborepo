@@ -58,47 +58,111 @@ Controls workspace access to file storage and asset management.
 | Constant                      | Slug            | Type    | Controls                                   | Enforcement                  |
 | ----------------------------- | --------------- | ------- | ------------------------------------------ | ---------------------------- |
 | `PLAN_FEATURES.MEDIA_LIBRARY` | `media-library` | Feature | Is the media library enabled on this plan? | `withPlanCheck({ feature })` |
-| `PLAN_QUOTAS.MEDIA_STORAGE`   | `media-storage` | Quota   | Storage consumed (MB) per billing period   | `withQuotaCheck`             |
+| `PLAN_QUOTAS.MEDIA_STORAGE`   | `media-storage` | Quota   | Storage consumed (KB) per billing period   | `withQuotaCheck`             |
 
 **Typical plan values (configure in Buildbase dashboard):**
 
-| Plan       | media-library | media-storage (included) | media-storage (overage) |
-| ---------- | ------------- | ------------------------ | ----------------------- |
-| Starter    | true          | 500 MB / month           | blocked                 |
-| Pro        | true          | 10,000 MB / month        | $0.10 per extra GB      |
-| Enterprise | true          | unlimited                | n/a                     |
+> Quota units are **KB**. Convert plan limits accordingly (500 MB = 512,000 KB, 10 GB = 10,240,000 KB).
+
+| Plan       | media-library | media-storage (included) | media-storage (overage)  |
+| ---------- | ------------- | ------------------------ | ------------------------ |
+| Starter    | true          | 512,000 KB (500 MB)      | blocked                  |
+| Pro        | true          | 10,240,000 KB (10 GB)    | $0.10 per extra 1,024 KB |
+| Enterprise | true          | unlimited                | n/a                      |
 
 **Why no hard limit for storage count?**
-Storage is better modelled as a metered quota (MB used) than a count of files.
+Storage is better modelled as a metered quota (KB used) than a count of files.
 The quota handles both blocking (free/starter) and overage billing (pro) in one
 mechanism. Hard limits (`PLAN_LIMITS`) fit discrete countable resources like keys, seats, or projects.
 
 ---
 
+## Usage Recording Timing — Pre-charge vs Post-charge
+
+Not all quotas should be recorded at the same point in the request lifecycle.
+The correct timing depends on whether the resource is created **before or after** the API handler runs.
+
+| Timing          | `recordTiming`     | Record when         | Revert on failure                               | Use for                                                         |
+| --------------- | ------------------ | ------------------- | ----------------------------------------------- | --------------------------------------------------------------- |
+| **Pre-charge**  | `'pre'`            | Before handler runs | ✅ Auto-reverted by `withQuotaCheck` on non-2xx | Storage uploads — file lands in S3 before `/complete` is called |
+| **Post-charge** | `'post'` (default) | After 2xx response  | N/A — not recorded if handler fails             | Discrete actions — API calls, message sends, AI inferences      |
+
+### Storage (`MEDIA_STORAGE`) — Pre-charge at signed URL
+
+```
+Client                  /api/assets/upload          /api/assets/upload/complete
+  │                            │                               │
+  │── POST (filename, size) ──►│                               │
+  │                            │ withQuotaCheck pre-charge     │
+  │                            │ recordTiming: 'pre'           │
+  │                            │ quantity: ceil(size / 1KB)    │
+  │                            │ ► recordUsage(+KB) ───────────┤ (quota reserved)
+  │◄── 200 { url, path } ──────│                               │
+  │                            │                               │
+  │── PUT file to S3 ──────────────────────────────────────────┤ (file in storage)
+  │                            │                               │
+  │── POST (path, size) ───────────────────────────────────────►│
+  │                            │                               │ success → quota stays
+  │◄── 200 { asset } ──────────────────────────────────────────│
+  │                            │                               │
+  │                       IF /complete fails:                   │
+  │                            │ withQuotaCheck auto-reverts   │
+  │                            │ ► recordUsage(-KB) ───────────┤ (quota restored)
+```
+
+**Why not post-charge at /complete?**
+By the time `/complete` is called, the file already exists in cloud storage. A post-charge pre-check at that point is too late to prevent the upload — it can only fail the metadata write while the binary is already stored. Pre-charging at the signed URL step is the correct prevention point.
+
+**Known leakage:** If a user gets a signed URL but never calls `/complete` (browser crash, abandoned upload), the pre-charged quota remains until the next billing period reset. This is acceptable — the URL expires in 1 hour and the binary may still exist in storage. This matches the reference implementation behavior.
+
+### API Calls (`API_CALLS`) — Post-charge
+
+```
+Client                  /api/v1/[resource]
+  │                            │
+  │── API call ───────────────►│
+  │                            │ withQuotaCheck post-charge
+  │                            │ recordTiming: 'post' (default)
+  │                            │ execute handler
+  │◄── 200 response ───────────│
+  │                            │ ► recordUsage(+1) fire-and-forget
+```
+
+API calls are discrete — either the call succeeded or it didn't. Post-charging is correct: only bill for calls that actually returned a response.
+
+---
+
 ## Data Flow — Where Each Hook Gets Its Data
 
-| Hook / Middleware               | Data source                                | Fail behaviour (no subscription)                                                  |
-| ------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------- |
-| `withPlanCheck` (server)        | Local MongoDB `workspace.features/limits`  | **Blocked — 403** ✅ fail-closed                                                  |
-| `withQuotaCheck` (server)       | Buildbase quota API (server-to-server)     | Allowed (no quota data = no block) — but `withPlanCheck` already blocked above it |
-| `useFeatureGate` (client)       | Buildbase `planVersion` via SaaSOSProvider | **Fail-open** ⚠️ (shows as allowed — server enforces)                             |
-| `useLimitCheck` (client)        | Buildbase `planVersion` via SaaSOSProvider | **Fail-open** ⚠️ same as above                                                    |
-| `useServerQuotaStatus` (client) | Buildbase quota API via your proxy route   | Returns null — no usage shown                                                     |
+| Hook / Middleware               | Data source                                          | Fail behaviour (no subscription)                                                  |
+| ------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `withPlanCheck` (server)        | Local MongoDB `workspace.features/limits`            | **Blocked — 403** ✅ fail-closed                                                  |
+| `withQuotaCheck` (server)       | Buildbase quota API (server-to-server)               | Allowed (no quota data = no block) — but `withPlanCheck` already blocked above it |
+| `useFeatureGate` (client)       | `subscription.subscriptionStatus` via SaaSOSProvider | **Blocked — NOT_INCLUDED** ✅ fail-closed                                         |
+| `useLimitCheck` (client)        | Buildbase `planVersion` via SaaSOSProvider           | **Fail-open** ⚠️ (shows as unlimited — server enforces)                           |
+| `useServerQuotaStatus` (client) | Buildbase quota API via your proxy route             | Returns null — no usage shown                                                     |
 
-**Client-side is fail-open when no subscription** because client hooks read from
-Buildbase's `planVersion`, which is `null` with no subscription. This does NOT
-create a security hole — the server blocks all writes. It IS a UX gap:
-buttons appear enabled but actions fail with 403.
+**`useFeatureGate` is fail-closed** — it checks `subscription.subscriptionStatus`
+(`active` or `trialing`) before checking the feature flag. No active subscription →
+`NOT_INCLUDED` state → `FeatureGate` renders fallback, `FeatureButton` shows Crown
+indicator. The client and server now agree.
 
-**Fix:** Add a subscription wall in your app layout:
+**`useLimitCheck` is still fail-open** (reads from `planVersion` which may be non-null
+even without a subscription on some Buildbase default plans). The server blocks create
+operations regardless — this is only a UX concern.
+
+**Upgrade prompt:** Use `openSubscriptionSettings()` from `useSDKAuth()` in all
+"Upgrade Plan" buttons. Do not route to an internal billing page:
 
 ```tsx
-// apps/user/src/app/(dashboard)/layout.tsx
-const { response } = useSubscriptionContext();
-if (!response?.planVersion) {
-  redirect("/billing"); // or show a subscribe banner
-}
+const { openSubscriptionSettings } = useSDKAuth();
+
+<Button onClick={openSubscriptionSettings}>Upgrade Plan</Button>;
 ```
+
+The `SubscriptionStatusBanner` component (`apps/user/src/components/subscription/SubscriptionStatusBanner.tsx`)
+is already mounted in the user app dashboard layout and surfaces a passive upgrade
+prompt when the subscription is inactive.
 
 ---
 
@@ -122,15 +186,25 @@ if (!response?.planVersion) {
        <NavItem href="/your-feature" />
      </FeatureGate>
 
-5. Page / section
-   → <FeatureGate featureSlug={PLAN_FEATURES.YOUR_FEATURE} fallback={<UpgradeBanner />}>
+5. Page / section — fallback uses openSubscriptionSettings, NOT router.push
+   → const { openSubscriptionSettings } = useSDKAuth();
+   → <FeatureGate
+       featureSlug={PLAN_FEATURES.YOUR_FEATURE}
+       fallback={
+         <div>
+           <p>Upgrade to access this feature.</p>
+           <Button onClick={openSubscriptionSettings}>Upgrade Plan</Button>
+         </div>
+       }
+     >
        <YourFeatureContent />
      </FeatureGate>
 
-6. Primary action button
+6. Primary action button (upgrade is handled automatically inside FeatureButton)
    → <FeatureButton featureSlug={PLAN_FEATURES.YOUR_FEATURE} featureName="..." onExecute={fn}>
        Create
      </FeatureButton>
+     (no upgradePath prop — FeatureButton calls openSubscriptionSettings() internally)
 ```
 
 ---
@@ -172,14 +246,25 @@ if (!response?.planVersion) {
      - Starter: X included, overage: false (block)
      - Pro: Y included, overage: true, price: $X per N units
 
-3. API route (action handler)
-   → withQuotaCheck(handler, {
+3. API route (action handler) — choose timing:
+   → Post-charge (default, for discrete actions like API calls):
+     withQuotaCheck(handler, {
        quotaSlug: PLAN_QUOTAS.YOUR_QUOTA,
-       quantity: 1,         // or (req) => computeFromRequest(req)
+       quantity: 1,
        source: "your-action",
-       allowOverage: true,  // true = bill overage; false = hard block
+       allowOverage: true,
+       // recordTiming: 'post' is the default — records after 2xx
      })
-   → DO NOT call record() manually — withQuotaCheck records on 2xx automatically
+
+   → Pre-charge (for uploads / storage where resource exists before handler completes):
+     withQuotaCheck(handler, {
+       quotaSlug: PLAN_QUOTAS.YOUR_QUOTA,
+       quantity: async req => computeFromRequest(req),
+       source: "your-action",
+       allowOverage: true,
+       recordTiming: 'pre', // records before handler, auto-reverts on non-2xx
+     })
+   → DO NOT call record() manually — withQuotaCheck handles recording and revert
 
 4. Settings / billing page — show usage bar
    → const { data } = useServerQuotaStatus({ workspaceId, quotaSlug: PLAN_QUOTAS.YOUR_QUOTA })
@@ -244,6 +329,25 @@ PLAN_LIMITS = {
 
 PLAN_QUOTAS = {
   API_CALLS: "api-calls", // Monthly API call budget (metered)
-  MEDIA_STORAGE: "media-storage", // Storage in MB per billing period (metered)
+  MEDIA_STORAGE: "media-storage", // Storage in KB per billing period (metered)
 };
 ```
+
+---
+
+## Upgrade / Billing Dialog
+
+All "Upgrade Plan" CTAs open the Buildbase subscription dialog via the SDK. There is no internal billing page.
+
+```typescript
+// packages/sass-sdk/src/hooks/useSDKAuth.ts exposes:
+const { openWorkspaceSettings, openSubscriptionSettings } = useSDKAuth();
+
+openSubscriptionSettings(); // → opens 'subscription' section
+openWorkspaceSettings("profile"); // → opens 'profile' section
+// WorkspaceSettingsSection: 'profile' | 'general' | 'users' | 'subscription' | 'usage' | 'features' | 'danger'
+```
+
+- `FeatureButton` calls `openSubscriptionSettings()` automatically on denial — no prop needed.
+- `FeatureGate` fallback buttons must call `openSubscriptionSettings()` explicitly.
+- `NavUser` (sidebar) calls `openWorkspaceSettings('profile')` on Profile click — no `/profile` route exists.

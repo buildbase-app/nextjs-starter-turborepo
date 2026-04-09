@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
-import { getOrRefreshSessionFromRequest, buildSetCookieHeader } from "@cms/sass-sdk";
+import { getOrRefreshSessionFromRequest } from "@cms/sass-sdk";
 import { getQuotaStatus, recordUsage } from "@cms/sass-sdk";
 
 /**
@@ -22,7 +22,7 @@ export interface QuotaCheckOptions {
   quotaSlug: string;
 
   /**
-   * Number of units to record after a successful response.
+   * Number of units to record.
    * Pass a function to compute it from the request (e.g. file size from body).
    * Defaults to 1.
    */
@@ -36,13 +36,31 @@ export interface QuotaCheckOptions {
    * When false (default), the request is blocked with 402 when quota is exhausted.
    */
   allowOverage?: boolean;
+
+  /**
+   * When to record usage relative to the handler execution.
+   *
+   * - `'post'` (default): record AFTER a successful 2xx response (fire-and-forget).
+   *   Use for discrete counted actions where the resource only exists after success.
+   *   Example: API calls, message sends.
+   *
+   * - `'pre'`: record BEFORE running the handler (optimistic / pre-charge).
+   *   If the handler returns a non-2xx response the usage is automatically reverted.
+   *   Use for uploads / storage where the resource is created in an external system
+   *   (e.g. S3) before the handler runs, so a post-check would be too late.
+   *   Example: signed-URL generation — file is uploaded to storage before /complete is called.
+   */
+  recordTiming?: "pre" | "post";
 }
 
 /**
  * Middleware HOF that:
  *   1. Reads the SaaS session from the HttpOnly cookie.
- *   2. Checks the quota status before running the handler.
- *   3. Records usage after a successful (2xx) response (fire-and-forget).
+ *   2. Pre-checks quota availability before running the handler (blocks on 402 if exhausted).
+ *   3. Records usage according to `recordTiming`:
+ *      - 'post' (default): fire-and-forget after a 2xx response. Use for discrete actions.
+ *      - 'pre': records before the handler runs; auto-reverts (negative record) if handler
+ *               returns non-2xx. Use for uploads where storage is written before the handler completes.
  *
  * workspaceId is read from req.authenticatedUser.workspaceId (set by withPermissionCheck).
  *
@@ -53,7 +71,7 @@ export function withQuotaCheck<T extends any[]>(
   handler: (request: NextRequest, ...args: T) => Promise<NextResponse>,
   options: QuotaCheckOptions
 ): (request: NextRequest, ...args: T) => Promise<NextResponse> {
-  const { quotaSlug, allowOverage = false, source } = options;
+  const { quotaSlug, allowOverage = false, source, recordTiming = "post" } = options;
 
   return async (request: NextRequest, ...args: T): Promise<NextResponse> => {
     // workspaceId here is the SDK UUID from the JWT (not the Prisma ObjectId)
@@ -76,8 +94,10 @@ export function withQuotaCheck<T extends any[]>(
       return handler(request, ...args);
     }
 
+    const sessionId = session.sessionId;
+
     // ── Pre-check: is quota available? ──────────────────────────────────────
-    const statusResult = await getQuotaStatus({ workspaceId, quotaSlug, sessionId: session.sessionId });
+    const statusResult = await getQuotaStatus({ workspaceId, quotaSlug, sessionId });
 
     if (statusResult.success && statusResult.data) {
       const { available, hasOverage } = statusResult.data;
@@ -99,26 +119,44 @@ export function withQuotaCheck<T extends any[]>(
       }
     }
 
-    // ── Run the actual handler ───────────────────────────────────────────────
-    const response = await handler(request, ...args);
+    // Resolve quantity once (may read from request body — clone before handler consumes it)
+    const quantity = typeof options.quantity === "function" ? await options.quantity(request) : (options.quantity ?? 1);
 
-    // ── Post-success: record usage (fire-and-forget) ─────────────────────────
-    if (response.status >= 200 && response.status < 300) {
-      const quantity =
-        typeof options.quantity === "function" ? await options.quantity(request) : (options.quantity ?? 1);
+    // ── PRE timing: record before handler, revert on failure ─────────────────
+    if (recordTiming === "pre") {
+      await recordUsage({ workspaceId, quotaSlug, quantity, sessionId, source }).catch((err: unknown) =>
+        console.error(`[withQuotaCheck] Failed to pre-record usage for "${quotaSlug}":`, err)
+      );
 
-      recordUsage({
-        workspaceId,
-        quotaSlug,
-        quantity,
-        sessionId: session.sessionId,
-        source,
-      }).catch((err: unknown) => console.error(`[withQuotaCheck] Failed to record usage for "${quotaSlug}":`, err));
+      const response = await handler(request, ...args);
+
+      // Revert the pre-charged usage if the handler failed
+      if (response.status < 200 || response.status >= 300) {
+        recordUsage({
+          workspaceId,
+          quotaSlug,
+          quantity: -quantity,
+          sessionId,
+          source: source ? `${source}-revert` : "revert",
+        }).catch((err: unknown) =>
+          console.error(`[withQuotaCheck] Failed to revert pre-charged usage for "${quotaSlug}":`, err)
+        );
+      }
+
+      if (setCookieHeader) response.headers.set("Set-Cookie", setCookieHeader);
+      return response;
     }
 
-    // Propagate refreshed session cookie if the session was renewed
-    if (setCookieHeader) response.headers.set("Set-Cookie", setCookieHeader);
+    // ── POST timing (default): run handler, record on success ────────────────
+    const response = await handler(request, ...args);
 
+    if (response.status >= 200 && response.status < 300) {
+      recordUsage({ workspaceId, quotaSlug, quantity, sessionId, source }).catch((err: unknown) =>
+        console.error(`[withQuotaCheck] Failed to post-record usage for "${quotaSlug}":`, err)
+      );
+    }
+
+    if (setCookieHeader) response.headers.set("Set-Cookie", setCookieHeader);
     return response;
   };
 }
