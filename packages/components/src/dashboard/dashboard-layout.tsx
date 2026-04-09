@@ -24,7 +24,6 @@ import { WorkspaceSwitcher } from "./workspace-switcher";
 import type { DashboardLayoutProps } from "./types";
 
 export interface DashboardLayoutComponentProps extends DashboardLayoutProps {
-  profileRoute: string;
   /** Whether to show the Profile item in the user popover. Defaults to true. */
   showProfile?: boolean;
   /**
