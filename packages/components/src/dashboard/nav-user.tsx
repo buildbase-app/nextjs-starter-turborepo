@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback } from "react";
-import { useRouter } from "next/navigation";
 import { ChevronsUpDown, LogOut, User } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@cms/ui/components/ui/avatar";
@@ -21,10 +20,6 @@ import { useSDKAuth } from "@cms/sass-sdk";
 
 export interface NavUserProps {
   /**
-   * Profile route path
-   */
-  profileRoute: string;
-  /**
    * Optional custom logout handler
    * If provided, this will be used instead of the SDK's signOut
    * Otherwise, the SDK's signOut will be used (which triggers onSignOut callback in SaaSProvider)
@@ -40,41 +35,32 @@ export interface NavUserProps {
  *
  * @example
  * ```tsx
- * <NavUser profileRoute="/profile" />
+ * <NavUser />
  *
  * // Or with custom logout handler
  * <NavUser
- *   profileRoute="/profile"
  *   onLogout={async () => {
- *     // Custom logout logic
  *     await customLogout();
  *   }}
  * />
  * ```
  */
-export function NavUser({ profileRoute, onLogout }: NavUserProps) {
+export function NavUser({ onLogout }: NavUserProps) {
   const { isMobile } = useSidebar();
-  const router = useRouter();
   const { isLoading, isAuthenticated, user } = useAuth();
-  const { signOut } = useSDKAuth();
+  const { signOut, openWorkspaceSettings } = useSDKAuth();
 
   const handleSignOut = useCallback(async () => {
     if (onLogout) {
-      // Use custom logout handler if provided
       await onLogout();
     } else {
-      // Use SDK's signOut which triggers onSignOut callback in SaaSProvider
-      // This handles: Redux cleanup, API logout, and page reload
       await signOut();
     }
   }, [onLogout, signOut]);
 
-  const handleNavigateToProfile = useCallback(() => {
-    if (!profileRoute) {
-      throw new Error("No profile route provided");
-    }
-    router.push(profileRoute);
-  }, [profileRoute, router]);
+  const handleOpenProfile = useCallback(() => {
+    openWorkspaceSettings("profile");
+  }, [openWorkspaceSettings]);
 
   if (isLoading) {
     return (
@@ -129,7 +115,7 @@ export function NavUser({ profileRoute, onLogout }: NavUserProps) {
                   </div>
                 </div>
               </DropdownMenuLabel>
-              <DropdownMenuItem className="gap-2 p-2" onClick={handleNavigateToProfile}>
+              <DropdownMenuItem className="gap-2 p-2" onClick={handleOpenProfile}>
                 <User className="size-4" />
                 Profile
               </DropdownMenuItem>
