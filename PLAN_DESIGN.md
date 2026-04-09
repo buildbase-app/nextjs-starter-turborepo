@@ -115,20 +115,46 @@ By the time `/complete` is called, the file already exists in cloud storage. A p
 
 **Known leakage:** If a user gets a signed URL but never calls `/complete` (browser crash, abandoned upload), the pre-charged quota remains until the next billing period reset. This is acceptable — the URL expires in 1 hour and the binary may still exist in storage. This matches the reference implementation behavior.
 
-### API Calls (`API_CALLS`) — Post-charge
+### API Calls (`API_CALLS`) — Post-charge via `withApiKeyAuth`
+
+API key routes authenticate differently from session routes — they have no `saas_session` cookie.
+`withApiKeyAuth` handles quota tracking using a **server-side cached session** (`getServerSession`),
+so there is no per-request token exchange overhead.
 
 ```
 Client                  /api/v1/[resource]
   │                            │
-  │── API call ───────────────►│
-  │                            │ withQuotaCheck post-charge
-  │                            │ recordTiming: 'post' (default)
-  │                            │ execute handler
+  │── API call (Bearer key) ──►│
+  │                            │ withApiKeyAuth
+  │                            │  1. verify key + scope
+  │                            │  2. per-key rate limit (Redis)
+  │                            │  3. quota pre-check (getQuotaStatus)
+  │                            │     → 402 if exhausted + allowOverage=false
+  │                            │  4. execute handler
   │◄── 200 response ───────────│
-  │                            │ ► recordUsage(+1) fire-and-forget
+  │                            │  5. recordUsage(+1) fire-and-forget
 ```
 
-API calls are discrete — either the call succeeded or it didn't. Post-charging is correct: only bill for calls that actually returned a response.
+API calls are discrete — post-charging is correct: only bill for calls that returned a response.
+
+Usage pattern in a v1 route:
+
+```typescript
+import { withApiKeyAuth } from "@cms/api-helpers/middleware/with-api-key-auth";
+import { PLAN_QUOTAS } from "@cms/sass-sdk";
+
+export const GET = withApiKeyAuth(
+  async (req, ctx) => {
+    // ctx.workspaceId, ctx.scopes, ctx.apiKeyId
+    return NextResponse.json({ data: [...] });
+  },
+  "resource:read",
+  { quotaSlug: PLAN_QUOTAS.API_CALLS, quantity: 1, source: "api-v1", allowOverage: false }
+);
+```
+
+**Session caching:** `getServerSession()` is cached in module memory (resets on cold start).
+The session is org-level, valid for 30 days, and backed by `SAAS_API_TOKEN_SECRET`.
 
 ---
 
