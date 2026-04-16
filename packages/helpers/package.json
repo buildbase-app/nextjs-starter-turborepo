@@ -23,6 +23,7 @@
     "./auth": "./dist/auth/index.js"
   },
   "dependencies": {
+    "@cms/crypto": "*",
     "@cms/utils": "*",
     "@cms/env": "*",
     "@cms/sass-sdk": "*",
