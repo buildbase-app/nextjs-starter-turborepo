@@ -27,6 +27,39 @@ import {
   useServerAllQuotas,
   useServerUsageLogs,
   usePushNotifications,
+  useLimitCheck,
+  useSDKAuth,
+  useInvoices,
+  useBillingPortal,
+  useCancelSubscription,
+  useResumeSubscription,
+  useSeatStatus,
+  useUserAttributes,
+  useRecordUsage,
+  useQuotaUsageStatus,
+  useAllQuotaUsage,
+  useUsageLogs,
+  WhenQuotaAvailable,
+  WhenQuotaExhausted,
+  WhenQuotaOverage,
+  WhenQuotaThreshold,
+  // Auth HOCs
+  WhenAuthenticated,
+  WhenUnauthenticated,
+  // Feature HOC
+  WhenUserFeatureDisabled,
+  // SDK OS / Settings
+  useSaaSOs,
+  useSaaSSettings,
+  // Quota context
+  useQuotaUsageContext,
+  // Plan group & checkout
+  usePlanGroup,
+  usePlanGroupVersions,
+  useCreateCheckoutSession,
+  useUpdateSubscription,
+  // Single invoice
+  useInvoice,
 } from "@cms/sass-sdk";
 import { FeatureGate, FeatureButton } from "@/components/feature-gate";
 import { SubscriptionStatusBanner } from "@/components/subscription/SubscriptionStatusBanner";
@@ -93,12 +126,94 @@ function GateBadge({ state }: { state: string }) {
   );
 }
 
+// accent colours: blue | emerald | teal | purple | orange | slate | rose | amber
+type GroupColor = "blue" | "emerald" | "teal" | "purple" | "orange" | "slate" | "rose" | "amber";
+
+const GROUP_STYLES: Record<GroupColor, { border: string; header: string; badge: string }> = {
+  blue: {
+    border: "border-blue-400",
+    header: "bg-blue-50 dark:bg-blue-900/30",
+    badge: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
+  },
+  emerald: {
+    border: "border-emerald-400",
+    header: "bg-emerald-50 dark:bg-emerald-900/30",
+    badge: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300",
+  },
+  teal: {
+    border: "border-teal-400",
+    header: "bg-teal-50 dark:bg-teal-900/30",
+    badge: "bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300",
+  },
+  purple: {
+    border: "border-purple-400",
+    header: "bg-purple-50 dark:bg-purple-900/30",
+    badge: "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300",
+  },
+  orange: {
+    border: "border-orange-400",
+    header: "bg-orange-50 dark:bg-orange-900/30",
+    badge: "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300",
+  },
+  slate: {
+    border: "border-slate-400",
+    header: "bg-slate-50 dark:bg-slate-800/60",
+    badge: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+  },
+  rose: {
+    border: "border-rose-400",
+    header: "bg-rose-50 dark:bg-rose-900/30",
+    badge: "bg-rose-100 text-rose-700 dark:bg-rose-900 dark:text-rose-300",
+  },
+  amber: {
+    border: "border-amber-400",
+    header: "bg-amber-50 dark:bg-amber-900/30",
+    badge: "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300",
+  },
+};
+
+function GroupCard({
+  number,
+  title,
+  subtitle,
+  color,
+  children,
+}: {
+  number: number;
+  title: string;
+  subtitle: string;
+  color: GroupColor;
+  children: React.ReactNode;
+}) {
+  const s = GROUP_STYLES[color];
+  return (
+    <div
+      className={`rounded-xl border-l-4 ${s.border} border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800`}
+    >
+      <div className={`rounded-t-xl px-6 py-4 ${s.header}`}>
+        <div className="flex items-start gap-3">
+          <span
+            className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${s.badge}`}
+          >
+            {number}
+          </span>
+          <div>
+            <h2 className="text-base font-bold text-gray-900 dark:text-white">{title}</h2>
+            <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{subtitle}</p>
+          </div>
+        </div>
+      </div>
+      <div className="p-6">{children}</div>
+    </div>
+  );
+}
+
 function SectionCard({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <div className="mb-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-      <h2 className="mb-1 text-lg font-bold text-gray-900 dark:text-white">{title}</h2>
-      {subtitle && <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{subtitle}</p>}
-      <div className="mt-4">{children}</div>
+    <div className="mb-5 rounded-lg border border-gray-100 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900/40">
+      <h3 className="mb-1 text-sm font-semibold text-gray-800 dark:text-gray-200">{title}</h3>
+      {subtitle && <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">{subtitle}</p>}
+      <div className="mt-3">{children}</div>
     </div>
   );
 }
@@ -273,6 +388,119 @@ export default function TestSubscriptionHocsPage() {
   const [sendResult, setSendResult] = useState<Record<string, unknown> | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
 
+  // ── SDK dialog actions ─────────────────────────────────────────────────────
+  const { openWorkspaceSettings, openSubscriptionSettings } = useSDKAuth();
+
+  // ── useLimitCheck ──────────────────────────────────────────────────────────
+  const { limit: limitMaxTest, isAtLimit: isAtLimitTest, remaining: remainingTest } = useLimitCheck(LIMIT_MAX_TEST);
+  const { limit: limitMaxUsers, isAtLimit: isAtLimitUsers, remaining: remainingUsers } = useLimitCheck(LIMIT_MAX_USERS);
+  const [simulatedTestCount, setSimulatedTestCount] = useState(0);
+  const [simulatedUserCount, setSimulatedUserCount] = useState(0);
+
+  // ── Invoices & billing ─────────────────────────────────────────────────────
+  const {
+    invoices,
+    hasMore: invoicesHasMore,
+    loading: invoicesLoading,
+    error: invoicesError,
+    refetch: refetchInvoices,
+  } = useInvoices(workspaceId, 5);
+  const { openBillingPortal, loading: billingPortalLoading, error: billingPortalError } = useBillingPortal(workspaceId);
+  const { cancelSubscription, loading: cancelLoading, error: cancelError } = useCancelSubscription(workspaceId);
+  const { resumeSubscription, loading: resumeLoading, error: resumeError } = useResumeSubscription(workspaceId);
+  const [cancelResult, setCancelResult] = useState<string | null>(null);
+  const [resumeResult, setResumeResult] = useState<string | null>(null);
+
+  // ── Seats & user attributes ────────────────────────────────────────────────
+  const seatStatus = useSeatStatus(currentWorkspace ?? null);
+  const {
+    attributes: userAttributes,
+    isLoading: attrsLoading,
+    error: attrsError,
+    refreshAttributes,
+  } = useUserAttributes();
+
+  // ── Client-side quota hooks (direct SDK — no proxy) ────────────────────────
+  const {
+    recordUsage: recordUsageDirect,
+    loading: recDirectLoading,
+    error: recDirectError,
+  } = useRecordUsage(workspaceId);
+  const [recDirectResult, setRecDirectResult] = useState<Record<string, unknown> | null>(null);
+  const [recDirectQty, setRecDirectQty] = useState(1);
+
+  const {
+    status: directQuotaStatus,
+    loading: directStatusLoading,
+    error: directStatusError,
+    refetch: refetchDirectStatus,
+  } = useQuotaUsageStatus(workspaceId, QUOTA_VIDEOS);
+
+  const {
+    quotas: directAllQuotas,
+    loading: directAllLoading,
+    error: directAllError,
+    refetch: refetchDirectAll,
+  } = useAllQuotaUsage(workspaceId);
+
+  const {
+    logs: directLogs,
+    totalDocs: directLogsTotalDocs,
+    totalPages: directLogsTotalPages,
+    page: directLogsPage,
+    hasNextPage: directLogsHasNext,
+    loading: directLogsLoading,
+    error: directLogsError,
+  } = useUsageLogs(workspaceId, QUOTA_VIDEOS, { limit: 5 });
+
+  // ── SDK OS / Settings ─────────────────────────────────────────────────────
+  const osState = useSaaSOs();
+  const { settings, getSettings } = useSaaSSettings();
+  const [settingsLoading, setSettingsLoading] = useState(false);
+  const [settingsFetched, setSettingsFetched] = useState(false);
+
+  // ── Quota usage context (raw) ──────────────────────────────────────────────
+  const {
+    quotas: ctxQuotas,
+    loading: ctxQuotasLoading,
+    error: ctxQuotasError,
+    refetch: refetchCtxQuotas,
+  } = useQuotaUsageContext();
+
+  // ── Plan group & versions ──────────────────────────────────────────────────
+  const {
+    planGroup: planGroupData,
+    loading: planGroupLoading,
+    error: planGroupError,
+    refetch: refetchPlanGroup,
+  } = usePlanGroup(workspaceId);
+  const {
+    versions: planGroupVersions,
+    loading: versionsLoading,
+    error: versionsError,
+    refetch: refetchVersions,
+  } = usePlanGroupVersions(workspaceId);
+
+  // ── Checkout / upgrade ─────────────────────────────────────────────────────
+  const {
+    createCheckoutSession,
+    loading: checkoutLoading,
+    error: checkoutError,
+  } = useCreateCheckoutSession(workspaceId);
+  const { updateSubscription, loading: updateSubLoading, error: updateSubError } = useUpdateSubscription(workspaceId);
+  const [checkoutResult, setCheckoutResult] = useState<Record<string, unknown> | null>(null);
+  const [updateSubResult, setUpdateSubResult] = useState<string | null>(null);
+  const [selectedVersionId, setSelectedVersionId] = useState("");
+
+  // ── Single invoice ─────────────────────────────────────────────────────────
+  const [invoiceId, setInvoiceId] = useState("");
+  const [queriedInvoiceId, setQueriedInvoiceId] = useState<string | null>(null);
+  const {
+    invoice: singleInvoice,
+    loading: singleInvoiceLoading,
+    error: singleInvoiceError,
+  } = useInvoice(workspaceId, queriedInvoiceId);
+
   async function handleSendNotification() {
     if (!workspaceId) return;
     setSendLoading(true);
@@ -310,315 +538,656 @@ export default function TestSubscriptionHocsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 p-6 dark:bg-gray-900">
-      <div className="mx-auto max-w-5xl space-y-6">
-        {/* Header */}
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Subscription & Feature Test Panel</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Live test of all gates using your real plan configuration.
-          </p>
-          {/* Plan slug legend */}
-          <div className="mt-3 flex flex-wrap gap-2 text-xs">
-            {[
-              { slug: "analytics", type: "feature" as const, note: "boolean flag" },
-              { slug: "max-test", type: "limit" as const, note: "hard cap = 24" },
-              { slug: "max-users", type: "limit" as const, note: "hard cap = 10" },
-              { slug: "videos", type: "quota" as const, note: "2/mo, overage $2/100" },
-              { slug: "enterprise-sso", type: "none" as const, note: "not in plan" },
-            ].map(({ slug, type, note }) => (
-              <div
-                key={slug}
-                className="flex items-center gap-1.5 rounded border border-gray-200 bg-white px-2 py-1 dark:border-gray-700 dark:bg-gray-800"
-              >
-                <code className="text-gray-700 dark:text-gray-300">{slug}</code>
-                <TypePill type={type} />
-                <span className="text-gray-400">{note}</span>
-              </div>
-            ))}
+      <div className="mx-auto max-w-5xl space-y-8">
+        {/* ── Page Header ───────────────────────────────────────────────── */}
+        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">SDK Test Panel</h1>
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                Every hook, HOC, and component from{" "}
+                <code className="rounded bg-gray-100 px-1 dark:bg-gray-700">@cms/sass-sdk</code> — live, against your
+                real plan.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { slug: "analytics", type: "feature" as const, note: "flag" },
+                { slug: "max-test", type: "limit" as const, note: "cap 24" },
+                { slug: "max-users", type: "limit" as const, note: "cap 10" },
+                { slug: "videos", type: "quota" as const, note: "2/mo" },
+                { slug: "enterprise-sso", type: "none" as const, note: "not in plan" },
+              ].map(({ slug, type, note }) => (
+                <div
+                  key={slug}
+                  className="flex items-center gap-1 rounded border border-gray-200 bg-gray-50 px-2 py-1 text-xs dark:border-gray-700 dark:bg-gray-900"
+                >
+                  <code className="text-gray-700 dark:text-gray-300">{slug}</code>
+                  <TypePill type={type} />
+                  <span className="text-gray-400">{note}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          {/* Status banner */}
+          <div className="mt-4 overflow-hidden rounded border border-gray-100 dark:border-gray-700">
+            <SubscriptionStatusBanner />
           </div>
         </div>
 
-        {/* ── SECTION 1: Subscription Status ─────────────────────────────── */}
-        <SectionCard
-          title="1. Subscription Status"
-          subtitle="Live data from useSubscriptionContext, useSubscription, and useSubscriptionManagement."
+        {/* ══════════════════════════════════════════════════════════════════
+            GROUP 1 · AUTH & USER
+        ══════════════════════════════════════════════════════════════════ */}
+        <GroupCard
+          number={1}
+          title="Auth & User"
+          color="blue"
+          subtitle="Authentication state, workspace, roles, user attributes, SDK dialog launchers, OS config."
         >
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-blue-700 dark:text-blue-400">
-                useSubscriptionContext
-              </p>
-              <Row label="Loading">
-                <StatusBadge value={!loading} trueLabel="Ready" falseLabel="Loading…" />
-              </Row>
-              <Row label="Status">
-                <span
-                  className={`rounded px-2 py-0.5 text-xs font-semibold ${subStatus === "active" ? "bg-green-100 text-green-800" : subStatus === "trialing" ? "bg-blue-100 text-blue-800" : subStatus === "canceled" ? "bg-red-100 text-red-800" : "bg-gray-100 text-gray-600"}`}
-                >
-                  {subStatus.toUpperCase()}
-                </span>
-              </Row>
-              <Row label="Plan slug">
-                <span className="font-mono text-xs">{planSlug}</span>
-              </Row>
-              <Row label="Plan name">
-                <span className="text-xs">{response?.plan?.name || "—"}</span>
-              </Row>
+          {/* Auth state */}
+          <SectionCard title="Auth State" subtitle="useSDKAuth · useSaaSAuth · WhenAuthenticated · WhenUnauthenticated">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="rounded-lg border border-blue-100 bg-white p-3 text-xs dark:border-blue-900 dark:bg-gray-800">
+                <p className="mb-2 font-bold text-blue-700 dark:text-blue-400">useSDKAuth()</p>
+                <Row label="userId">
+                  <span className="max-w-[120px] truncate font-mono text-xs">{user?.id ?? "—"}</span>
+                </Row>
+                <Row label="name">
+                  <span>{user?.name ?? "—"}</span>
+                </Row>
+                <Row label="email">
+                  <span className="text-xs">{user?.email ?? "—"}</span>
+                </Row>
+                <Row label="authenticated">
+                  <StatusBadge value={!!user} />
+                </Row>
+              </div>
+              <SubSection title="WhenAuthenticated" code="<WhenAuthenticated>">
+                <WhenAuthenticated>
+                  <ResultBox ok={true}>Authenticated — session active</ResultBox>
+                </WhenAuthenticated>
+                <WhenUnauthenticated>
+                  <ResultBox ok={false}>Not authenticated</ResultBox>
+                </WhenUnauthenticated>
+              </SubSection>
+              <SubSection title="WhenUnauthenticated" code="<WhenUnauthenticated>">
+                <WhenUnauthenticated>
+                  <ResultBox ok={false}>Not authenticated — show login</ResultBox>
+                </WhenUnauthenticated>
+                <WhenAuthenticated>
+                  <ResultBox ok={true}>Authenticated (WhenUnauthenticated is hidden)</ResultBox>
+                </WhenAuthenticated>
+              </SubSection>
             </div>
+          </SectionCard>
 
-            <div className="rounded-lg border border-cyan-200 bg-cyan-50 p-4 dark:border-cyan-800 dark:bg-cyan-900/20">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-cyan-700 dark:text-cyan-400">
-                useSubscription(workspaceId)
-              </p>
-              <Row label="Loading">
-                <StatusBadge value={!subLoading} trueLabel="Ready" falseLabel="Loading…" />
-              </Row>
-              {subError && <p className="mt-1 text-xs text-red-600">{subError}</p>}
-              <Row label="Status">
-                <span className="font-mono text-xs">{subscription?.subscription?.subscriptionStatus || "—"}</span>
-              </Row>
-              <Row label="Plan">
-                <span className="text-xs">{subscription?.plan?.name || "—"}</span>
-              </Row>
+          {/* Roles */}
+          <SectionCard title="Roles" subtitle="WhenRoles (APP level) · WhenWorkspaceRoles (workspace level)">
+            <div className="mb-3 flex flex-wrap gap-2 text-xs">
+              <div className="rounded border border-gray-200 bg-white px-2 py-1 dark:border-gray-700 dark:bg-gray-800">
+                APP role: <code className="font-semibold text-blue-700 dark:text-blue-300">{userRole}</code>
+              </div>
+              <div className="rounded border border-gray-200 bg-white px-2 py-1 dark:border-gray-700 dark:bg-gray-800">
+                Workspace role: <code className="font-semibold text-blue-700 dark:text-blue-300">{wsRole}</code>
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <SubSection title="WhenRoles — APP role" code={`<WhenRoles roles={["${userRole}"]}`}>
+                {userRole !== "none" ? (
+                  <WhenRoles roles={[userRole]} fallback={<ResultBox ok={false}>APP role not matched</ResultBox>}>
+                    <ResultBox ok={true}>APP role "{userRole}" matched</ResultBox>
+                  </WhenRoles>
+                ) : (
+                  <p className="text-xs text-gray-400">No APP role on user</p>
+                )}
+              </SubSection>
+              <SubSection title="WhenWorkspaceRoles" code={`<WhenWorkspaceRoles roles={["${wsRole}"]}`}>
+                {wsRole !== "none" ? (
+                  <WhenWorkspaceRoles
+                    roles={[wsRole]}
+                    fallback={<ResultBox ok={false}>Workspace role not matched</ResultBox>}
+                  >
+                    <ResultBox ok={true}>Workspace role "{wsRole}" matched</ResultBox>
+                  </WhenWorkspaceRoles>
+                ) : (
+                  <p className="text-xs text-gray-400">No workspace role found</p>
+                )}
+              </SubSection>
+            </div>
+          </SectionCard>
+
+          {/* User attributes */}
+          <SectionCard
+            title="User Attributes"
+            subtitle="useUserAttributes — per-user key/value data stored in Buildbase"
+          >
+            <div className="mb-2 flex items-center gap-2">
               <button
-                onClick={() => refetchSub()}
-                className="mt-3 w-full rounded bg-cyan-600 py-1 text-xs text-white hover:bg-cyan-700"
+                onClick={() => refreshAttributes()}
+                disabled={attrsLoading}
+                className="rounded bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
               >
-                Refetch
+                {attrsLoading ? "Loading…" : "Refresh"}
               </button>
+              {attrsError && <p className="text-xs text-red-600">{String(attrsError)}</p>}
             </div>
-
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-800 dark:bg-emerald-900/20">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-                useSubscriptionManagement
-              </p>
-              <Row label="Loading">
-                <StatusBadge value={!mgmtLoading} trueLabel="Ready" falseLabel="Loading…" />
-              </Row>
-              <Row label="Status">
-                <span className="font-mono text-xs">{mgmtSub?.subscription?.subscriptionStatus || "—"}</span>
-              </Row>
-              <Row label="Plan group">
-                <span className="text-xs">{planGroup?.group?.name || "—"}</span>
-              </Row>
-              <button
-                onClick={() => refetchMgmt()}
-                className="mt-3 w-full rounded bg-emerald-600 py-1 text-xs text-white hover:bg-emerald-700"
-              >
-                Refetch
-              </button>
-            </div>
-          </div>
-        </SectionCard>
-
-        {/* ── SECTION 2: Plan Configuration ──────────────────────────────── */}
-        <SectionCard
-          title="2. Plan Configuration — Features, Limits & Quotas"
-          subtitle="Raw values from planVersion. Your plan has: 1 feature flag, 2 hard limits, 1 quota."
-        >
-          <div className="grid gap-4 md:grid-cols-3">
-            {/* Features */}
-            <div className="rounded-lg border border-purple-200 bg-purple-50 p-4 dark:border-purple-800 dark:bg-purple-900/20">
-              <div className="mb-2 flex items-center gap-2">
-                <p className="text-xs font-bold uppercase tracking-wide text-purple-700 dark:text-purple-400">
-                  Features
-                </p>
-                <TypePill type="feature" />
-              </div>
-              <p className="mb-2 text-xs text-purple-600 dark:text-purple-400">
-                Boolean flags. On = feature available to workspace.
-              </p>
-              {Object.keys(planFeatures).length > 0 ? (
-                Object.entries(planFeatures).map(([slug, val]) => (
-                  <Row key={slug} label={slug}>
-                    <StatusBadge value={val === true} trueLabel="✓ On" falseLabel="✗ Off" />
-                  </Row>
-                ))
-              ) : (
-                <p className="text-xs text-gray-400">No features in plan</p>
-              )}
-            </div>
-
-            {/* Limits */}
-            <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-800 dark:bg-indigo-900/20">
-              <div className="mb-2 flex items-center gap-2">
-                <p className="text-xs font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-400">Limits</p>
-                <TypePill type="limit" />
-              </div>
-              <p className="mb-2 text-xs text-indigo-600 dark:text-indigo-400">
-                Hard caps. Cannot exceed. No usage tracking needed — SDK checks count vs limit.
-              </p>
-              {Object.keys(planLimits).length > 0 ? (
-                Object.entries(planLimits).map(([slug, val]) => (
-                  <Row key={slug} label={slug}>
-                    <span className="font-mono text-sm font-bold text-indigo-700 dark:text-indigo-300">
-                      {typeof val === "number" ? val.toLocaleString() : String(val)}
-                    </span>
-                  </Row>
-                ))
-              ) : (
-                <p className="text-xs text-gray-400">No limits in plan</p>
-              )}
-              <div className="mt-2 rounded bg-indigo-100 p-2 text-xs text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
-                max-test = 24 · max-users = 10
-              </div>
-            </div>
-
-            {/* Quotas */}
-            <div className="rounded-lg border border-teal-200 bg-teal-50 p-4 dark:border-teal-800 dark:bg-teal-900/20">
-              <div className="mb-2 flex items-center gap-2">
-                <p className="text-xs font-bold uppercase tracking-wide text-teal-700 dark:text-teal-400">Quotas</p>
-                <TypePill type="quota" />
-              </div>
-              <p className="mb-2 text-xs text-teal-600 dark:text-teal-400">
-                Usage-tracked with included amount + overage pricing. Record consumption via API.
-              </p>
-              {Object.keys(planQuotas).length > 0 ? (
-                Object.entries(planQuotas).map(([slug, val]) => (
-                  <Row key={slug} label={slug}>
-                    <span className="font-mono text-xs text-teal-700 dark:text-teal-300">
-                      {typeof val === "object" ? JSON.stringify(val) : String(val)}
-                    </span>
-                  </Row>
-                ))
-              ) : (
-                <p className="text-xs text-gray-400">No quotas in plan</p>
-              )}
-              <div className="mt-2 rounded bg-teal-100 p-2 text-xs text-teal-700 dark:bg-teal-900/40 dark:text-teal-300">
-                videos: 2/mo included · $2 overage per 100
-              </div>
-            </div>
-          </div>
-
-          {/* Workspace feature flags */}
-          {wsFeatureKeys.length > 0 && (
-            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-900/20">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">
-                Workspace Feature Flags (currentWorkspace.features)
-              </p>
+            {Object.keys(userAttributes).length === 0 ? (
+              <p className="text-xs text-gray-400">No user attributes configured.</p>
+            ) : (
               <div className="grid gap-1 sm:grid-cols-2 md:grid-cols-3">
-                {wsFeatureKeys.map(k => (
+                {Object.entries(userAttributes).map(([k, v]) => (
                   <Row key={k} label={k}>
-                    <StatusBadge value={wsFeatures[k] === true} trueLabel="Enabled" falseLabel="Disabled" />
+                    <span className="font-mono text-xs">{String(v)}</span>
                   </Row>
                 ))}
               </div>
+            )}
+          </SectionCard>
+
+          {/* SDK Dialogs */}
+          <SectionCard
+            title="SDK Dialog Launchers"
+            subtitle="openWorkspaceSettings(section) · openSubscriptionSettings() — opens the Buildbase-hosted dialog"
+          >
+            <div className="flex flex-wrap gap-2">
+              {(["profile", "general", "users", "subscription", "usage", "features", "danger"] as const).map(s => (
+                <button
+                  key={s}
+                  onClick={() => openWorkspaceSettings(s)}
+                  className="rounded border border-blue-200 px-3 py-1 text-xs text-blue-700 hover:bg-blue-50 dark:border-blue-700 dark:text-blue-300 dark:hover:bg-blue-900/40"
+                >
+                  {s}
+                </button>
+              ))}
+              <button
+                onClick={openSubscriptionSettings}
+                className="rounded bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700"
+              >
+                openSubscriptionSettings()
+              </button>
             </div>
-          )}
-        </SectionCard>
+          </SectionCard>
 
-        {/* ── SECTION 3: SDK HOC Gates ────────────────────────────────────── */}
-        <SectionCard
-          title="3. SDK HOC Gates — live results"
-          subtitle="Render logic components from @cms/sass-sdk using your real slugs."
+          {/* OS / Settings */}
+          <SectionCard
+            title="SDK OS State & Org Settings"
+            subtitle="useSaaSOs — loaded provider config · useSaaSSettings — org workspace settings"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-lg border border-blue-100 bg-white p-3 dark:border-blue-900 dark:bg-gray-800">
+                <p className="mb-2 text-xs font-bold text-blue-700 dark:text-blue-400">useSaaSOs()</p>
+                <Row label="serverUrl">
+                  <span className="max-w-[160px] truncate font-mono text-xs">{(osState as any).serverUrl || "—"}</span>
+                </Row>
+                <Row label="orgId">
+                  <span className="font-mono text-xs">{(osState as any).orgId || "—"}</span>
+                </Row>
+                <Row label="hasAuth">
+                  <StatusBadge value={!!(osState as any).auth} />
+                </Row>
+                <Row label="hasSettings">
+                  <StatusBadge value={!!(osState as any).settings} />
+                </Row>
+              </div>
+              <div className="rounded-lg border border-blue-100 bg-white p-3 dark:border-blue-900 dark:bg-gray-800">
+                <p className="mb-2 text-xs font-bold text-blue-700 dark:text-blue-400">useSaaSSettings()</p>
+                <button
+                  onClick={async () => {
+                    setSettingsLoading(true);
+                    try {
+                      await getSettings();
+                      setSettingsFetched(true);
+                    } finally {
+                      setSettingsLoading(false);
+                    }
+                  }}
+                  disabled={settingsLoading}
+                  className="mb-2 rounded bg-blue-600 px-2 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                  {settingsLoading ? "Fetching…" : "Fetch Settings"}
+                </button>
+                {settings ? (
+                  <>
+                    <Row label="defaultRole">
+                      <span className="font-mono text-xs">{settings.workspace?.defaultRole ?? "—"}</span>
+                    </Row>
+                    <Row label="roles">
+                      <span className="text-xs">{settings.workspace?.roles?.join(", ") ?? "—"}</span>
+                    </Row>
+                    <Row label="maxWorkspaceUsers">
+                      <span className="font-mono text-xs">{settings.workspace?.maxWorkspaceUsers ?? "—"}</span>
+                    </Row>
+                  </>
+                ) : (
+                  <p className="text-xs text-gray-400">
+                    {settingsFetched ? "No settings returned." : "Click to fetch."}
+                  </p>
+                )}
+              </div>
+            </div>
+          </SectionCard>
+        </GroupCard>
+
+        {/* ══════════════════════════════════════════════════════════════════
+            GROUP 2 · SUBSCRIPTION
+        ══════════════════════════════════════════════════════════════════ */}
+        <GroupCard
+          number={2}
+          title="Subscription"
+          color="emerald"
+          subtitle="Context hooks, conditional renders, plan config, plan group & versions, checkout, cancel/resume."
         >
-          {/* Subscription HOCs */}
-          <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-            3.1 Subscription
-          </h3>
-          <div className="mb-5 grid gap-3 sm:grid-cols-3">
-            <SubSection title="WhenSubscription" code="<WhenSubscription>">
-              <WhenSubscription fallbackComponent={<ResultBox ok={false}>No active subscription</ResultBox>}>
-                <ResultBox ok={true}>
-                  Active — {subStatus} · {planSlug}
-                </ResultBox>
-              </WhenSubscription>
-            </SubSection>
-
-            <SubSection title="WhenNoSubscription" code="<WhenNoSubscription>">
-              <WhenNoSubscription fallbackComponent={<ResultBox ok={true}>You have a subscription</ResultBox>}>
-                <ResultBox ok={false}>No subscription found</ResultBox>
-              </WhenNoSubscription>
-            </SubSection>
-
-            <SubSection
-              title={`WhenSubscriptionToPlans ["${planSlug}"]`}
-              code={`<WhenSubscriptionToPlans plans={["${planSlug}"]}`}
-            >
-              {planSlug !== "none" ? (
-                <WhenSubscriptionToPlans
-                  plans={[planSlug]}
-                  fallbackComponent={<ResultBox ok={false}>Not on plan "{planSlug}"</ResultBox>}
+          {/* Context & data hooks */}
+          <SectionCard
+            title="Context & Data Hooks"
+            subtitle="useSubscriptionContext · useSubscription · useSubscriptionManagement"
+          >
+            <div className="grid gap-3 md:grid-cols-3">
+              {/* context */}
+              <div className="rounded-lg border border-emerald-100 bg-white p-3 text-xs dark:border-emerald-900 dark:bg-gray-800">
+                <p className="mb-2 font-bold text-emerald-700 dark:text-emerald-400">useSubscriptionContext</p>
+                <Row label="Loading">
+                  <StatusBadge value={!loading} trueLabel="Ready" falseLabel="Loading…" />
+                </Row>
+                <Row label="Status">
+                  <span
+                    className={`rounded px-2 py-0.5 text-xs font-semibold ${subStatus === "active" ? "bg-green-100 text-green-800" : subStatus === "trialing" ? "bg-blue-100 text-blue-800" : subStatus === "canceled" ? "bg-red-100 text-red-800" : "bg-gray-100 text-gray-600"}`}
+                  >
+                    {subStatus.toUpperCase()}
+                  </span>
+                </Row>
+                <Row label="Plan slug">
+                  <span className="font-mono text-xs">{planSlug}</span>
+                </Row>
+                <Row label="Plan name">
+                  <span className="text-xs">{response?.plan?.name || "—"}</span>
+                </Row>
+              </div>
+              {/* useSubscription */}
+              <div className="rounded-lg border border-emerald-100 bg-white p-3 text-xs dark:border-emerald-900 dark:bg-gray-800">
+                <p className="mb-2 font-bold text-emerald-700 dark:text-emerald-400">useSubscription(workspaceId)</p>
+                <Row label="Loading">
+                  <StatusBadge value={!subLoading} trueLabel="Ready" falseLabel="Loading…" />
+                </Row>
+                {subError && <p className="text-xs text-red-600">{subError}</p>}
+                <Row label="Status">
+                  <span className="font-mono text-xs">{subscription?.subscription?.subscriptionStatus || "—"}</span>
+                </Row>
+                <Row label="Plan">
+                  <span className="text-xs">{subscription?.plan?.name || "—"}</span>
+                </Row>
+                <button
+                  onClick={() => refetchSub()}
+                  className="mt-2 w-full rounded bg-emerald-600 py-1 text-xs text-white hover:bg-emerald-700"
                 >
-                  <ResultBox ok={true}>On plan "{planSlug}"</ResultBox>
-                </WhenSubscriptionToPlans>
-              ) : (
-                <p className="text-xs text-gray-400">No plan found</p>
-              )}
-            </SubSection>
-          </div>
-
-          {/* Feature / Workspace HOCs */}
-          <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-            3.2 Workspace Feature HOCs — <TypePill type="feature" />
-          </h3>
-          <div className="mb-5 grid gap-3 sm:grid-cols-2">
-            <SubSection
-              title={`WhenWorkspaceFeatureEnabled  slug="${FEATURE_ANALYTICS}"`}
-              code={`<WhenWorkspaceFeatureEnabled slug="${FEATURE_ANALYTICS}">`}
-            >
-              <WhenWorkspaceFeatureEnabled slug={FEATURE_ANALYTICS}>
-                <ResultBox ok={true}>analytics is enabled on this workspace</ResultBox>
-              </WhenWorkspaceFeatureEnabled>
-            </SubSection>
-
-            <SubSection
-              title="WhenWorkspaceFeatureDisabled — disabled feature"
-              code='<WhenWorkspaceFeatureDisabled slug="...">'
-            >
-              {disabledWsFeatures.length > 0 && disabledWsFeatures[0] ? (
-                <WhenWorkspaceFeatureDisabled slug={disabledWsFeatures[0]}>
-                  <ResultBox ok={false}>"{disabledWsFeatures[0]}" is disabled on this workspace</ResultBox>
-                </WhenWorkspaceFeatureDisabled>
-              ) : (
-                <p className="text-xs text-gray-400">All workspace features are currently enabled</p>
-              )}
-            </SubSection>
-          </div>
-
-          {/* Role HOCs */}
-          <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-            3.3 Role HOCs
-          </h3>
-          <div className="mb-4 grid gap-3 sm:grid-cols-2">
-            <SubSection title="WhenRoles — APP role (admin / user)" code={`<WhenRoles roles={["${userRole}"]}`}>
-              {userRole !== "none" ? (
-                <WhenRoles
-                  roles={[userRole]}
-                  fallback={<ResultBox ok={false}>APP role "{userRole}" not matched</ResultBox>}
+                  Refetch
+                </button>
+              </div>
+              {/* management */}
+              <div className="rounded-lg border border-emerald-100 bg-white p-3 text-xs dark:border-emerald-900 dark:bg-gray-800">
+                <p className="mb-2 font-bold text-emerald-700 dark:text-emerald-400">useSubscriptionManagement</p>
+                <Row label="Loading">
+                  <StatusBadge value={!mgmtLoading} trueLabel="Ready" falseLabel="Loading…" />
+                </Row>
+                <Row label="Status">
+                  <span className="font-mono text-xs">{mgmtSub?.subscription?.subscriptionStatus || "—"}</span>
+                </Row>
+                <Row label="Plan group">
+                  <span className="text-xs">{planGroup?.group?.name || "—"}</span>
+                </Row>
+                <button
+                  onClick={() => refetchMgmt()}
+                  className="mt-2 w-full rounded bg-emerald-600 py-1 text-xs text-white hover:bg-emerald-700"
                 >
-                  <ResultBox ok={true}>APP role "{userRole}" matched</ResultBox>
-                </WhenRoles>
-              ) : (
-                <p className="text-xs text-gray-400">No APP role on user</p>
-              )}
-            </SubSection>
+                  Refetch
+                </button>
+              </div>
+            </div>
+          </SectionCard>
 
-            <SubSection title="WhenWorkspaceRoles — workspace role" code={`<WhenWorkspaceRoles roles={["${wsRole}"]}`}>
-              {wsRole !== "none" ? (
-                <WhenWorkspaceRoles
-                  roles={[wsRole]}
-                  fallback={<ResultBox ok={false}>Workspace role "{wsRole}" not matched</ResultBox>}
+          {/* Conditional renders */}
+          <SectionCard
+            title="Conditional Renders"
+            subtitle="WhenSubscription · WhenNoSubscription · WhenSubscriptionToPlans"
+          >
+            <div className="grid gap-3 sm:grid-cols-3">
+              <SubSection title="WhenSubscription" code="<WhenSubscription>">
+                <WhenSubscription fallbackComponent={<ResultBox ok={false}>No active subscription</ResultBox>}>
+                  <ResultBox ok={true}>
+                    Active — {subStatus} · {planSlug}
+                  </ResultBox>
+                </WhenSubscription>
+              </SubSection>
+              <SubSection title="WhenNoSubscription" code="<WhenNoSubscription>">
+                <WhenNoSubscription fallbackComponent={<ResultBox ok={true}>You have a subscription</ResultBox>}>
+                  <ResultBox ok={false}>No subscription found</ResultBox>
+                </WhenNoSubscription>
+              </SubSection>
+              <SubSection
+                title={`WhenSubscriptionToPlans ["${planSlug}"]`}
+                code={`<WhenSubscriptionToPlans plans={["${planSlug}"]}`}
+              >
+                {planSlug !== "none" ? (
+                  <WhenSubscriptionToPlans
+                    plans={[planSlug]}
+                    fallbackComponent={<ResultBox ok={false}>Not on plan "{planSlug}"</ResultBox>}
+                  >
+                    <ResultBox ok={true}>On plan "{planSlug}"</ResultBox>
+                  </WhenSubscriptionToPlans>
+                ) : (
+                  <p className="text-xs text-gray-400">No plan found</p>
+                )}
+              </SubSection>
+            </div>
+          </SectionCard>
+
+          {/* Plan config */}
+          <SectionCard
+            title="Plan Configuration"
+            subtitle="Features · Limits · Quotas from planVersion + workspace feature flags"
+          >
+            <div className="grid gap-3 md:grid-cols-3">
+              <div className="rounded-lg border border-purple-100 bg-white p-3 dark:border-purple-900 dark:bg-gray-800">
+                <div className="mb-2 flex items-center gap-2">
+                  <p className="text-xs font-bold text-purple-700 dark:text-purple-400">Features</p>
+                  <TypePill type="feature" />
+                </div>
+                {Object.keys(planFeatures).length > 0 ? (
+                  Object.entries(planFeatures).map(([slug, val]) => (
+                    <Row key={slug} label={slug}>
+                      <StatusBadge value={val === true} trueLabel="✓ On" falseLabel="✗ Off" />
+                    </Row>
+                  ))
+                ) : (
+                  <p className="text-xs text-gray-400">No features in plan</p>
+                )}
+              </div>
+              <div className="rounded-lg border border-indigo-100 bg-white p-3 dark:border-indigo-900 dark:bg-gray-800">
+                <div className="mb-2 flex items-center gap-2">
+                  <p className="text-xs font-bold text-indigo-700 dark:text-indigo-400">Limits</p>
+                  <TypePill type="limit" />
+                </div>
+                {Object.keys(planLimits).length > 0 ? (
+                  Object.entries(planLimits).map(([slug, val]) => (
+                    <Row key={slug} label={slug}>
+                      <span className="font-mono text-sm font-bold text-indigo-700 dark:text-indigo-300">
+                        {typeof val === "number" ? val.toLocaleString() : String(val)}
+                      </span>
+                    </Row>
+                  ))
+                ) : (
+                  <p className="text-xs text-gray-400">No limits in plan</p>
+                )}
+              </div>
+              <div className="rounded-lg border border-teal-100 bg-white p-3 dark:border-teal-900 dark:bg-gray-800">
+                <div className="mb-2 flex items-center gap-2">
+                  <p className="text-xs font-bold text-teal-700 dark:text-teal-400">Quotas</p>
+                  <TypePill type="quota" />
+                </div>
+                {Object.keys(planQuotas).length > 0 ? (
+                  Object.entries(planQuotas).map(([slug, val]) => (
+                    <Row key={slug} label={slug}>
+                      <span className="font-mono text-xs text-teal-700 dark:text-teal-300">
+                        {typeof val === "object" ? JSON.stringify(val) : String(val)}
+                      </span>
+                    </Row>
+                  ))
+                ) : (
+                  <p className="text-xs text-gray-400">No quotas in plan</p>
+                )}
+              </div>
+            </div>
+            {wsFeatureKeys.length > 0 && (
+              <div className="mt-3 rounded-lg border border-amber-100 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-900/20">
+                <p className="mb-1 text-xs font-bold text-amber-700 dark:text-amber-400">
+                  Workspace feature flags (currentWorkspace.features)
+                </p>
+                <div className="grid gap-1 sm:grid-cols-2 md:grid-cols-3">
+                  {wsFeatureKeys.map(k => (
+                    <Row key={k} label={k}>
+                      <StatusBadge value={wsFeatures[k] === true} trueLabel="Enabled" falseLabel="Disabled" />
+                    </Row>
+                  ))}
+                </div>
+              </div>
+            )}
+          </SectionCard>
+
+          {/* Plan group & versions */}
+          <SectionCard
+            title="Plan Group & Versions"
+            subtitle="usePlanGroup · usePlanGroupVersions — available plans for upgrade flow"
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border border-emerald-100 bg-white p-3 text-xs dark:border-emerald-900 dark:bg-gray-800">
+                <p className="mb-2 font-bold text-emerald-700 dark:text-emerald-400">usePlanGroup(workspaceId)</p>
+                <button
+                  onClick={() => refetchPlanGroup()}
+                  disabled={planGroupLoading || !workspaceId}
+                  className="mb-2 rounded bg-emerald-600 px-2 py-1 text-xs text-white hover:bg-emerald-700 disabled:opacity-50"
                 >
-                  <ResultBox ok={true}>Workspace role "{wsRole}" matched</ResultBox>
-                </WhenWorkspaceRoles>
-              ) : (
-                <p className="text-xs text-gray-400">No workspace role found</p>
-              )}
-            </SubSection>
-          </div>
-        </SectionCard>
+                  {planGroupLoading ? "Loading…" : "Fetch"}
+                </button>
+                {planGroupError && <p className="text-xs text-red-600">{planGroupError}</p>}
+                {planGroupData ? (
+                  <>
+                    <Row label="Group name">
+                      <span className="font-medium">{planGroupData.group?.name ?? "—"}</span>
+                    </Row>
+                    <Row label="Group version">
+                      <span className="font-mono text-xs">{planGroupData.groupVersion?._id ?? "—"}</span>
+                    </Row>
+                    <Row label="Plans">
+                      <span>{planGroupData.plans?.length ?? 0}</span>
+                    </Row>
+                  </>
+                ) : (
+                  !planGroupLoading && <p className="text-xs text-gray-400">Click to load.</p>
+                )}
+              </div>
+              <div className="rounded-lg border border-emerald-100 bg-white p-3 text-xs dark:border-emerald-900 dark:bg-gray-800">
+                <p className="mb-2 font-bold text-emerald-700 dark:text-emerald-400">
+                  usePlanGroupVersions(workspaceId)
+                </p>
+                <button
+                  onClick={() => refetchVersions()}
+                  disabled={versionsLoading || !workspaceId}
+                  className="mb-2 rounded bg-emerald-600 px-2 py-1 text-xs text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {versionsLoading ? "Loading…" : "Fetch"}
+                </button>
+                {versionsError && <p className="text-xs text-red-600">{versionsError}</p>}
+                {planGroupVersions ? (
+                  <>
+                    <Row label="Group">
+                      <span>{planGroupVersions.group?.name ?? "—"}</span>
+                    </Row>
+                    <Row label="Current version">
+                      <span className="font-mono text-xs">{planGroupVersions.currentVersion?._id ?? "—"}</span>
+                    </Row>
+                    <Row label="Available upgrades">
+                      <span>{planGroupVersions.availableVersions?.length ?? 0}</span>
+                    </Row>
+                    {(planGroupVersions.availableVersions ?? []).length > 0 && (
+                      <div className="mt-2 space-y-1">
+                        {(planGroupVersions.availableVersions as any[]).map((v: any) => (
+                          <div key={v._id} className="flex items-center justify-between">
+                            <span className="font-mono text-xs">{v._id}</span>
+                            <button
+                              onClick={() => setSelectedVersionId(v._id)}
+                              className={`rounded px-1.5 py-0.5 text-xs ${selectedVersionId === v._id ? "bg-emerald-600 text-white" : "border border-emerald-300 text-emerald-600 hover:bg-emerald-50"}`}
+                            >
+                              Select
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  !versionsLoading && <p className="text-xs text-gray-400">Click to load.</p>
+                )}
+              </div>
+            </div>
+          </SectionCard>
 
-        {/* ── SECTION 4: Trial Gates ──────────────────────────────────────── */}
-        <SectionCard
-          title="4. Trial Status Gates"
-          subtitle="useTrialStatus + WhenTrialing / WhenNotTrialing / WhenTrialEnding. Subscription actions handled by SDK modal."
+          {/* Checkout & change plan */}
+          <SectionCard
+            title="Checkout & Plan Change"
+            subtitle="useCreateCheckoutSession · useUpdateSubscription — upgrade flows"
+          >
+            <div className="mb-3">
+              <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                Plan version ID <span className="text-gray-400">(select above or paste)</span>
+              </label>
+              <input
+                type="text"
+                value={selectedVersionId}
+                onChange={e => setSelectedVersionId(e.target.value)}
+                placeholder="Select from plan group versions above"
+                className="w-full rounded border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border border-green-100 bg-white p-3 dark:border-green-900 dark:bg-gray-800">
+                <p className="mb-1 text-xs font-bold text-green-700 dark:text-green-400">
+                  useCreateCheckoutSession — new subscription
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={async () => {
+                      if (!selectedVersionId) return;
+                      setCheckoutResult(null);
+                      try {
+                        const r = await createCheckoutSession({
+                          planVersionId: selectedVersionId,
+                          successUrl: window.location.href,
+                          cancelUrl: window.location.href,
+                        });
+                        setCheckoutResult(r as unknown as Record<string, unknown>);
+                      } catch (e) {
+                        setCheckoutResult({ error: e instanceof Error ? e.message : String(e) });
+                      }
+                    }}
+                    disabled={checkoutLoading || !workspaceId || !selectedVersionId}
+                    className="flex-1 rounded bg-green-600 py-1.5 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-50"
+                  >
+                    {checkoutLoading ? "Creating…" : "Create Checkout Session"}
+                  </button>
+                  {checkoutResult && (
+                    <button
+                      onClick={() => setCheckoutResult(null)}
+                      className="rounded border border-green-300 px-2 text-xs text-green-700 hover:bg-green-50"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                {checkoutError && <p className="mt-1 text-xs text-red-600">{checkoutError}</p>}
+                {checkoutResult && (
+                  <pre className="mt-2 overflow-auto rounded bg-gray-50 p-2 text-xs dark:bg-gray-900">
+                    {JSON.stringify(checkoutResult, null, 2)}
+                  </pre>
+                )}
+              </div>
+              <div className="rounded-lg border border-amber-100 bg-white p-3 dark:border-amber-900 dark:bg-gray-800">
+                <p className="mb-1 text-xs font-bold text-amber-700 dark:text-amber-400">
+                  useUpdateSubscription — change plan
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={async () => {
+                      if (!selectedVersionId) return;
+                      setUpdateSubResult(null);
+                      try {
+                        const r = await updateSubscription(selectedVersionId, {
+                          successUrl: window.location.href,
+                          cancelUrl: window.location.href,
+                        });
+                        setUpdateSubResult(JSON.stringify(r, null, 2));
+                      } catch (e) {
+                        setUpdateSubResult(`Error: ${e instanceof Error ? e.message : String(e)}`);
+                      }
+                    }}
+                    disabled={updateSubLoading || !workspaceId || !selectedVersionId}
+                    className="flex-1 rounded bg-amber-600 py-1.5 text-xs font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+                  >
+                    {updateSubLoading ? "Updating…" : "Update Subscription"}
+                  </button>
+                  {updateSubResult && (
+                    <button
+                      onClick={() => setUpdateSubResult(null)}
+                      className="rounded border border-amber-300 px-2 text-xs text-amber-700 hover:bg-amber-50"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                {updateSubError && <p className="mt-1 text-xs text-red-600">{updateSubError}</p>}
+                {updateSubResult && (
+                  <pre className="mt-2 overflow-auto rounded bg-gray-50 p-2 text-xs dark:bg-gray-900">
+                    {updateSubResult}
+                  </pre>
+                )}
+              </div>
+            </div>
+          </SectionCard>
+
+          {/* Cancel / resume */}
+          <SectionCard title="Cancel & Resume Subscription" subtitle="useCancelSubscription · useResumeSubscription">
+            <div className="flex flex-wrap gap-3">
+              <button
+                onClick={async () => {
+                  if (!confirm("Cancel subscription at period end?")) return;
+                  setCancelResult(null);
+                  try {
+                    await cancelSubscription();
+                    setCancelResult("Scheduled for cancellation at period end.");
+                  } catch (e) {
+                    setCancelResult(`Error: ${e instanceof Error ? e.message : String(e)}`);
+                  }
+                }}
+                disabled={cancelLoading || !workspaceId}
+                className="rounded bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {cancelLoading ? "Canceling…" : "Cancel at Period End"}
+              </button>
+              <button
+                onClick={async () => {
+                  setResumeResult(null);
+                  try {
+                    await resumeSubscription();
+                    setResumeResult("Subscription resumed.");
+                  } catch (e) {
+                    setResumeResult(`Error: ${e instanceof Error ? e.message : String(e)}`);
+                  }
+                }}
+                disabled={resumeLoading || !workspaceId}
+                className="rounded bg-green-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
+              >
+                {resumeLoading ? "Resuming…" : "Resume Subscription"}
+              </button>
+            </div>
+            {cancelError && <p className="mt-2 text-xs text-red-600">{cancelError}</p>}
+            {resumeError && <p className="mt-2 text-xs text-red-600">{resumeError}</p>}
+            {(cancelResult || resumeResult) && (
+              <p className="mt-2 text-xs text-gray-700 dark:text-gray-300">{cancelResult || resumeResult}</p>
+            )}
+          </SectionCard>
+        </GroupCard>
+
+        {/* ══════════════════════════════════════════════════════════════════
+            GROUP 3 · TRIAL
+        ══════════════════════════════════════════════════════════════════ */}
+        <GroupCard
+          number={3}
+          title="Trial"
+          color="teal"
+          subtitle="useTrialStatus · WhenTrialing · WhenNotTrialing · WhenTrialEnding"
         >
-          <div className="grid gap-3 sm:grid-cols-4">
-            <div className="rounded-lg border border-teal-200 bg-teal-50 p-3 dark:border-teal-800 dark:bg-teal-900/20">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-teal-700 dark:text-teal-400">
-                useTrialStatus()
-              </p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-lg border border-teal-100 bg-white p-3 text-xs dark:border-teal-900 dark:bg-gray-800">
+              <p className="mb-2 font-bold text-teal-700 dark:text-teal-400">useTrialStatus()</p>
               <Row label="isTrialing">
                 <StatusBadge value={isTrialing} />
               </Row>
@@ -626,23 +1195,20 @@ export default function TestSubscriptionHocsPage() {
                 <StatusBadge value={isTrialEnding} />
               </Row>
               <Row label="daysRemaining">
-                <span className="font-mono text-xs">{daysRemaining ?? "—"}</span>
+                <span className="font-mono">{daysRemaining ?? "—"}</span>
               </Row>
             </div>
-
             <SubSection title="WhenTrialing" code="<WhenTrialing>">
               <WhenTrialing fallbackComponent={<ResultBox ok={false}>Not trialing</ResultBox>}>
                 <ResultBox ok={true}>On trial — {daysRemaining} days left</ResultBox>
               </WhenTrialing>
             </SubSection>
-
             <SubSection title="WhenNotTrialing" code="<WhenNotTrialing>">
               <WhenNotTrialing fallbackComponent={<ResultBox ok={false}>Currently trialing</ResultBox>}>
                 <ResultBox ok={true}>Paid / expired trial</ResultBox>
               </WhenNotTrialing>
             </SubSection>
-
-            <SubSection title="WhenTrialEnding (≤7 days)" code="<WhenTrialEnding daysThreshold={7}>">
+            <SubSection title="WhenTrialEnding ≤7 days" code="<WhenTrialEnding daysThreshold={7}>">
               <WhenTrialEnding
                 daysThreshold={7}
                 fallbackComponent={<ResultBox ok={true}>More than 7 days left</ResultBox>}
@@ -651,244 +1217,67 @@ export default function TestSubscriptionHocsPage() {
               </WhenTrialEnding>
             </SubSection>
           </div>
-        </SectionCard>
+        </GroupCard>
 
-        {/* ── SECTION 5: Our Custom UI Components ────────────────────────── */}
-        <SectionCard
-          title="5. App-Level Gate UI Components"
-          subtitle="SubscriptionStatusBanner, FeatureGate, FeatureButton, useFeatureGate — built on top of the SDK."
+        {/* ══════════════════════════════════════════════════════════════════
+            GROUP 4 · FEATURE FLAGS & LIMITS
+        ══════════════════════════════════════════════════════════════════ */}
+        <GroupCard
+          number={4}
+          title="Feature Flags & Limits"
+          color="purple"
+          subtitle="WhenWorkspaceFeature* · WhenUserFeature* · useFeatureGate · FeatureGate · FeatureButton · useLimitCheck"
         >
-          {/* 5.1 SubscriptionStatusBanner */}
-          <SubSection title="5.1 SubscriptionStatusBanner" code="<SubscriptionStatusBanner />">
-            <div className="overflow-hidden rounded border border-gray-200 dark:border-gray-600">
-              <div className="bg-gray-100 px-3 py-1 text-xs text-gray-400 dark:bg-gray-700 dark:text-gray-500">
-                Live preview — priority: past_due → canceled → trial ending ≤3 days → trialing
-              </div>
-              <SubscriptionStatusBanner />
-              <WhenSubscription
-                fallbackComponent={
-                  <div className="px-4 py-3 text-xs text-gray-400 dark:text-gray-500">
-                    No active subscription — no banner shown.
-                  </div>
-                }
-              >
-                <WhenTrialing fallbackComponent={null}>
-                  <div className="border-t px-4 py-2 text-xs text-gray-400 dark:border-gray-600 dark:text-gray-500">
-                    ↑ Trial banner active
-                  </div>
-                </WhenTrialing>
-              </WhenSubscription>
-            </div>
-          </SubSection>
-
-          {/* 5.2 FeatureGate — all real slugs */}
-          <h3 className="mb-3 mt-5 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-            5.2 FeatureGate — all real slugs
-          </h3>
-          <div className="mb-5 grid gap-3 sm:grid-cols-2">
-            {/* analytics — feature flag */}
-            <SubSection
-              title={`analytics  ·  state: ${stateAnalytics}`}
-              code={`<FeatureGate featureSlug="${FEATURE_ANALYTICS}">  // feature`}
-            >
-              <FeatureGate
-                featureSlug={FEATURE_ANALYTICS}
-                fallback={<UpgradeFallback slug="analytics" />}
-                loadingFallback={
-                  <div className="rounded bg-gray-100 p-2 text-xs text-gray-400 dark:bg-gray-700">Loading…</div>
-                }
-              >
-                <ResultBox ok={true}>
-                  ✅ <strong>analytics</strong> flag is ON — render analytics dashboard here
-                </ResultBox>
-              </FeatureGate>
-            </SubSection>
-
-            {/* analytics + additionalCondition role check */}
-            <SubSection
-              title="analytics + additionalCondition=false (viewer)"
-              code={`<FeatureGate featureSlug="${FEATURE_ANALYTICS}" additionalCondition={isEditor}>`}
-            >
-              <FeatureGate
-                featureSlug={FEATURE_ANALYTICS}
-                additionalCondition={false}
-                fallback={
-                  <div className="rounded border-l-4 border-yellow-400 bg-yellow-50 p-3 text-sm dark:bg-yellow-900/20">
-                    <p className="font-semibold text-yellow-800 dark:text-yellow-200">
-                      🔒 Feature on — but role check failed (viewer has no write access)
-                    </p>
-                  </div>
-                }
-              >
-                <ResultBox ok={true}>Editor/Admin — write access</ResultBox>
-              </FeatureGate>
-            </SubSection>
-
-            {/* max-test — hard limit */}
-            <SubSection
-              title={`max-test  ·  state: ${stateMaxTest}`}
-              code={`<FeatureGate featureSlug="${LIMIT_MAX_TEST}">  // limit (cap=24)`}
-            >
-              <FeatureGate
-                featureSlug={LIMIT_MAX_TEST}
-                fallback={<LimitFallback slug="max-test" reason="24 test limit reached, cannot create more" />}
-                loadingFallback={
-                  <div className="rounded bg-gray-100 p-2 text-xs text-gray-400 dark:bg-gray-700">Loading…</div>
-                }
-              >
-                <ResultBox ok={true}>
-                  ✅ <strong>max-test</strong> under limit (cap: 24) — test creation allowed
-                </ResultBox>
-              </FeatureGate>
-            </SubSection>
-
-            {/* max-users — hard limit */}
-            <SubSection
-              title={`max-users  ·  state: ${stateMaxUsers}`}
-              code={`<FeatureGate featureSlug="${LIMIT_MAX_USERS}">  // limit (cap=10)`}
-            >
-              <FeatureGate
-                featureSlug={LIMIT_MAX_USERS}
-                fallback={<LimitFallback slug="max-users" reason="10 member limit reached, cannot invite more" />}
-                loadingFallback={
-                  <div className="rounded bg-gray-100 p-2 text-xs text-gray-400 dark:bg-gray-700">Loading…</div>
-                }
-              >
-                <ResultBox ok={true}>
-                  ✅ <strong>max-users</strong> under limit (cap: 10) — member invite allowed
-                </ResultBox>
-              </FeatureGate>
-            </SubSection>
-
-            {/* videos — quota */}
-            <SubSection
-              title={`videos  ·  state: ${stateVideos}`}
-              code={`<FeatureGate featureSlug="${QUOTA_VIDEOS}" quotaSlug="${QUOTA_VIDEOS}">  // quota`}
-            >
-              <FeatureGate
-                featureSlug={QUOTA_VIDEOS}
-                quotaSlug={QUOTA_VIDEOS}
-                fallback={
-                  <div className="rounded border-l-4 border-orange-400 bg-orange-50 p-3 text-sm dark:bg-orange-900/20">
-                    <p className="font-semibold text-orange-800 dark:text-orange-200">
-                      ⚡ <strong>videos</strong> quota exhausted (2/month included). Overage: $2 per 100 videos.
-                    </p>
-                  </div>
-                }
-                loadingFallback={
-                  <div className="rounded bg-gray-100 p-2 text-xs text-gray-400 dark:bg-gray-700">Loading…</div>
-                }
-              >
-                <ResultBox ok={true}>
-                  ✅ <strong>videos</strong> quota OK — video upload allowed (2/month included, then $2/100)
-                </ResultBox>
-              </FeatureGate>
-            </SubSection>
-
-            {/* not in plan */}
-            <SubSection
-              title={`enterprise-sso  ·  state: ${stateNotInPlan}`}
-              code={`<FeatureGate featureSlug="${NOT_IN_PLAN}">  // not in plan`}
-            >
-              <FeatureGate featureSlug={NOT_IN_PLAN} fallback={<UpgradeFallback slug="enterprise-sso" />}>
-                <ResultBox ok={true}>enterprise-sso accessible (unexpected)</ResultBox>
-              </FeatureGate>
-            </SubSection>
-          </div>
-
-          {/* 5.3 FeatureButton */}
-          <SubSection
-            title="5.3 FeatureButton — all gate states side by side"
-            code="<FeatureButton featureSlug={...} onExecute={...}>"
+          {/* Workspace & user feature HOCs */}
+          <SectionCard
+            title="Workspace & User Feature Conditionals"
+            subtitle="WhenWorkspaceFeatureEnabled/Disabled · WhenUserFeatureEnabled/Disabled"
           >
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {/* OK — feature */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-1">
-                  <p className="text-xs font-semibold uppercase text-gray-500">OK</p>
-                  <TypePill type="feature" />
-                </div>
-                <FeatureButton
-                  featureSlug={FEATURE_ANALYTICS}
-                  featureName="Analytics"
-                  onExecute={() => alert("✅ analytics — action executed")}
-                  variant="default"
-                  size="sm"
-                >
-                  View Analytics
-                </FeatureButton>
-                <p className="text-xs text-gray-400">No icon. Executes immediately.</p>
-              </div>
-
-              {/* OK — quota */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-1">
-                  <p className="text-xs font-semibold uppercase text-gray-500">OK / EXHAUSTED</p>
-                  <TypePill type="quota" />
-                </div>
-                <FeatureButton
-                  featureSlug={QUOTA_VIDEOS}
-                  quotaSlug={QUOTA_VIDEOS}
-                  featureName="Videos"
-                  onExecute={() => alert("✅ videos quota OK — upload executed")}
-                  variant="default"
-                  size="sm"
-                >
-                  Upload Video
-                </FeatureButton>
-                <p className="text-xs text-gray-400">Zap icon if quota exhausted → opens upgrade dialog.</p>
-              </div>
-
-              {/* NOT_INCLUDED */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-1">
-                  <p className="text-xs font-semibold uppercase text-gray-500">NOT_INCLUDED</p>
-                  <TypePill type="none" />
-                </div>
-                <FeatureButton
-                  featureSlug={NOT_IN_PLAN}
-                  featureName="Enterprise SSO"
-                  onExecute={() => alert("executed")}
-                  variant="outline"
-                  size="sm"
-                  denialDescription="Enterprise SSO lets your team log in via Okta, Azure AD, or Google Workspace. Available on Enterprise plans."
-                >
-                  Configure SSO
-                </FeatureButton>
-                <p className="text-xs text-gray-400">Crown icon + tooltip. Click → FeatureAccessDeniedDialog.</p>
-              </div>
-
-              {/* NOT_PERMITTED */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-1">
-                  <p className="text-xs font-semibold uppercase text-gray-500">NOT_PERMITTED</p>
-                </div>
-                <FeatureButton
-                  featureSlug={FEATURE_ANALYTICS}
-                  featureName="Analytics Export"
-                  hasPermission={false}
-                  onExecute={() => alert("executed")}
-                  variant="outline"
-                  size="sm"
-                >
-                  Export Data
-                </FeatureButton>
-                <p className="text-xs text-gray-400">Lock icon. Disabled. Tooltip: contact workspace admin.</p>
-              </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <SubSection
+                title={`WhenWorkspaceFeatureEnabled "${FEATURE_ANALYTICS}"`}
+                code={`<WhenWorkspaceFeatureEnabled slug="${FEATURE_ANALYTICS}">`}
+              >
+                <WhenWorkspaceFeatureEnabled slug={FEATURE_ANALYTICS}>
+                  <ResultBox ok={true}>analytics enabled on workspace</ResultBox>
+                </WhenWorkspaceFeatureEnabled>
+              </SubSection>
+              <SubSection
+                title="WhenWorkspaceFeatureDisabled (disabled slug)"
+                code='<WhenWorkspaceFeatureDisabled slug="...">'
+              >
+                {disabledWsFeatures.length > 0 && disabledWsFeatures[0] ? (
+                  <WhenWorkspaceFeatureDisabled slug={disabledWsFeatures[0]}>
+                    <ResultBox ok={false}>"{disabledWsFeatures[0]}" is disabled</ResultBox>
+                  </WhenWorkspaceFeatureDisabled>
+                ) : (
+                  <p className="text-xs text-gray-400">All workspace features enabled</p>
+                )}
+              </SubSection>
+              <SubSection
+                title={`WhenUserFeatureEnabled "${FEATURE_ANALYTICS}"`}
+                code={`<WhenUserFeatureEnabled slug="${FEATURE_ANALYTICS}">`}
+              >
+                <WhenUserFeatureEnabled slug={FEATURE_ANALYTICS}>
+                  <ResultBox ok={true}>User-level "{FEATURE_ANALYTICS}" enabled</ResultBox>
+                </WhenUserFeatureEnabled>
+              </SubSection>
+              <SubSection
+                title={`WhenUserFeatureDisabled "${FEATURE_ANALYTICS}"`}
+                code={`<WhenUserFeatureDisabled slug="${FEATURE_ANALYTICS}">`}
+              >
+                <WhenUserFeatureDisabled slug={FEATURE_ANALYTICS}>
+                  <ResultBox ok={false}>User-level "{FEATURE_ANALYTICS}" disabled</ResultBox>
+                </WhenUserFeatureDisabled>
+                <WhenUserFeatureEnabled slug={FEATURE_ANALYTICS}>
+                  <ResultBox ok={true}>Feature enabled (WhenUserFeatureDisabled hidden)</ResultBox>
+                </WhenUserFeatureEnabled>
+              </SubSection>
             </div>
+          </SectionCard>
 
-            <div className="mt-4 rounded bg-gray-50 p-3 text-xs text-gray-500 dark:bg-gray-900 dark:text-gray-400">
-              <strong>FeatureAccessDeniedDialog</strong> — Crown (NOT_INCLUDED) → upgrade CTA · Zap (EXHAUSTED) →
-              increase quota · Lock (NOT_PERMITTED) → contact admin. Registered in <code>dialogs/setup.ts</code>, opened
-              via <code>useAppDialogManager</code>.
-            </div>
-          </SubSection>
-
-          {/* 5.4 useFeatureGate raw */}
-          <SubSection
-            title="5.4 useFeatureGate — raw state for every real slug"
-            code="const { state } = useFeatureGate(slug, options?)"
-          >
+          {/* useFeatureGate states */}
+          <SectionCard title="useFeatureGate — Live Gate States" subtitle="Feature state for every real slug">
             <div className="grid gap-2 sm:grid-cols-3 md:grid-cols-5">
               {[
                 { slug: FEATURE_ANALYTICS, state: stateAnalytics, type: "feature" as const },
@@ -899,415 +1288,903 @@ export default function TestSubscriptionHocsPage() {
               ].map(({ slug, state, type }) => (
                 <div
                   key={slug}
-                  className="rounded border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900"
+                  className="rounded-lg border border-gray-100 bg-white p-2 text-center dark:border-gray-700 dark:bg-gray-800"
                 >
-                  <p className="mb-1 font-mono text-xs text-gray-600 dark:text-gray-400">{slug}</p>
-                  <TypePill type={type} />
-                  <div className="mt-2">
-                    <GateBadge state={state} />
+                  <div className="mb-1.5 flex items-center justify-center gap-1">
+                    <code className="text-xs font-medium">{slug}</code>
+                    <TypePill type={type} />
+                  </div>
+                  <GateBadge state={state} />
+                </div>
+              ))}
+            </div>
+          </SectionCard>
+
+          {/* FeatureGate + FeatureButton */}
+          <SectionCard
+            title="FeatureGate & FeatureButton Components"
+            subtitle="App-level gate components built on useFeatureGate"
+          >
+            <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <SubSection
+                title={`analytics · ${stateAnalytics}`}
+                code={`<FeatureGate featureSlug="${FEATURE_ANALYTICS}">`}
+              >
+                <FeatureGate
+                  featureSlug={FEATURE_ANALYTICS}
+                  fallback={<UpgradeFallback slug="analytics" />}
+                  loadingFallback={<p className="text-xs text-gray-400">Loading…</p>}
+                >
+                  <ResultBox ok={true}>analytics ON</ResultBox>
+                </FeatureGate>
+              </SubSection>
+              <SubSection
+                title={`videos quota · ${stateVideos}`}
+                code={`<FeatureGate featureSlug="${QUOTA_VIDEOS}" quotaSlug="${QUOTA_VIDEOS}">`}
+              >
+                <FeatureGate
+                  featureSlug={QUOTA_VIDEOS}
+                  quotaSlug={QUOTA_VIDEOS}
+                  fallback={<UpgradeFallback slug="videos" />}
+                  loadingFallback={<p className="text-xs text-gray-400">Loading…</p>}
+                >
+                  <ResultBox ok={true}>videos quota OK</ResultBox>
+                </FeatureGate>
+              </SubSection>
+              <SubSection
+                title={`enterprise-sso · ${stateNotInPlan}`}
+                code={`<FeatureGate featureSlug="${NOT_IN_PLAN}">`}
+              >
+                <FeatureGate featureSlug={NOT_IN_PLAN} fallback={<UpgradeFallback slug="enterprise-sso" />}>
+                  <ResultBox ok={true}>enterprise-sso accessible (unexpected)</ResultBox>
+                </FeatureGate>
+              </SubSection>
+              <SubSection
+                title={`max-test limit · ${stateMaxTest}`}
+                code={`<FeatureGate featureSlug="${LIMIT_MAX_TEST}">`}
+              >
+                <FeatureGate
+                  featureSlug={LIMIT_MAX_TEST}
+                  fallback={<LimitFallback slug="max-test" reason="24 tests reached" />}
+                  loadingFallback={<p className="text-xs text-gray-400">Loading…</p>}
+                >
+                  <ResultBox ok={true}>max-test under limit (cap: 24)</ResultBox>
+                </FeatureGate>
+              </SubSection>
+              <SubSection
+                title="analytics + additionalCondition=false"
+                code={`<FeatureGate featureSlug="${FEATURE_ANALYTICS}" additionalCondition={false}>`}
+              >
+                <FeatureGate
+                  featureSlug={FEATURE_ANALYTICS}
+                  additionalCondition={false}
+                  fallback={
+                    <div className="rounded border-l-4 border-yellow-400 bg-yellow-50 p-3 text-sm dark:bg-yellow-900/20">
+                      <p className="font-semibold text-yellow-800 dark:text-yellow-200">Role check failed (viewer)</p>
+                    </div>
+                  }
+                >
+                  <ResultBox ok={true}>Feature on + role check passed</ResultBox>
+                </FeatureGate>
+              </SubSection>
+            </div>
+            <div className="rounded-lg border border-purple-100 bg-white p-3 dark:border-purple-900 dark:bg-gray-800">
+              <p className="mb-3 text-xs font-bold text-purple-700 dark:text-purple-400">
+                FeatureButton — all gate states
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold text-gray-500">
+                    OK <TypePill type="feature" />
+                  </p>
+                  <FeatureButton
+                    featureSlug={FEATURE_ANALYTICS}
+                    featureName="Analytics"
+                    onExecute={() => alert("analytics executed")}
+                    variant="default"
+                    size="sm"
+                  >
+                    View Analytics
+                  </FeatureButton>
+                  <p className="text-xs text-gray-400">Executes immediately.</p>
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold text-gray-500">
+                    OK / EXHAUSTED <TypePill type="quota" />
+                  </p>
+                  <FeatureButton
+                    featureSlug={QUOTA_VIDEOS}
+                    quotaSlug={QUOTA_VIDEOS}
+                    featureName="Videos"
+                    onExecute={() => alert("videos executed")}
+                    variant="default"
+                    size="sm"
+                  >
+                    Upload Video
+                  </FeatureButton>
+                  <p className="text-xs text-gray-400">Zap icon if exhausted.</p>
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold text-gray-500">NOT_INCLUDED</p>
+                  <FeatureButton
+                    featureSlug={NOT_IN_PLAN}
+                    featureName="Enterprise SSO"
+                    onExecute={() => {}}
+                    variant="outline"
+                    size="sm"
+                    denialDescription="Enterprise SSO — available on Enterprise plans."
+                  >
+                    Configure SSO
+                  </FeatureButton>
+                  <p className="text-xs text-gray-400">Crown icon → upgrade dialog.</p>
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold text-gray-500">NOT_PERMITTED</p>
+                  <FeatureButton
+                    featureSlug={FEATURE_ANALYTICS}
+                    featureName="Analytics Export"
+                    hasPermission={false}
+                    onExecute={() => {}}
+                    variant="outline"
+                    size="sm"
+                  >
+                    Export Data
+                  </FeatureButton>
+                  <p className="text-xs text-gray-400">Lock icon — role blocked.</p>
+                </div>
+              </div>
+            </div>
+          </SectionCard>
+
+          {/* useLimitCheck */}
+          <SectionCard
+            title="useLimitCheck — Hard Cap Simulation"
+            subtitle="isAtLimit(count) · remaining(count) — slide the count to test the limit"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[
+                {
+                  slug: LIMIT_MAX_TEST,
+                  label: "max-test",
+                  limit: limitMaxTest,
+                  isAtLimit: isAtLimitTest,
+                  remaining: remainingTest,
+                  simCount: simulatedTestCount,
+                  setSimCount: setSimulatedTestCount,
+                },
+                {
+                  slug: LIMIT_MAX_USERS,
+                  label: "max-users",
+                  limit: limitMaxUsers,
+                  isAtLimit: isAtLimitUsers,
+                  remaining: remainingUsers,
+                  simCount: simulatedUserCount,
+                  setSimCount: setSimulatedUserCount,
+                },
+              ].map(({ slug, label, limit, isAtLimit, remaining, simCount, setSimCount }) => (
+                <div
+                  key={slug}
+                  className="rounded-lg border border-purple-100 bg-white p-3 dark:border-purple-900 dark:bg-gray-800"
+                >
+                  <p className="mb-2 text-xs font-bold text-purple-700 dark:text-purple-400">
+                    useLimitCheck("{label}")
+                  </p>
+                  <Row label="limit">
+                    <span className="font-mono font-bold">{limit === null ? "∞" : limit}</span>
+                  </Row>
+                  <Row label="isAtLimit(count)">
+                    <StatusBadge value={isAtLimit(simCount)} trueLabel="AT LIMIT" falseLabel="OK" />
+                  </Row>
+                  <Row label="remaining(count)">
+                    <span className="font-mono">{remaining(simCount) === Infinity ? "∞" : remaining(simCount)}</span>
+                  </Row>
+                  {limit !== null && limit > 0 && (
+                    <div className="my-2">
+                      <div className="h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-600">
+                        <div
+                          className={`h-full rounded-full transition-all ${isAtLimit(simCount) ? "bg-red-500" : "bg-purple-500"}`}
+                          style={{ width: `${Math.min(100, (simCount / limit) * 100)}%` }}
+                        />
+                      </div>
+                      <p className="mt-0.5 text-xs text-gray-400">
+                        {simCount} / {limit}
+                      </p>
+                    </div>
+                  )}
+                  <div className="mt-2 flex items-center gap-2">
+                    <label className="text-xs text-gray-500">Simulate count:</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={(limit ?? 50) + 5}
+                      value={simCount}
+                      onChange={e => setSimCount(Number(e.target.value))}
+                      className="w-20 rounded border border-purple-200 bg-white px-2 py-0.5 text-sm dark:border-purple-700 dark:bg-gray-700"
+                    />
                   </div>
                 </div>
               ))}
             </div>
-            <pre className="mt-3 overflow-x-auto rounded bg-gray-100 p-3 text-xs text-gray-700 dark:bg-gray-900 dark:text-gray-300">
-              {`// Feature flag
-const { state } = useFeatureGate("analytics");
+          </SectionCard>
+        </GroupCard>
 
-// Hard limit (no quotaSlug — SDK checks count vs cap)
-const { state } = useFeatureGate("max-test");
-const { state } = useFeatureGate("max-users");
-
-// Quota (pass quotaSlug — SDK checks consumed vs included)
-const { state } = useFeatureGate("videos", { quotaSlug: "videos" });
-
-// States
-FEATURE_STATES.OK           → allow action
-FEATURE_STATES.EXHAUSTED    → quota used up (QUOTA only) → read-only or overage prompt
-FEATURE_STATES.NOT_INCLUDED → not in plan → upgrade CTA
-FEATURE_STATES.NOT_PERMITTED → no role permission → contact admin
-FEATURE_STATES.LOADING      → subscription data loading`}
-            </pre>
-          </SubSection>
-        </SectionCard>
-
-        {/* ── SECTION 6: Usage Tracking (Quotas only) ─────────────────────── */}
-        <SectionCard
-          title="6. Usage Tracking — Quotas only"
-          subtitle="Record and check usage for videos quota. Limits (max-test, max-users) are hard caps — SDK enforces them at gate time, no usage recording needed."
+        {/* ══════════════════════════════════════════════════════════════════
+            GROUP 5 · QUOTA USAGE
+        ══════════════════════════════════════════════════════════════════ */}
+        <GroupCard
+          number={5}
+          title="Quota Usage"
+          color="orange"
+          subtitle="WhenQuota* conditionals · useQuotaUsageContext · server-proxy hooks (useServer*) · direct SDK hooks"
         >
-          {!workspaceId && (
-            <div className="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
-              ⚠ No workspace selected — hooks paused until workspaceId is available.
-            </div>
-          )}
-
-          <div className="mb-4 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm dark:border-indigo-800 dark:bg-indigo-900/20">
-            <p className="font-semibold text-indigo-800 dark:text-indigo-200">Which slugs apply here?</p>
-            <ul className="mt-1 space-y-1 text-xs text-indigo-700 dark:text-indigo-300">
-              <li>
-                ✅ <strong>videos</strong> (quota) — record each video upload; SDK tracks consumed vs included (2/month)
-              </li>
-              <li>
-                ❌ <strong>max-test</strong> (limit) — hard cap, SDK enforces at gate time; do not call{" "}
-                <code>record()</code>
-              </li>
-              <li>
-                ❌ <strong>max-users</strong> (limit) — same as above; enforce via FeatureGate, not usage API
-              </li>
-            </ul>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-3">
-            {/* Record */}
-            <div className="rounded-lg border border-purple-200 bg-purple-50 p-4 dark:border-purple-800 dark:bg-purple-900/20">
-              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-purple-700 dark:text-purple-400">
-                1. Record Usage
-              </p>
-              <p className="mb-3 text-xs text-purple-600 dark:text-purple-300">POST /api/saas/usage/record</p>
-              <div className="mb-3 space-y-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-purple-800 dark:text-purple-300">
-                    Quota slug
-                  </label>
-                  <select
-                    value={QUOTA_VIDEOS}
-                    disabled
-                    className="w-full rounded border border-purple-300 bg-white px-2 py-1 text-sm dark:border-purple-600 dark:bg-gray-700 dark:text-gray-100"
-                  >
-                    <option value={QUOTA_VIDEOS}>videos (quota)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-purple-800 dark:text-purple-300">
-                    Quantity
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={recordQty}
-                    onChange={e => setRecordQty(Number(e.target.value))}
-                    className="w-full rounded border border-purple-300 bg-white px-2 py-1 text-sm dark:border-purple-600 dark:bg-gray-700 dark:text-gray-100"
-                  />
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={() =>
-                    workspaceId &&
-                    record({ workspaceId, quotaSlug: QUOTA_VIDEOS, quantity: recordQty, source: "test-page" })
-                  }
-                  disabled={recLoading || !workspaceId}
-                  className="flex-1 rounded bg-purple-600 py-1.5 text-sm font-medium text-white hover:bg-purple-700 disabled:opacity-50"
+          {/* WhenQuota* */}
+          <SectionCard
+            title="Quota Conditional Renders"
+            subtitle="WhenQuotaAvailable · WhenQuotaExhausted · WhenQuotaOverage · WhenQuotaThreshold — read from QuotaUsageContextProvider"
+          >
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <SubSection title="WhenQuotaAvailable" code={`<WhenQuotaAvailable slug="${QUOTA_VIDEOS}">`}>
+                <WhenQuotaAvailable
+                  slug={QUOTA_VIDEOS}
+                  fallbackComponent={<ResultBox ok={false}>Quota exhausted</ResultBox>}
+                  loadingComponent={<p className="text-xs text-gray-400">Loading…</p>}
                 >
-                  {recLoading ? "Recording…" : "Record"}
-                </button>
-                {recData && (
-                  <button
-                    onClick={resetRec}
-                    className="rounded border border-purple-300 px-2 py-1.5 text-xs text-purple-700 hover:bg-purple-100 dark:text-purple-300"
+                  <ResultBox ok={true}>Quota available</ResultBox>
+                </WhenQuotaAvailable>
+              </SubSection>
+              <SubSection title="WhenQuotaExhausted" code={`<WhenQuotaExhausted slug="${QUOTA_VIDEOS}">`}>
+                <WhenQuotaExhausted
+                  slug={QUOTA_VIDEOS}
+                  fallbackComponent={<ResultBox ok={true}>Not exhausted yet</ResultBox>}
+                >
+                  <ResultBox ok={false}>Quota exhausted</ResultBox>
+                </WhenQuotaExhausted>
+              </SubSection>
+              <SubSection title="WhenQuotaOverage" code={`<WhenQuotaOverage slug="${QUOTA_VIDEOS}">`}>
+                <WhenQuotaOverage slug={QUOTA_VIDEOS} fallbackComponent={<ResultBox ok={true}>No overage</ResultBox>}>
+                  <ResultBox ok={false}>In overage</ResultBox>
+                </WhenQuotaOverage>
+              </SubSection>
+              <SubSection
+                title="WhenQuotaThreshold 50%"
+                code={`<WhenQuotaThreshold slug="${QUOTA_VIDEOS}" threshold={50}>`}
+              >
+                <WhenQuotaThreshold
+                  slug={QUOTA_VIDEOS}
+                  threshold={50}
+                  fallbackComponent={<ResultBox ok={true}>Below 50%</ResultBox>}
+                >
+                  <ResultBox ok={false}>Above 50% used</ResultBox>
+                </WhenQuotaThreshold>
+              </SubSection>
+            </div>
+          </SectionCard>
+
+          {/* useQuotaUsageContext */}
+          <SectionCard
+            title="useQuotaUsageContext — Raw Context"
+            subtitle="All quota statuses the context provider holds"
+          >
+            <div className="mb-3 flex items-center gap-3">
+              <Row label="Loading">
+                <StatusBadge value={ctxQuotasLoading} trueLabel="Yes" falseLabel="No" />
+              </Row>
+              <button
+                onClick={() => refetchCtxQuotas()}
+                disabled={ctxQuotasLoading}
+                className="rounded bg-orange-600 px-3 py-1 text-xs font-medium text-white hover:bg-orange-700 disabled:opacity-50"
+              >
+                Refetch
+              </button>
+            </div>
+            {ctxQuotasError && <p className="mb-2 text-xs text-red-600">{ctxQuotasError}</p>}
+            {!ctxQuotas || Object.keys(ctxQuotas).length === 0 ? (
+              <p className="text-xs text-gray-400">No quota data in context yet. Record some usage first.</p>
+            ) : (
+              <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+                {Object.entries(ctxQuotas).map(([slug, q]) => (
+                  <div
+                    key={slug}
+                    className="rounded-lg border border-orange-100 bg-white p-2 text-xs dark:border-orange-900 dark:bg-gray-800"
                   >
-                    Clear
+                    <p className="mb-1 font-mono font-semibold text-orange-700 dark:text-orange-300">{slug}</p>
+                    <Row label="consumed / included">
+                      <span>
+                        {q.consumed} / {q.included}
+                      </span>
+                    </Row>
+                    <Row label="available">
+                      <span className={q.available <= 0 ? "font-bold text-red-600" : "text-green-600"}>
+                        {q.available}
+                      </span>
+                    </Row>
+                    <Row label="overage">
+                      <StatusBadge value={q.hasOverage} />
+                    </Row>
+                    {q.included > 0 && (
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-200">
+                        <div
+                          className={`h-full rounded-full ${q.available <= 0 ? "bg-red-500" : "bg-orange-500"}`}
+                          style={{ width: `${Math.min(100, (q.consumed / q.included) * 100)}%` }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </SectionCard>
+
+          {/* Server proxy hooks */}
+          <SectionCard
+            title="Server-Proxy Quota Hooks (useServer*)"
+            subtitle="Calls your app's /api/saas/usage/* routes — session-safe, HttpOnly cookie. Use these in production."
+          >
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+              {/* record */}
+              <div className="rounded-lg border border-orange-100 bg-white p-3 text-xs dark:border-orange-900 dark:bg-gray-800">
+                <p className="mb-1 font-bold text-orange-700 dark:text-orange-400">useServerRecordUsage</p>
+                <p className="mb-2 text-gray-400">POST /api/saas/usage/record</p>
+                <input
+                  type="number"
+                  min={1}
+                  value={recordQty}
+                  onChange={e => setRecordQty(Number(e.target.value))}
+                  className="mb-2 w-full rounded border border-orange-200 bg-white px-2 py-1 text-sm dark:border-orange-700 dark:bg-gray-700"
+                />
+                <div className="flex gap-1">
+                  <button
+                    onClick={() =>
+                      workspaceId &&
+                      record({ workspaceId, quotaSlug: QUOTA_VIDEOS, quantity: recordQty, source: "test-page" })
+                    }
+                    disabled={recLoading || !workspaceId}
+                    className="flex-1 rounded bg-orange-600 py-1 text-xs font-medium text-white hover:bg-orange-700 disabled:opacity-50"
+                  >
+                    {recLoading ? "…" : "Record"}
                   </button>
+                  {recData && (
+                    <button
+                      onClick={resetRec}
+                      className="rounded border border-orange-300 px-1.5 text-xs text-orange-700 hover:bg-orange-50"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+                {recError && <p className="mt-1 text-red-600">{recError}</p>}
+                {recData && (
+                  <pre
+                    className={`mt-1 overflow-auto rounded p-1.5 text-xs ${recData.success ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"}`}
+                  >
+                    {JSON.stringify(recData, null, 2)}
+                  </pre>
                 )}
               </div>
-              {recError && <p className="mt-2 text-xs text-red-600">{recError}</p>}
-              {recData && (
-                <pre
-                  className={`mt-2 overflow-auto rounded p-2 text-xs ${recData.success ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300" : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"}`}
+              {/* status */}
+              <div className="rounded-lg border border-orange-100 bg-white p-3 text-xs dark:border-orange-900 dark:bg-gray-800">
+                <p className="mb-1 font-bold text-orange-700 dark:text-orange-400">useServerQuotaStatus</p>
+                <p className="mb-2 text-gray-400">GET /api/saas/usage/status</p>
+                <button
+                  onClick={refetchStatus}
+                  disabled={statusLoading || !workspaceId}
+                  className="w-full rounded bg-orange-600 py-1 text-xs font-medium text-white hover:bg-orange-700 disabled:opacity-50"
                 >
-                  {JSON.stringify(recData, null, 2)}
-                </pre>
-              )}
-            </div>
-
-            {/* Quota Status */}
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
-              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-blue-700 dark:text-blue-400">
-                2. Quota Status
-              </p>
-              <p className="mb-3 text-xs text-blue-600 dark:text-blue-300">GET /api/saas/usage/status</p>
-              <div className="mb-3">
-                <label className="mb-1 block text-xs font-medium text-blue-800 dark:text-blue-300">Quota slug</label>
-                <select
-                  value={statusSlug}
-                  onChange={e => setStatusSlug(e.target.value)}
-                  className="w-full rounded border border-blue-300 bg-white px-2 py-1 text-sm dark:border-blue-600 dark:bg-gray-700 dark:text-gray-100"
-                >
-                  <option value={QUOTA_VIDEOS}>videos (quota)</option>
-                </select>
-              </div>
-              <button
-                onClick={refetchStatus}
-                disabled={statusLoading || !workspaceId}
-                className="w-full rounded bg-blue-600 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-              >
-                {statusLoading ? "Fetching…" : "Fetch Status"}
-              </button>
-              {statusError && <p className="mt-2 text-xs text-red-600">{statusError}</p>}
-              {quotaStatus && (
-                <div className="mt-3 space-y-1 rounded bg-white p-3 text-xs dark:bg-gray-700">
-                  <Row label="Slug">
-                    <span className="font-mono font-medium">{quotaStatus.quotaSlug}</span>
-                  </Row>
-                  <Row label="Consumed">
-                    <span className="font-medium">{quotaStatus.consumed}</span>
-                  </Row>
-                  <Row label="Included">
-                    <span className="font-medium">{quotaStatus.included}</span>
-                  </Row>
-                  <Row label="Available">
-                    <span className="font-medium">{quotaStatus.available}</span>
-                  </Row>
-                  <Row label="Overage">
-                    <span className={`font-medium ${quotaStatus.hasOverage ? "text-red-600" : "text-green-600"}`}>
-                      {quotaStatus.hasOverage ? `Yes (+${quotaStatus.overage})` : "No"}
-                    </span>
-                  </Row>
-                  {quotaStatus.included > 0 && (
-                    <div className="mt-2">
-                      <div className="mb-1 flex justify-between text-gray-400">
-                        <span>Usage</span>
-                        <span>{Math.round((quotaStatus.consumed / quotaStatus.included) * 100)}%</span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-600">
+                  {statusLoading ? "…" : "Fetch"}
+                </button>
+                {statusError && <p className="mt-1 text-red-600">{statusError}</p>}
+                {quotaStatus && (
+                  <div className="mt-2 space-y-0.5">
+                    <Row label="consumed">
+                      <span>{quotaStatus.consumed}</span>
+                    </Row>
+                    <Row label="included">
+                      <span>{quotaStatus.included}</span>
+                    </Row>
+                    <Row label="available">
+                      <span className={quotaStatus.available <= 0 ? "font-bold text-red-600" : ""}>
+                        {quotaStatus.available}
+                      </span>
+                    </Row>
+                    {quotaStatus.included > 0 && (
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-200">
                         <div
-                          className={`h-full rounded-full ${quotaStatus.available <= 0 ? "bg-red-500" : quotaStatus.hasOverage ? "bg-orange-500" : "bg-blue-500"}`}
+                          className={`h-full rounded-full ${quotaStatus.available <= 0 ? "bg-red-500" : "bg-orange-500"}`}
                           style={{ width: `${Math.min(100, (quotaStatus.consumed / quotaStatus.included) * 100)}%` }}
                         />
                       </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* All Quotas */}
-            <div className="rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-900/20">
-              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-green-700 dark:text-green-400">
-                3. All Quotas
-              </p>
-              <p className="mb-3 text-xs text-green-600 dark:text-green-300">GET /api/saas/usage/all</p>
-              <button
-                onClick={refetchAll}
-                disabled={allLoading || !workspaceId}
-                className="w-full rounded bg-green-600 py-1.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
-              >
-                {allLoading ? "Fetching…" : "Fetch All"}
-              </button>
-              {allError && <p className="mt-2 text-xs text-red-600">{allError}</p>}
-              {allQuotas && (
-                <div className="mt-3 space-y-2">
-                  {Object.keys(allQuotas).length === 0 ? (
-                    <p className="text-xs text-gray-400">No quota usage recorded yet.</p>
-                  ) : (
-                    Object.entries(allQuotas).map(([slug, quota]) => (
-                      <div key={slug} className="rounded bg-white p-2 text-xs dark:bg-gray-700">
-                        <div className="mb-1 flex items-center justify-between">
+                    )}
+                  </div>
+                )}
+              </div>
+              {/* all quotas */}
+              <div className="rounded-lg border border-orange-100 bg-white p-3 text-xs dark:border-orange-900 dark:bg-gray-800">
+                <p className="mb-1 font-bold text-orange-700 dark:text-orange-400">useServerAllQuotas</p>
+                <p className="mb-2 text-gray-400">GET /api/saas/usage/all</p>
+                <button
+                  onClick={refetchAll}
+                  disabled={allLoading || !workspaceId}
+                  className="w-full rounded bg-orange-600 py-1 text-xs font-medium text-white hover:bg-orange-700 disabled:opacity-50"
+                >
+                  {allLoading ? "…" : "Fetch All"}
+                </button>
+                {allError && <p className="mt-1 text-red-600">{allError}</p>}
+                {allQuotas && (
+                  <div className="mt-2 space-y-1">
+                    {Object.keys(allQuotas).length === 0 ? (
+                      <p className="text-gray-400">No quotas yet.</p>
+                    ) : (
+                      Object.entries(allQuotas).map(([slug, q]) => (
+                        <div key={slug} className="rounded bg-gray-50 p-1 dark:bg-gray-900">
                           <span className="font-mono font-semibold">{slug}</span>
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-xs font-medium ${quota.available <= 0 ? "bg-red-100 text-red-700" : quota.hasOverage ? "bg-orange-100 text-orange-700" : "bg-green-100 text-green-700"}`}
-                          >
-                            {quota.available <= 0 ? "Exhausted" : quota.hasOverage ? "Overage" : "OK"}
+                          <span className="ml-1 text-gray-500">
+                            {q.consumed}/{q.included}
                           </span>
                         </div>
-                        <div className="text-gray-500">
-                          {quota.consumed} / {quota.included}
-                          {quota.available > 0 ? ` (${quota.available} left)` : ""}
-                        </div>
-                        {quota.included > 0 && (
-                          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-600">
-                            <div
-                              className={`h-full rounded-full ${quota.available <= 0 ? "bg-red-500" : quota.hasOverage ? "bg-orange-500" : "bg-green-500"}`}
-                              style={{ width: `${Math.min(100, (quota.consumed / quota.included) * 100)}%` }}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
-            {/* Usage Logs */}
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 md:col-span-3 dark:border-amber-800 dark:bg-amber-900/20">
-              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">
-                4. Usage Logs
-              </p>
-              <p className="mb-3 text-xs text-amber-600 dark:text-amber-300">
-                GET /api/saas/usage/logs — last 5 entries for <code>videos</code>
-              </p>
-              <button
-                onClick={refetchLogs}
-                disabled={logsLoading || !workspaceId}
-                className="rounded bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50"
-              >
-                {logsLoading ? "Fetching…" : "Fetch Logs"}
-              </button>
-              {logsError && <p className="mt-2 text-xs text-red-600">{logsError}</p>}
-              {usageLogs.length > 0 && (
-                <div className="mt-3 overflow-auto">
-                  <table className="w-full text-xs">
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+              {/* usage logs */}
+              <div className="rounded-lg border border-orange-100 bg-white p-3 text-xs dark:border-orange-900 dark:bg-gray-800">
+                <p className="mb-1 font-bold text-orange-700 dark:text-orange-400">useServerUsageLogs</p>
+                <p className="mb-2 text-gray-400">GET /api/saas/usage/logs</p>
+                <button
+                  onClick={refetchLogs}
+                  disabled={logsLoading || !workspaceId}
+                  className="w-full rounded bg-orange-600 py-1 text-xs font-medium text-white hover:bg-orange-700 disabled:opacity-50"
+                >
+                  {logsLoading ? "…" : "Fetch Logs"}
+                </button>
+                {logsError && <p className="mt-1 text-red-600">{logsError}</p>}
+                {usageLogs.length > 0 && (
+                  <table className="mt-2 w-full text-xs">
                     <thead>
-                      <tr className="border-b border-amber-200 text-left text-amber-700 dark:border-amber-700 dark:text-amber-400">
-                        <th className="pb-1 pr-3">Quota</th>
-                        <th className="pb-1 pr-3">Qty</th>
-                        <th className="pb-1 pr-3">Source</th>
-                        <th className="pb-1">Date</th>
+                      <tr className="border-b text-gray-500">
+                        <th className="pb-1 pr-2 text-left">Qty</th>
+                        <th className="pb-1 pr-2 text-left">Source</th>
+                        <th className="pb-1 text-left">Date</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {usageLogs.map(log => (
-                        <tr key={log._id} className="border-b border-amber-100 dark:border-amber-800">
-                          <td className="py-1 pr-3 font-mono">{log.quotaSlug}</td>
-                          <td className="py-1 pr-3">{log.quantity}</td>
-                          <td className="py-1 pr-3 text-gray-500">{log.source ?? "—"}</td>
-                          <td className="py-1 text-gray-500">{new Date(log.createdAt).toLocaleString()}</td>
+                      {usageLogs.map(l => (
+                        <tr key={l._id} className="border-b border-gray-50 dark:border-gray-700">
+                          <td className="py-0.5 pr-2">{l.quantity}</td>
+                          <td className="py-0.5 pr-2 text-gray-400">{l.source ?? "—"}</td>
+                          <td className="py-0.5 text-gray-400">{new Date(l.createdAt).toLocaleDateString()}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                  <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
-                    Page {logsPage} of {logsTotalPages} ({logsTotalDocs} total)
-                    {logsHasNextPage ? " — more available" : ""}
+                )}
+                {usageLogs.length > 0 && (
+                  <p className="mt-1 text-gray-400">
+                    p{logsPage}/{logsTotalPages} · {logsTotalDocs} total{logsHasNextPage ? " +" : ""}
                   </p>
-                </div>
-              )}
-              {!logsLoading && usageLogs.length === 0 && workspaceId && (
-                <p className="mt-3 text-xs text-gray-400">No usage logs recorded yet.</p>
-              )}
+                )}
+              </div>
             </div>
-          </div>
-        </SectionCard>
+          </SectionCard>
 
-        {/* ── SECTION 6: Notifications ───────────────────────────────────── */}
-        <SectionCard
-          title="6. Notifications"
-          subtitle="Push notification subscription status (usePushNotifications) and server-side send via POST /api/saas/notification/send."
+          {/* Direct SDK hooks */}
+          <SectionCard
+            title="Direct SDK Quota Hooks (no proxy)"
+            subtitle="useRecordUsage · useQuotaUsageStatus · useAllQuotaUsage · useUsageLogs — call Buildbase directly from browser. Compare with server-proxy hooks above."
+          >
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+              {/* direct record */}
+              <div className="rounded-lg border border-yellow-100 bg-white p-3 text-xs dark:border-yellow-900 dark:bg-gray-800">
+                <p className="mb-1 font-bold text-yellow-700 dark:text-yellow-400">useRecordUsage (direct)</p>
+                <input
+                  type="number"
+                  min={1}
+                  value={recDirectQty}
+                  onChange={e => setRecDirectQty(Number(e.target.value))}
+                  className="mb-2 w-full rounded border border-yellow-200 bg-white px-2 py-1 text-sm dark:border-yellow-700 dark:bg-gray-700"
+                />
+                <div className="flex gap-1">
+                  <button
+                    onClick={async () => {
+                      setRecDirectResult(null);
+                      const r = await recordUsageDirect({
+                        quotaSlug: QUOTA_VIDEOS,
+                        quantity: recDirectQty,
+                        source: "test-direct",
+                      });
+                      setRecDirectResult(r as unknown as Record<string, unknown>);
+                    }}
+                    disabled={recDirectLoading || !workspaceId}
+                    className="flex-1 rounded bg-yellow-600 py-1 text-xs font-medium text-white hover:bg-yellow-700 disabled:opacity-50"
+                  >
+                    {recDirectLoading ? "…" : "Record"}
+                  </button>
+                  {recDirectResult && (
+                    <button
+                      onClick={() => setRecDirectResult(null)}
+                      className="rounded border border-yellow-300 px-1.5 text-xs text-yellow-700 hover:bg-yellow-50"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+                {recDirectError && <p className="mt-1 text-red-600">{recDirectError}</p>}
+                {recDirectResult && (
+                  <pre className="mt-1 overflow-auto rounded bg-green-50 p-1.5 text-xs text-green-800 dark:bg-green-900/30 dark:text-green-300">
+                    {JSON.stringify(recDirectResult, null, 2)}
+                  </pre>
+                )}
+              </div>
+              {/* direct status */}
+              <div className="rounded-lg border border-yellow-100 bg-white p-3 text-xs dark:border-yellow-900 dark:bg-gray-800">
+                <p className="mb-1 font-bold text-yellow-700 dark:text-yellow-400">useQuotaUsageStatus (direct)</p>
+                <button
+                  onClick={() => refetchDirectStatus()}
+                  disabled={directStatusLoading || !workspaceId}
+                  className="w-full rounded bg-yellow-600 py-1 text-xs font-medium text-white hover:bg-yellow-700 disabled:opacity-50"
+                >
+                  {directStatusLoading ? "…" : "Fetch"}
+                </button>
+                {directStatusError && <p className="mt-1 text-red-600">{directStatusError}</p>}
+                {directQuotaStatus && (
+                  <div className="mt-2 space-y-0.5">
+                    <Row label="consumed">
+                      <span>{(directQuotaStatus as any).consumed ?? "—"}</span>
+                    </Row>
+                    <Row label="included">
+                      <span>{(directQuotaStatus as any).included ?? "—"}</span>
+                    </Row>
+                    <Row label="available">
+                      <span>{(directQuotaStatus as any).available ?? "—"}</span>
+                    </Row>
+                  </div>
+                )}
+              </div>
+              {/* direct all */}
+              <div className="rounded-lg border border-yellow-100 bg-white p-3 text-xs dark:border-yellow-900 dark:bg-gray-800">
+                <p className="mb-1 font-bold text-yellow-700 dark:text-yellow-400">useAllQuotaUsage (direct)</p>
+                <button
+                  onClick={() => refetchDirectAll()}
+                  disabled={directAllLoading || !workspaceId}
+                  className="w-full rounded bg-yellow-600 py-1 text-xs font-medium text-white hover:bg-yellow-700 disabled:opacity-50"
+                >
+                  {directAllLoading ? "…" : "Fetch All"}
+                </button>
+                {directAllError && <p className="mt-1 text-red-600">{directAllError}</p>}
+                {directAllQuotas && (
+                  <div className="mt-2 space-y-1">
+                    {Object.keys(directAllQuotas).length === 0 ? (
+                      <p className="text-gray-400">No quotas yet.</p>
+                    ) : (
+                      Object.entries(directAllQuotas).map(([slug, q]) => (
+                        <div key={slug} className="rounded bg-gray-50 p-1 dark:bg-gray-900">
+                          <span className="font-mono font-semibold">{slug}</span>
+                          <span className="ml-1 text-gray-500">
+                            {q.consumed}/{q.included}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+              {/* direct logs */}
+              <div className="rounded-lg border border-yellow-100 bg-white p-3 text-xs dark:border-yellow-900 dark:bg-gray-800">
+                <p className="mb-1 font-bold text-yellow-700 dark:text-yellow-400">useUsageLogs (direct)</p>
+                {directLogsLoading && <p className="text-gray-400">Loading…</p>}
+                {directLogsError && <p className="text-red-600">{directLogsError}</p>}
+                {!directLogsLoading && directLogs.length === 0 && <p className="text-gray-400">No logs yet.</p>}
+                {directLogs.length > 0 && (
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b text-gray-500">
+                        <th className="pb-1 pr-2 text-left">Qty</th>
+                        <th className="pb-1 pr-2 text-left">Src</th>
+                        <th className="pb-1 text-left">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {directLogs.map(l => (
+                        <tr key={l._id} className="border-b border-gray-50 dark:border-gray-700">
+                          <td className="py-0.5 pr-2">{l.quantity}</td>
+                          <td className="py-0.5 pr-2 text-gray-400">{l.source ?? "—"}</td>
+                          <td className="py-0.5 text-gray-400">{new Date(l.createdAt).toLocaleDateString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {directLogs.length > 0 && (
+                  <p className="mt-1 text-gray-400">
+                    p{directLogsPage}/{directLogsTotalPages} · {directLogsTotalDocs}
+                    {directLogsHasNext ? " +" : ""}
+                  </p>
+                )}
+              </div>
+            </div>
+          </SectionCard>
+        </GroupCard>
+
+        {/* ══════════════════════════════════════════════════════════════════
+            GROUP 6 · BILLING & SEATS
+        ══════════════════════════════════════════════════════════════════ */}
+        <GroupCard
+          number={6}
+          title="Billing & Seats"
+          color="slate"
+          subtitle="useInvoices · useInvoice · useBillingPortal · useSeatStatus"
         >
           <div className="grid gap-4 md:grid-cols-2">
-            {/* Push Subscription Panel */}
-            <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-800 dark:bg-indigo-900/20">
-              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-400">
-                Push Subscription
-              </p>
-              <p className="mb-3 text-xs text-indigo-600 dark:text-indigo-300">usePushNotifications()</p>
+            {/* Invoices */}
+            <SectionCard title="Invoices" subtitle="useInvoices(workspaceId, 5) · useInvoice(workspaceId, invoiceId)">
+              <div className="mb-3 flex items-center gap-2">
+                <button
+                  onClick={() => refetchInvoices()}
+                  disabled={invoicesLoading || !workspaceId}
+                  className="rounded bg-slate-600 px-3 py-1 text-xs font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+                >
+                  {invoicesLoading ? "Loading…" : "Fetch Last 5"}
+                </button>
+                {invoicesHasMore && <span className="text-xs text-slate-500">+ more</span>}
+              </div>
+              {invoicesError && <p className="mb-2 text-xs text-red-600">{invoicesError}</p>}
+              {invoices.length === 0 && !invoicesLoading && (
+                <p className="mb-2 text-xs text-gray-400">No invoices found.</p>
+              )}
+              {invoices.length > 0 && (
+                <table className="mb-3 w-full text-xs">
+                  <thead>
+                    <tr className="border-b text-gray-500 dark:border-gray-700">
+                      <th className="pb-1 pr-3 text-left">Date</th>
+                      <th className="pb-1 pr-3 text-left">Amount</th>
+                      <th className="pb-1 pr-3 text-left">Status</th>
+                      <th className="pb-1 text-left">ID</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invoices.map(inv => (
+                      <tr key={inv.id} className="border-b border-gray-50 dark:border-gray-700">
+                        <td className="py-1 pr-3 text-gray-500">
+                          {inv.created ? new Date(inv.created * 1000).toLocaleDateString() : "—"}
+                        </td>
+                        <td className="py-1 pr-3 font-medium">
+                          {inv.currency?.toUpperCase()} {((inv.amount_paid ?? inv.amount_due ?? 0) / 100).toFixed(2)}
+                        </td>
+                        <td className="py-1 pr-3">
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-xs font-medium ${inv.status === "paid" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"}`}
+                          >
+                            {inv.status}
+                          </span>
+                        </td>
+                        <td className="py-1">
+                          <button
+                            onClick={() => {
+                              setInvoiceId(inv.id);
+                              setQueriedInvoiceId(inv.id);
+                            }}
+                            className="font-mono text-xs text-blue-600 underline hover:text-blue-800 dark:text-blue-400"
+                          >
+                            {inv.id.slice(0, 12)}…
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              <div className="border-t pt-3 dark:border-gray-700">
+                <p className="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  useInvoice — single lookup
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={invoiceId}
+                    onChange={e => setInvoiceId(e.target.value)}
+                    placeholder="in_1abc… (click ID above)"
+                    className="flex-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-600 dark:bg-gray-700 dark:text-gray-100"
+                  />
+                  <button
+                    onClick={() => setQueriedInvoiceId(invoiceId.trim() || null)}
+                    disabled={!invoiceId.trim() || !workspaceId}
+                    className="rounded bg-slate-600 px-2 py-1 text-xs text-white hover:bg-slate-700 disabled:opacity-50"
+                  >
+                    Fetch
+                  </button>
+                  {queriedInvoiceId && (
+                    <button
+                      onClick={() => {
+                        setQueriedInvoiceId(null);
+                        setInvoiceId("");
+                      }}
+                      className="rounded border border-slate-300 px-2 text-xs text-slate-600 hover:bg-slate-50 dark:text-slate-300"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+                {singleInvoiceLoading && <p className="mt-1 text-xs text-slate-500">Loading…</p>}
+                {singleInvoiceError && <p className="mt-1 text-xs text-red-600">{singleInvoiceError}</p>}
+                {singleInvoice && (
+                  <div className="mt-2 space-y-0.5 rounded bg-slate-50 p-2 text-xs dark:bg-gray-900">
+                    <Row label="Number">
+                      <span className="font-mono">{singleInvoice.number ?? "—"}</span>
+                    </Row>
+                    <Row label="Status">
+                      <span
+                        className={`rounded px-1.5 font-medium ${singleInvoice.status === "paid" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"}`}
+                      >
+                        {singleInvoice.status}
+                      </span>
+                    </Row>
+                    <Row label="Paid">
+                      <span>
+                        {singleInvoice.currency?.toUpperCase()} {(singleInvoice.amount_paid / 100).toFixed(2)}
+                      </span>
+                    </Row>
+                    <Row label="Created">
+                      <span className="text-gray-500">{new Date(singleInvoice.created * 1000).toLocaleString()}</span>
+                    </Row>
+                    {singleInvoice.hosted_invoice_url && (
+                      <a
+                        href={singleInvoice.hosted_invoice_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 block text-blue-600 underline hover:text-blue-800 dark:text-blue-400"
+                      >
+                        View invoice ↗
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+            </SectionCard>
 
-              <div className="mb-3 space-y-1 rounded bg-white p-3 text-xs dark:bg-gray-700">
+            <div className="space-y-4">
+              {/* Billing portal */}
+              <SectionCard
+                title="Billing Portal"
+                subtitle="useBillingPortal — opens Stripe customer portal for payment methods & invoices"
+              >
+                <button
+                  onClick={() => openBillingPortal(window.location.href)}
+                  disabled={billingPortalLoading || !workspaceId}
+                  className="rounded bg-slate-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+                >
+                  {billingPortalLoading ? "Opening…" : "Open Billing Portal"}
+                </button>
+                {billingPortalError && <p className="mt-2 text-xs text-red-600">{billingPortalError}</p>}
+              </SectionCard>
+
+              {/* Seat status */}
+              <SectionCard title="Seat Status" subtitle="useSeatStatus(currentWorkspace) — seat-based billing info">
+                <div className="rounded-lg border border-slate-100 bg-white p-3 text-xs dark:border-slate-700 dark:bg-gray-800">
+                  <Row label="hasSeatPricing">
+                    <StatusBadge value={seatStatus.hasSeatPricing} />
+                  </Row>
+                  <Row label="memberCount">
+                    <span className="font-mono">{seatStatus.memberCount}</span>
+                  </Row>
+                  <Row label="includedSeats">
+                    <span className="font-mono">{seatStatus.includedSeats}</span>
+                  </Row>
+                  <Row label="maxUsers">
+                    <span className="font-mono">{seatStatus.maxUsers === 0 ? "∞" : seatStatus.maxUsers}</span>
+                  </Row>
+                  <Row label="canInvite">
+                    <StatusBadge value={seatStatus.canInvite} />
+                  </Row>
+                  <Row label="inviteBlockReason">
+                    <span className="font-mono text-xs text-gray-500">{seatStatus.inviteBlockReason ?? "none"}</span>
+                  </Row>
+                </div>
+                {seatStatus.hasSeatPricing && seatStatus.maxUsers > 0 && (
+                  <div className="mt-2">
+                    <div className="h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-600">
+                      <div
+                        className={`h-full rounded-full ${seatStatus.memberCount >= seatStatus.maxUsers ? "bg-red-500" : "bg-slate-500"}`}
+                        style={{ width: `${Math.min(100, (seatStatus.memberCount / seatStatus.maxUsers) * 100)}%` }}
+                      />
+                    </div>
+                    <p className="mt-0.5 text-xs text-gray-400">
+                      {seatStatus.memberCount} / {seatStatus.maxUsers} seats
+                    </p>
+                  </div>
+                )}
+              </SectionCard>
+            </div>
+          </div>
+        </GroupCard>
+
+        {/* ══════════════════════════════════════════════════════════════════
+            GROUP 7 · NOTIFICATIONS
+        ══════════════════════════════════════════════════════════════════ */}
+        <GroupCard
+          number={7}
+          title="Notifications"
+          color="rose"
+          subtitle="usePushNotifications — browser push subscription · POST /api/saas/notification/send — server-side send via Buildbase"
+        >
+          <div className="grid gap-4 md:grid-cols-2">
+            {/* Push subscription */}
+            <SectionCard
+              title="Push Subscription"
+              subtitle="usePushNotifications() — browser push permission & subscribe/unsubscribe"
+            >
+              <div className="mb-3 rounded-lg border border-rose-100 bg-white p-3 text-xs dark:border-rose-900 dark:bg-gray-800">
                 <Row label="Supported">
-                  <StatusBadge value={isSupported} trueLabel="Yes" falseLabel="No" />
+                  <StatusBadge value={isSupported} />
                 </Row>
                 <Row label="Permission">
                   <span
-                    className={`rounded px-2 py-0.5 text-xs font-semibold ${
-                      permission === "granted"
-                        ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-                        : permission === "denied"
-                          ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
-                          : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
-                    }`}
+                    className={`rounded px-2 py-0.5 text-xs font-semibold ${permission === "granted" ? "bg-green-100 text-green-800" : permission === "denied" ? "bg-red-100 text-red-700" : "bg-gray-100 text-gray-600"}`}
                   >
                     {permission ?? "default"}
                   </span>
                 </Row>
                 <Row label="Subscribed">
-                  <StatusBadge value={isSubscribed} trueLabel="Yes" falseLabel="No" />
-                </Row>
-                <Row label="Loading">
-                  <StatusBadge value={pushLoading} trueLabel="Yes" falseLabel="No" />
+                  <StatusBadge value={isSubscribed} />
                 </Row>
               </div>
-
-              {pushError && <p className="mb-2 text-xs text-red-600 dark:text-red-400">{String(pushError)}</p>}
-
+              {pushError && <p className="mb-2 text-xs text-red-600">{String(pushError)}</p>}
               <div className="flex gap-2">
                 <button
                   onClick={() => subscribe()}
                   disabled={pushLoading || !isSupported || isSubscribed}
-                  className="flex-1 rounded bg-indigo-600 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                  className="flex-1 rounded bg-rose-600 py-1.5 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-50"
                 >
                   Subscribe
                 </button>
                 <button
                   onClick={() => unsubscribe()}
                   disabled={pushLoading || !isSubscribed}
-                  className="flex-1 rounded border border-indigo-300 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-600 dark:text-indigo-300 dark:hover:bg-indigo-900/40"
+                  className="flex-1 rounded border border-rose-300 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-600 dark:text-rose-300"
                 >
                   Unsubscribe
                 </button>
               </div>
-
               {!isSupported && (
-                <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
-                  Push notifications are not supported in this browser or environment.
-                </p>
+                <p className="mt-2 text-xs text-amber-600">Push notifications not supported in this browser.</p>
               )}
-            </div>
+            </SectionCard>
 
-            {/* Send Notification Panel */}
-            <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 dark:border-rose-800 dark:bg-rose-900/20">
-              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-rose-700 dark:text-rose-400">
-                Send Notification
-              </p>
-              <p className="mb-3 text-xs text-rose-600 dark:text-rose-300">POST /api/saas/notification/send</p>
-
-              <div className="mb-3 space-y-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-rose-800 dark:text-rose-300">
-                    Event slug <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={notifEventSlug}
-                    onChange={e => setNotifEventSlug(e.target.value)}
-                    placeholder="e.g. test-notification"
-                    className="w-full rounded border border-rose-300 bg-white px-2 py-1 text-sm dark:border-rose-600 dark:bg-gray-700 dark:text-gray-100"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-rose-800 dark:text-rose-300">
-                    User ID <span className="text-gray-400">(optional — sends to all if omitted)</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={notifUserId}
-                    onChange={e => setNotifUserId(e.target.value)}
-                    placeholder="Leave blank to send to all workspace users"
-                    className="w-full rounded border border-rose-300 bg-white px-2 py-1 text-sm dark:border-rose-600 dark:bg-gray-700 dark:text-gray-100"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-rose-800 dark:text-rose-300">Title</label>
-                  <input
-                    type="text"
-                    value={notifTitle}
-                    onChange={e => setNotifTitle(e.target.value)}
-                    className="w-full rounded border border-rose-300 bg-white px-2 py-1 text-sm dark:border-rose-600 dark:bg-gray-700 dark:text-gray-100"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-rose-800 dark:text-rose-300">Message</label>
-                  <input
-                    type="text"
-                    value={notifMessage}
-                    onChange={e => setNotifMessage(e.target.value)}
-                    className="w-full rounded border border-rose-300 bg-white px-2 py-1 text-sm dark:border-rose-600 dark:bg-gray-700 dark:text-gray-100"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-rose-800 dark:text-rose-300">
-                    URL <span className="text-gray-400">(optional)</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={notifUrl}
-                    onChange={e => setNotifUrl(e.target.value)}
-                    placeholder="https://..."
-                    className="w-full rounded border border-rose-300 bg-white px-2 py-1 text-sm dark:border-rose-600 dark:bg-gray-700 dark:text-gray-100"
-                  />
-                </div>
+            {/* Send notification */}
+            <SectionCard
+              title="Send Notification"
+              subtitle="POST /api/saas/notification/send — server-side proxy to Buildbase notification.send()"
+            >
+              <div className="space-y-2">
+                {[
+                  {
+                    label: "Event slug *",
+                    val: notifEventSlug,
+                    set: setNotifEventSlug,
+                    placeholder: "test-notification",
+                  },
+                  {
+                    label: "User ID (optional)",
+                    val: notifUserId,
+                    set: setNotifUserId,
+                    placeholder: "leave blank = all workspace users",
+                  },
+                  { label: "Title", val: notifTitle, set: setNotifTitle, placeholder: "Notification title" },
+                  { label: "Message", val: notifMessage, set: setNotifMessage, placeholder: "Notification body" },
+                  { label: "URL (optional)", val: notifUrl, set: setNotifUrl, placeholder: "https://…" },
+                ].map(({ label, val, set, placeholder }) => (
+                  <div key={label}>
+                    <label className="mb-0.5 block text-xs font-medium text-gray-700 dark:text-gray-300">{label}</label>
+                    <input
+                      type="text"
+                      value={val}
+                      onChange={e => set(e.target.value)}
+                      placeholder={placeholder}
+                      className="w-full rounded border border-rose-200 bg-white px-2 py-1 text-sm dark:border-rose-700 dark:bg-gray-700 dark:text-gray-100"
+                    />
+                  </div>
+                ))}
               </div>
-
-              <div className="flex gap-2">
+              <div className="mt-3 flex gap-2">
                 <button
                   onClick={handleSendNotification}
                   disabled={sendLoading || !workspaceId || !notifEventSlug}
@@ -1321,100 +2198,90 @@ FEATURE_STATES.LOADING      → subscription data loading`}
                       setSendResult(null);
                       setSendError(null);
                     }}
-                    className="rounded border border-rose-300 px-2 py-1.5 text-xs text-rose-700 hover:bg-rose-100 dark:text-rose-300"
+                    className="rounded border border-rose-300 px-2 text-xs text-rose-700 hover:bg-rose-50 dark:text-rose-300"
                   >
                     Clear
                   </button>
                 )}
               </div>
-
-              {sendError && <p className="mt-2 text-xs text-red-600 dark:text-red-400">{sendError}</p>}
+              {sendError && <p className="mt-2 text-xs text-red-600">{sendError}</p>}
               {sendResult && (
                 <pre
-                  className={`mt-2 overflow-auto rounded p-2 text-xs ${
-                    (sendResult as any).success
-                      ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300"
-                      : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
-                  }`}
+                  className={`mt-2 overflow-auto rounded p-2 text-xs ${(sendResult as any).success ? "bg-green-50 text-green-800 dark:bg-green-900/30 dark:text-green-300" : "bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300"}`}
                 >
                   {JSON.stringify(sendResult, null, 2)}
                 </pre>
               )}
-            </div>
+            </SectionCard>
           </div>
-        </SectionCard>
+        </GroupCard>
 
-        {/* ── Quick Reference ─────────────────────────────────────────────── */}
-        <div className="rounded-xl border-l-4 border-blue-500 bg-blue-50 p-5 dark:bg-blue-900/20">
-          <h2 className="mb-3 text-sm font-bold text-blue-900 dark:text-blue-200">Quick Reference — Your Plan Slugs</h2>
-          <div className="grid gap-4 text-xs text-blue-800 sm:grid-cols-2 md:grid-cols-4 dark:text-blue-300">
-            <div>
-              <p className="mb-1 font-bold">
-                analytics <TypePill type="feature" />
-              </p>
-              <ul className="space-y-0.5">
-                <li>Boolean flag — on/off per workspace</li>
-                <li>
-                  <code>useFeatureGate("analytics")</code>
-                </li>
-                <li>
-                  <code>&lt;FeatureGate featureSlug="analytics"&gt;</code>
-                </li>
-                <li>No quotaSlug needed</li>
-              </ul>
+        {/* ══════════════════════════════════════════════════════════════════
+            GROUP 8 · UTILITY FUNCTIONS (ESM gap reference)
+        ══════════════════════════════════════════════════════════════════ */}
+        <GroupCard
+          number={8}
+          title="Utility Functions"
+          color="amber"
+          subtitle="Pure helper functions exported from @buildbase/sdk/react types but absent from the ESM bundle in v0.0.36 — importing them causes a build error."
+        >
+          <div className="rounded-lg border border-dashed border-amber-400 bg-amber-50 p-4 dark:border-amber-600 dark:bg-amber-900/20">
+            <div className="grid gap-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                {
+                  title: "Quota Formatting",
+                  fns: [
+                    "formatCents(cents, currency?)",
+                    "formatOverageRate(quota, currency?)",
+                    "formatOverageRateWithLabel(quota)",
+                    "formatQuotaIncludedOverage(quota)",
+                    "formatQuotaWithPrice(quota, opts?)",
+                    "getQuotaDisplayValue(quota)",
+                    "getQuotaDisplayWithVariant(quota)",
+                    "getQuotaUnitLabelFromName(name)",
+                    "getQuotaOverageCents(quota, interval)",
+                  ],
+                },
+                {
+                  title: "Seat Pricing",
+                  fns: [
+                    "calculateBillableSeats(ws, plan)",
+                    "calculateSeatOverageCents(count, plan)",
+                    "calculateTotalSubscriptionCents(...)",
+                    "getPerSeatPriceCents(plan, interval)",
+                    "getSeatPricing(plan, interval)",
+                  ],
+                },
+                {
+                  title: "Plan & Currency",
+                  fns: [
+                    "getPricingVariant(plan, interval)",
+                    "getBasePriceCents(plan, interval)",
+                    "getStripePriceIdForInterval(plan, i)",
+                    "getAvailableCurrenciesFromPlans(plans)",
+                    "getDisplayCurrency(plans, locale)",
+                    "getBillingIntervalAndCurrencyFromPriceId(id, plan)",
+                    "getCurrencySymbol(code)",
+                    "getCurrencyFlag(code)",
+                  ],
+                },
+              ].map(({ title, fns }) => (
+                <div key={title}>
+                  <p className="mb-2 font-semibold text-amber-800 dark:text-amber-300">{title}</p>
+                  <ul className="space-y-0.5 font-mono text-amber-700 dark:text-amber-400">
+                    {fns.map(f => (
+                      <li key={f}>{f}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
-            <div>
-              <p className="mb-1 font-bold">
-                max-test, max-users <TypePill type="limit" />
-              </p>
-              <ul className="space-y-0.5">
-                <li>Hard caps (24 tests, 10 users)</li>
-                <li>
-                  <code>useFeatureGate("max-test")</code>
-                </li>
-                <li>SDK checks resource count vs cap</li>
-                <li>
-                  Do NOT call <code>record()</code> for limits
-                </li>
-              </ul>
-            </div>
-            <div>
-              <p className="mb-1 font-bold">
-                videos <TypePill type="quota" />
-              </p>
-              <ul className="space-y-0.5">
-                <li>2/month included, $2 overage/100</li>
-                <li>
-                  <code>useFeatureGate("videos", {'{ quotaSlug: "videos" }'})</code>
-                </li>
-                <li>EXHAUSTED state → overage prompt</li>
-                <li>
-                  Call <code>record()</code> on each upload
-                </li>
-              </ul>
-            </div>
-            <div>
-              <p className="mb-1 font-bold">Gate states</p>
-              <ul className="space-y-0.5">
-                <li>
-                  <code>ok</code> — allow
-                </li>
-                <li>
-                  <code>exhausted</code> — quota over (quotas only)
-                </li>
-                <li>
-                  <code>not_included</code> — upgrade required
-                </li>
-                <li>
-                  <code>not_permitted</code> — role blocked
-                </li>
-                <li>
-                  <code>loading</code> — wait
-                </li>
-              </ul>
-            </div>
+            <p className="mt-4 text-xs text-amber-600 dark:text-amber-400">
+              Workaround: import from the CJS build in a server component or API route. Will be available in a future
+              SDK release when the ESM bundle is updated.
+            </p>
           </div>
-        </div>
+        </GroupCard>
       </div>
     </div>
   );
