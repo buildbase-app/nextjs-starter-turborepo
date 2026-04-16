@@ -1,0 +1,9 @@
+{
+  "extends": "@cms/typescript-config/base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "baseUrl": "."
+  },
+  "include": ["src"],
+  "exclude": ["dist", "build", "node_modules"]
+}
