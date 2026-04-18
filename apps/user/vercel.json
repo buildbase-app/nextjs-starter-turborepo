@@ -1,5 +1,5 @@
 {
-  "buildCommand": "cd ../.. && yarn workspace @cms/database db:push && yarn workspace @cms/database db:generate && turbo run build --filter=user",
+  "buildCommand": "cd ../.. && yarn workspace @cms/database db:generate && turbo run build --filter=user",
   "installCommand": "cd ../.. && yarn install",
   "framework": "nextjs"
 }
