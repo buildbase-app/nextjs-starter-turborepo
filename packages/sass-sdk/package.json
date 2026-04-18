@@ -31,7 +31,8 @@
   },
   "dependencies": {
     "@buildbase/sdk": "0.0.36",
-    "@cms/env": "*"
+    "@cms/env": "*",
+    "@cms/utils": "*"
   },
   "peerDependencies": {
     "react": "^19",
