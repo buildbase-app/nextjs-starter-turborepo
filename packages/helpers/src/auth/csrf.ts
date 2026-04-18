@@ -20,8 +20,9 @@
 import { createHmacSigner } from "@cms/crypto";
 import { NextResponse } from "next/server";
 import { env, isProduction, getEnvironment } from "@cms/env";
+import { COOKIE_KEYS } from "@cms/utils/cookie-keys";
 
-const getCsrfCookieName = (): string => `${getEnvironment()}-cms-csrf`;
+const getCsrfCookieName = (): string => `${getEnvironment()}-${COOKIE_KEYS.CSRF}`;
 
 export const CSRF_COOKIE_NAME = getCsrfCookieName();
 export const CSRF_HEADER_NAME = "x-csrf-token";
