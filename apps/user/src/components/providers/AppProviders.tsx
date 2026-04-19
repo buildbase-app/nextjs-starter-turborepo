@@ -4,6 +4,7 @@ import { ThemeProvider } from "@cms/ui/components/providers/ThemeProvider";
 import { ReduxProvider } from "@cms/redux/provider";
 import { TanStackQueryProvider } from "@cms/tanstack-query/provider";
 import { DialogProvider } from "@cms/dialog-manager/provider";
+import { Toaster } from "@cms/ui/components/ui/sonner";
 import { userReducer } from "@/store";
 import SaaSProvider from "./SaaSProvider";
 import { WorkspaceInitializer } from "@/components/WorkspaceInitializer";
@@ -27,6 +28,7 @@ interface AppProvidersProps {
 export function AppProviders({ children }: AppProvidersProps) {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+      <Toaster richColors />
       <ReduxProvider
         additionalReducers={{
           user: userReducer,
