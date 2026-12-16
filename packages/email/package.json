@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "type": "module",
   "private": true,
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "description": "Enterprise email package with multi-provider support, templates, and queue",
   "scripts": {
     "build": "tsc",

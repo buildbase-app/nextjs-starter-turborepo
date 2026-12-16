@@ -3,7 +3,7 @@
   "private": true,
   "description": "Production-ready Turborepo monorepo for building multi-tenant SaaS apps with Next.js and BuildBase",
   "author": "buildbase <support@buildbase.app> (https://www.buildbase.app)",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "homepage": "https://www.buildbase.app",
   "repository": {
     "type": "git",

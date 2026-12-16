@@ -1,6 +1,6 @@
 # BuildBase Turborepo Starter
 
-![Node.js](https://img.shields.io/badge/node-20.9+-brightgreen) ![Next.js](https://img.shields.io/badge/Next.js-16-black) ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+![Node.js](https://img.shields.io/badge/node-20.9+-brightgreen) ![Next.js](https://img.shields.io/badge/Next.js-16-black) ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue) ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-orange)
 
 A production-ready [Turborepo](https://turbo.build/) monorepo for building multi-tenant SaaS applications powered by [BuildBase](https://www.buildbase.app). Ships with 4 Next.js apps, 19 shared packages, and everything wired up — auth, billing, database, caching, messaging, and more.
 
@@ -710,6 +710,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for dev setup, branch guidelines, commit 
 
 ## License
 
-MIT — see [LICENSE](LICENSE) for details.
+Source-available, not open source. Copyright (c) 2026 Jagodana LLC. This repository is under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
 
-Made with ❤️ by [buildbase.app](https://www.buildbase.app)
+- **Free:** reading and learning from the code, and running or changing it for personal use, hobby projects, study, research or testing. Charities, schools, public research bodies and government institutions can use it free too.
+- **Needs a commercial license:** any use by or for a business, including use inside a company, client work, and anything that earns money, such as selling it or running it as a paid service.
+- **Not licensed:** the BuildBase name and logo, which are trademarks of Jagodana LLC. The BuildBase service itself is governed by its own terms.
+
+Copies and forks must keep [LICENSE.md](LICENSE.md) and the `Required Notice:` lines in [NOTICE](NOTICE). For a commercial license, contact Jagodana LLC through [jagodana.com](https://jagodana.com).

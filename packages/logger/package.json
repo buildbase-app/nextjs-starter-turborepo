@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "type": "module",
   "private": true,
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "description": "Structured logging with Pino for backend services - fast, JSON-native, with built-in redaction and New Relic integration",
   "scripts": {
     "build": "tsc",
